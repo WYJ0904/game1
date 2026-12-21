@@ -21,11 +21,19 @@ import {
   getEpistemicLabel,
 } from './labels';
 import { CrimeSceneFloorPlan } from './CrimeSceneFloorPlan';
+import { CctvPlayerPanel } from './CctvPlayerPanel';
+import { isCctvFeedItemId } from '@/app/cctvMedia';
 
 interface EvidenceReaderProps {
   readonly detail: VisibleEvidenceItemView | null;
   readonly activeVersion: EvidenceVersion | null;
   readonly compareVersion: EvidenceVersion | null;
+  readonly cctvPair?: {
+    readonly detailA: VisibleEvidenceItemView | null;
+    readonly versionA: EvidenceVersion | null;
+    readonly detailB: VisibleEvidenceItemView | null;
+    readonly versionB: EvidenceVersion | null;
+  };
   readonly attachments: readonly VisibleAttachmentView[];
   readonly pinnedItems: readonly PinnedEvidenceItem[];
   readonly pinNotice: PinNoticeState | null;
@@ -51,6 +59,7 @@ export function EvidenceReader({
   detail,
   activeVersion,
   compareVersion,
+  cctvPair,
   attachments,
   pinnedItems,
   pinNotice,
@@ -98,6 +107,7 @@ export function EvidenceReader({
   }
 
   const { item, pkg, versions } = detail;
+  const isCctvFeed = isCctvFeedItemId(item.id);
   const media = getRecordMedia(item.id);
   const pinnedForItem = pinnedItems.find((p) => p.itemId === item.id);
   const isCurrentVersionPinned = pinnedForItem?.versionId === activeVersion.versionId;
@@ -264,7 +274,7 @@ export function EvidenceReader({
               onOpenItem={onSelectItem}
               onOpenVictimProfile={onOpenVictimProfile}
             />
-          ) : (
+          ) : isCctvFeed ? null : (
             <div className="stage-plate-wrap">
               <img
                 src={media.src}
@@ -294,6 +304,23 @@ export function EvidenceReader({
               </p>
             ) : null}
           </div>
+
+          {isCctvFeed && isCctvFeedItemId(item.id) ? (
+            <CctvPlayerPanel
+              activeFeedId={item.id}
+              detailA={cctvPair?.detailA ?? (item.id === 'E03-A' ? detail : null)}
+              versionA={
+                cctvPair?.versionA ?? (item.id === 'E03-A' ? activeVersion : null)
+              }
+              detailB={cctvPair?.detailB ?? (item.id === 'E03-B' ? detail : null)}
+              versionB={
+                cctvPair?.versionB ?? (item.id === 'E03-B' ? activeVersion : null)
+              }
+              pinnedItems={pinnedItems}
+              onTogglePin={onTogglePin}
+              onOpenClockLog={() => onSelectItem('E03-C')}
+            />
+          ) : null}
 
           {item.id === 'E01-A' ? (
             <CrimeSceneFloorPlan
@@ -447,6 +474,15 @@ export function EvidenceReader({
               </h4>
               <p className="forensic-scope-line">{messages.e03ArchiveNoticeBody}</p>
               <div className="chapter-inline-nav">
+                {item.id === 'E03-C' ? (
+                  <button
+                    type="button"
+                    className="btn-text is-bright"
+                    onClick={() => onSelectItem('E03-A')}
+                  >
+                    ← {messages.cctvReturnToPlayerAction}
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   className="btn-text"
@@ -516,7 +552,7 @@ export function EvidenceReader({
             </div>
           ) : null}
 
-          {compareVersion ? (
+          {isCctvFeed ? null : compareVersion ? (
             <div className="version-compare-grid">
               {renderVersionDocument(
                 activeVersion,
@@ -533,7 +569,7 @@ export function EvidenceReader({
             renderVersionDocument(activeVersion)
           )}
 
-          {attachments.length > 0 ? (
+          {!isCctvFeed && attachments.length > 0 ? (
             <section
               className="reader-attachments-section"
               aria-labelledby="attachments-heading"
@@ -561,41 +597,45 @@ export function EvidenceReader({
             </section>
           ) : null}
 
-          <div className="stage-actions">
-            <button
-              type="button"
-              className={isCurrentVersionPinned ? 'btn-outline is-quiet' : 'btn-outline'}
-              onClick={() => onTogglePin(item.id, activeVersion.versionId)}
-            >
-              {isCurrentVersionPinned
-                ? messages.readerUnpinAction
-                : messages.readerPinAction}
-            </button>
+          {isCctvFeed ? null : (
+            <div className="stage-actions">
+              <button
+                type="button"
+                className={
+                  isCurrentVersionPinned ? 'btn-outline is-quiet' : 'btn-outline'
+                }
+                onClick={() => onTogglePin(item.id, activeVersion.versionId)}
+              >
+                {isCurrentVersionPinned
+                  ? messages.readerUnpinAction
+                  : messages.readerPinAction}
+              </button>
 
-            {isOtherVersionPinned && pinnedForItem ? (
-              <>
-                <button
-                  type="button"
-                  className="btn-text is-bright"
-                  onClick={() => onReplacePin(item.id, activeVersion.versionId)}
-                >
-                  {messages.readerReplacePinAction}
-                </button>
-                <button
-                  type="button"
-                  className="btn-text"
-                  onClick={() =>
-                    onLocatePinned({
-                      itemId: pinnedForItem.itemId,
-                      versionId: pinnedForItem.versionId,
-                    })
-                  }
-                >
-                  {messages.readerLocatePinnedVersionAction} ({pinnedForItem.versionId})
-                </button>
-              </>
-            ) : null}
-          </div>
+              {isOtherVersionPinned && pinnedForItem ? (
+                <>
+                  <button
+                    type="button"
+                    className="btn-text is-bright"
+                    onClick={() => onReplacePin(item.id, activeVersion.versionId)}
+                  >
+                    {messages.readerReplacePinAction}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-text"
+                    onClick={() =>
+                      onLocatePinned({
+                        itemId: pinnedForItem.itemId,
+                        versionId: pinnedForItem.versionId,
+                      })
+                    }
+                  >
+                    {messages.readerLocatePinnedVersionAction} ({pinnedForItem.versionId})
+                  </button>
+                </>
+              ) : null}
+            </div>
+          )}
 
           {pinNotice?.kind === 'full' ? (
             <p className="inline-hint" role="status">

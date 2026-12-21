@@ -268,6 +268,38 @@ export const enUS: MessageDictionary = {
 
   e03ArchiveNoticeHeading: 'CCTV Archive Note',
   e03ArchiveNoticeBody:
-    'Calibrated timestamp logs and gesture descriptions are available now for pinning and formal comparison. The footage player will open in a subsequent archive update; no simulated video substitutes for formal footage.',
+    'Both elevator clips come from the same fixed camera on different dates. Pin either record to the comparison tray and review the calibrated clock log (E03-C) independently; clip playback length does not represent the full visit duration.',
   e03OpenSceneAction: 'Return to Crime Scene (E01)',
+
+  cctvOpenCompareAction: 'Compare Feeds (E03-A / E03-B)',
+  cctvExitCompareAction: 'Single Feed View',
+  cctvCompareSwitchToA: 'E03-A Incident Night',
+  cctvCompareSwitchToB: 'E03-B Historical Ref',
+  cctvOpenLogAction: 'View Calibrated Clock Log (E03-C)',
+  cctvReturnToPlayerAction: 'Back to CCTV Comparison (E03-A / E03-B)',
+  cctvPlayAction: 'Play',
+  cctvPauseAction: 'Pause',
+  cctvReplayAction: 'Replay',
+  cctvSeekLabel: 'Scrub clip playback position',
+  cctvClipDurationLabel: 'Clip',
+  cctvKeyframesHeading: 'Keyframes',
+  cctvKeyframePrefix: 'Frame',
+  cctvTranscriptShowAction: 'Show Text Equivalent (Accessibility)',
+  cctvTranscriptHideAction: 'Hide Text Equivalent',
+  cctvTranscriptNotice:
+    'Archived written description provided strictly as an optional reading and accessibility equivalent.',
+  cctvFallbackNotice:
+    'Video playback is unavailable. Switched to sequential keyframes and text equivalent so investigation can continue.',
+  cctvPendingRegenNotice:
+    'Historical subject footage is pending archive update. Showing the fixed-camera empty elevator plate and text equivalent so comparison can continue.',
+  cctvDurationDisclaimerIncident:
+    'Short entry excerpt around ~21:10. Clip duration does not equal total stay (see E03-C for 21:10–21:17).',
+  cctvDurationDisclaimerHistorical:
+    'No exact timestamp was recorded in the historical backup. Clip duration does not equal total stay.',
+  cctvFeedLabelIncident: 'Incident-Night Feed',
+  cctvFeedLabelHistorical: 'Historical Reference Feed',
+  cctvTimestampIncident: 'Incident Day · ~21:10',
+  cctvTimestampHistorical: 'Two Weeks Prior · Time Unrecorded',
+  cctvPinFeedAction: 'Pin This Clip',
+  cctvUnpinFeedAction: 'Pinned (Remove)',
 };

@@ -153,6 +153,17 @@ export function InvestigationWorkbench({
     [activeDetail, pack, state.progress],
   );
 
+  const cctvPair = useMemo(() => {
+    const detailA = getVisibleEvidenceItemDetail(pack, state.progress, 'E03-A');
+    const detailB = getVisibleEvidenceItemDetail(pack, state.progress, 'E03-B');
+    return {
+      detailA,
+      versionA: detailA?.versions[0] ?? null,
+      detailB,
+      versionB: detailB?.versions[0] ?? null,
+    };
+  }, [pack, state.progress]);
+
   const visibleCharacters = useMemo(
     () => getVisibleCharacters(pack, state.progress),
     [pack, state.progress],
@@ -372,6 +383,7 @@ export function InvestigationWorkbench({
               detail={activeDetail}
               activeVersion={activeVersion}
               compareVersion={compareVersion}
+              cctvPair={cctvPair}
               attachments={activeAttachments}
               pinnedItems={state.pinnedItems}
               pinNotice={state.pinNotice}

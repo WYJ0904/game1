@@ -249,4 +249,32 @@ export interface MessageDictionary {
   readonly e03ArchiveNoticeHeading: string;
   readonly e03ArchiveNoticeBody: string;
   readonly e03OpenSceneAction: string;
+
+  // Task 07 — Elevator CCTV player & dual comparison
+  readonly cctvOpenCompareAction: string;
+  readonly cctvExitCompareAction: string;
+  readonly cctvCompareSwitchToA: string;
+  readonly cctvCompareSwitchToB: string;
+  readonly cctvOpenLogAction: string;
+  readonly cctvReturnToPlayerAction: string;
+  readonly cctvPlayAction: string;
+  readonly cctvPauseAction: string;
+  readonly cctvReplayAction: string;
+  readonly cctvSeekLabel: string;
+  readonly cctvClipDurationLabel: string;
+  readonly cctvKeyframesHeading: string;
+  readonly cctvKeyframePrefix: string;
+  readonly cctvTranscriptShowAction: string;
+  readonly cctvTranscriptHideAction: string;
+  readonly cctvTranscriptNotice: string;
+  readonly cctvFallbackNotice: string;
+  readonly cctvPendingRegenNotice: string;
+  readonly cctvDurationDisclaimerIncident: string;
+  readonly cctvDurationDisclaimerHistorical: string;
+  readonly cctvFeedLabelIncident: string;
+  readonly cctvFeedLabelHistorical: string;
+  readonly cctvTimestampIncident: string;
+  readonly cctvTimestampHistorical: string;
+  readonly cctvPinFeedAction: string;
+  readonly cctvUnpinFeedAction: string;
 }
