@@ -1,80 +1,124 @@
 import { Link } from 'react-router-dom';
-import { StatusBadge } from '@/components/StatusBadge';
+import { HERO_OPENING_MEDIA, getRecordMedia } from '@/app/recordMedia';
+import { DEMO_CONTENT_PACK } from '@/content';
 import { useI18n } from '@/modules/i18n';
 
 export function HomePage() {
-  const { messages } = useI18n();
-
-  const boundaries = [
-    {
-      label: messages.homeBoundaryI18n,
-      badge: messages.statusActiveLocal,
-      tone: 'success' as const,
-    },
-    {
-      label: messages.homeBoundaryDeduction,
-      badge: messages.statusActiveLocal,
-      tone: 'success' as const,
-    },
-    {
-      label: messages.homeBoundaryAuth,
-      badge: messages.statusUnconfigured,
-      tone: 'info' as const,
-    },
-    {
-      label: messages.homeBoundarySave,
-      badge: messages.statusGuestMode,
-      tone: 'warn' as const,
-    },
-    {
-      label: messages.homeBoundaryTelemetry,
-      badge: messages.statusNoOp,
-      tone: 'neutral' as const,
-    },
-  ];
+  const { messages, pick } = useI18n();
+  const [featuredRecord, ...secondaryRecords] = DEMO_CONTENT_PACK.records;
 
   return (
-    <div className="home-layout">
-      <section className="hero-panel" aria-labelledby="home-title">
-        <p className="hero-kicker">{messages.homeKicker}</p>
-        <h1 id="home-title" className="hero-title">
-          {messages.homeTitle}
-        </h1>
-        <p className="hero-subtitle">{messages.brandSubtitle}</p>
-        <p className="hero-hook">{messages.homeHook}</p>
-        <p className="hero-note">{messages.homeScopeNote}</p>
+    <>
+      <section className="cinema-hero" aria-labelledby="home-title">
+        <img
+          src={HERO_OPENING_MEDIA.src}
+          alt={pick(HERO_OPENING_MEDIA.alt)}
+          className="cinema-hero-media"
+        />
+        <div className="cinema-hero-scrim" aria-hidden="true" />
 
-        <div className="hero-actions">
-          <Link to="/workbench" className="btn btn-primary">
-            {messages.homeStartAction}
-          </Link>
-          <button
-            type="button"
-            className="btn btn-ghost"
-            disabled
-            aria-describedby="aeris-stub-hint"
-          >
-            {messages.authGuestLabel}
-          </button>
+        <div className="cinema-hero-content">
+          <p className="cinema-kicker">{messages.homeKicker}</p>
+          <h1 id="home-title" className="cinema-title">
+            {messages.homeTitle}
+          </h1>
+          <p className="cinema-subtitle">{messages.brandSubtitle}</p>
+          <p className="cinema-hook">{messages.homeHook}</p>
+
+          <div className="cinema-actions">
+            <Link to="/workbench" className="btn-cta">
+              {messages.homeStartAction}
+            </Link>
+          </div>
+
+          <p className="cinema-guest-line">
+            {messages.homeGuestNote} {messages.authDisabledHint}.
+          </p>
         </div>
-        <p id="aeris-stub-hint" className="hero-guest-note">
-          {messages.homeGuestNote} {messages.authDisabledHint}.
-        </p>
       </section>
 
-      <aside className="boundary-panel" aria-labelledby="boundary-heading">
-        <h2 id="boundary-heading" className="panel-heading">
-          {messages.homeBoundaryHeading}
-        </h2>
-        <ul className="boundary-list">
-          {boundaries.map((item) => (
-            <li key={item.label} className="boundary-item">
-              <span>{item.label}</span>
-              <StatusBadge tone={item.tone}>{item.badge}</StatusBadge>
-            </li>
-          ))}
-        </ul>
-      </aside>
-    </div>
+      {featuredRecord ? (
+        <section className="plates-band" aria-labelledby="plates-heading">
+          <div className="band-header">
+            <h2 id="plates-heading" className="band-label">
+              {messages.recordListHeading}
+            </h2>
+            <Link to="/workbench" className="btn-text">
+              {messages.navWorkbench}
+            </Link>
+          </div>
+
+          <div className="plates-asymmetric-grid">
+            {(() => {
+              const media = getRecordMedia(featuredRecord.id);
+              const firstVersion = featuredRecord.versions[0];
+              return (
+                <Link to="/workbench" className="archive-plate-link">
+                  <div className="archive-plate-frame is-featured">
+                    <img
+                      src={media.src}
+                      alt={pick(media.alt)}
+                      className="archive-plate-img"
+                    />
+                  </div>
+                  <div className="archive-plate-caption">
+                    <h3 className="archive-plate-title">{pick(featuredRecord.title)}</h3>
+                    <span className="archive-plate-meta">
+                      {featuredRecord.code}
+                      {firstVersion ? ` · ${firstVersion.recordedAt}` : ''}
+                    </span>
+                  </div>
+                  <p className="archive-plate-source">{pick(featuredRecord.source)}</p>
+                </Link>
+              );
+            })()}
+
+            <div className="plates-secondary-stack">
+              {secondaryRecords.map((record) => {
+                const media = getRecordMedia(record.id);
+                const firstVersion = record.versions[0];
+                return (
+                  <Link key={record.id} to="/workbench" className="archive-plate-link">
+                    <div className="archive-plate-frame">
+                      <img
+                        src={media.src}
+                        alt={pick(media.alt)}
+                        className="archive-plate-img"
+                      />
+                    </div>
+                    <div className="archive-plate-caption">
+                      <h3 className="archive-plate-title">{pick(record.title)}</h3>
+                      <span className="archive-plate-meta">
+                        {record.code}
+                        {firstVersion ? ` · ${firstVersion.recordedAt}` : ''}
+                      </span>
+                    </div>
+                    <p className="archive-plate-source">{pick(record.source)}</p>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      <section className="scope-band" aria-labelledby="boundary-heading">
+        <div className="scope-rule-row">
+          <div>
+            <h2 id="boundary-heading" className="zone-heading">
+              {messages.homeBoundaryHeading}
+            </h2>
+            <p className="scope-statement">{messages.homeScopeNote}</p>
+          </div>
+          <ul className="scope-meta-list">
+            <li className="scope-meta-item">{messages.homeBoundaryI18n}</li>
+            <li className="scope-meta-item">{messages.homeBoundaryDeduction}</li>
+            <li className="scope-meta-item">{messages.homeBoundaryAuth}</li>
+            <li className="scope-meta-item">{messages.homeBoundarySave}</li>
+            <li className="scope-meta-item">{messages.homeBoundaryTelemetry}</li>
+          </ul>
+        </div>
+      </section>
+    </>
   );
 }

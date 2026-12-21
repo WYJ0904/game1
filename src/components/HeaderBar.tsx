@@ -1,19 +1,36 @@
-import { Link, NavLink } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useI18n } from '@/modules/i18n';
-import { StatusBadge } from './StatusBadge';
 
 export function HeaderBar() {
   const { messages, toggleLocale } = useI18n();
+  const { pathname } = useLocation();
+  const isHome = pathname === '/';
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 36);
+    };
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const headerClass = [
+    'app-header',
+    isHome ? 'is-overlay' : '',
+    scrolled ? 'is-scrolled' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
-    <header className="app-header">
+    <header className={headerClass}>
       <div className="app-header-inner">
         <Link to="/" className="brand-link">
-          <img src="/favicon.svg" alt="" className="brand-mark" width={30} height={30} />
-          <span className="brand-text">
-            <span className="brand-title">{messages.brandTitle}</span>
-            <span className="brand-subtitle">{messages.brandSubtitle}</span>
-          </span>
+          <img src="/favicon.svg" alt="" className="brand-mark" width={24} height={24} />
+          <span className="brand-title">{messages.brandTitle}</span>
         </Link>
 
         <nav className="header-nav" aria-label="Primary">
@@ -33,15 +50,10 @@ export function HeaderBar() {
         </nav>
 
         <div className="header-actions">
-          <StatusBadge tone="evidence" className="header-badge-desktop">
-            {messages.envBadgeDemo}
-          </StatusBadge>
-          <StatusBadge tone="info" className="header-badge-desktop">
-            {messages.authGuestLabel}
-          </StatusBadge>
+          <span className="header-meta-label">{messages.authGuestLabel}</span>
           <button
             type="button"
-            className="btn btn-ghost"
+            className="locale-toggle"
             onClick={toggleLocale}
             aria-label={messages.localeToggleLabel}
           >

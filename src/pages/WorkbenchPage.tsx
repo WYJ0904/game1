@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { StatusBadge } from '@/components/StatusBadge';
+import { getRecordMedia } from '@/app/recordMedia';
 import { appConfig } from '@/config/env';
 import { DEMO_CONTENT_PACK } from '@/content';
 import { createAerisAuthStub } from '@/modules/auth';
@@ -42,7 +42,7 @@ export function WorkbenchPage() {
   );
   const [lastResult, setLastResult] = useState<DeductionEvaluationResult | null>(null);
   const [pinNotice, setPinNotice] = useState(false);
-  const [activeTab, setActiveTab] = useState<MobileTab>('records');
+  const [activeTab, setActiveTab] = useState<MobileTab>('reader');
 
   const selectedRecord = evidenceState.selectedRecordId
     ? repository.getRecordById(evidenceState.selectedRecordId)
@@ -126,8 +126,17 @@ export function WorkbenchPage() {
     deductionState.resolvedRuleIds.includes(rule.id),
   );
 
+  const selectedMedia = selectedRecord ? getRecordMedia(selectedRecord.id) : undefined;
+
+  const feedbackModifier =
+    lastResult?.status === 'insufficient'
+      ? ' is-insufficient'
+      : lastResult?.status === 'need_two_distinct'
+        ? ' is-need-two'
+        : '';
+
   return (
-    <section aria-labelledby="workbench-title">
+    <section className="workbench-container" aria-labelledby="workbench-title">
       <div className="workbench-header">
         <div>
           <h1 id="workbench-title" className="workbench-title">
@@ -135,7 +144,7 @@ export function WorkbenchPage() {
           </h1>
           <p className="workbench-subtitle">{messages.workbenchSubtitle}</p>
         </div>
-        <StatusBadge tone="evidence">{messages.envBadgeDemo}</StatusBadge>
+        <span className="status-text">{messages.envBadgeDemo}</span>
       </div>
 
       <div className="mobile-tabs" role="tablist" aria-label={messages.workbenchTitle}>
@@ -168,80 +177,90 @@ export function WorkbenchPage() {
         </button>
       </div>
 
-      <div className="workbench-grid" data-active-tab={activeTab}>
-        {/* Column 1: Record List */}
-        <section className="wb-card wb-card-records" aria-labelledby="records-heading">
-          <h2 id="records-heading" className="panel-heading">
+      <div className="workbench-layout" data-active-tab={activeTab}>
+        {/* Zone 1: Photographic Filmstrip Selector */}
+        <aside className="wb-zone wb-zone-records" aria-labelledby="records-heading">
+          <h2 id="records-heading" className="zone-heading">
             {messages.recordListHeading}
           </h2>
-          <div className="record-list">
+          <div className="filmstrip-list">
             {records.map((record) => {
               const isSelected = record.id === evidenceState.selectedRecordId;
               const isRead = evidenceState.readRecordIds.includes(record.id);
               const isPinned = evidenceState.pinnedRecordIds.includes(record.id);
+              const media = getRecordMedia(record.id);
               return (
                 <button
                   key={record.id}
                   type="button"
-                  className={`record-item${isSelected ? ' selected' : ''}`}
+                  className={`filmstrip-item${isSelected ? ' selected' : ''}${isPinned ? ' pinned' : ''}`}
                   onClick={() => handleSelectRecord(record.id)}
                   aria-pressed={isSelected}
                 >
-                  <div className="record-item-top">
-                    <span className="record-code">{record.code}</span>
-                    <span className="record-tags">
-                      {isPinned ? (
-                        <StatusBadge tone="evidence">
-                          {messages.recordPinnedTag}
-                        </StatusBadge>
-                      ) : null}
-                      <StatusBadge tone={isRead ? 'success' : 'neutral'}>
-                        {isRead ? messages.recordReadTag : messages.recordUnreadTag}
-                      </StatusBadge>
+                  <div className="filmstrip-thumb-wrap">
+                    <img src={media.src} alt="" className="filmstrip-thumb" />
+                  </div>
+                  <div className="filmstrip-meta">
+                    <span className="filmstrip-code">{record.code}</span>
+                    <span className={`filmstrip-state${isPinned ? ' is-pinned' : ''}`}>
+                      {isPinned
+                        ? messages.recordPinnedTag
+                        : isRead
+                          ? messages.recordReadTag
+                          : messages.recordUnreadTag}
                     </span>
                   </div>
-                  <span className="record-title">{pick(record.title)}</span>
+                  <span className="filmstrip-title">{pick(record.title)}</span>
                 </button>
               );
             })}
           </div>
-        </section>
+        </aside>
 
-        {/* Column 2: Record Reader */}
-        <section className="wb-card wb-card-reader" aria-labelledby="reader-heading">
-          <h2 id="reader-heading" className="panel-heading">
+        {/* Zone 2: Dominant Imagery & Narrative Screening Stage */}
+        <article
+          className="wb-zone wb-zone-reader screening-stage"
+          aria-labelledby="reader-heading"
+        >
+          <h2 id="reader-heading" className="sr-only">
             {messages.tabReader}
           </h2>
-          {selectedRecord && selectedVersion ? (
-            <>
-              <div className="record-item-top">
-                <span className="record-code">{selectedRecord.code}</span>
-                <div className="record-tags">
-                  {selectedRecord.tags.map((tag) => (
-                    <StatusBadge key={tag['en-US']} tone="info">
-                      {pick(tag)}
-                    </StatusBadge>
-                  ))}
+          {selectedRecord && selectedVersion && selectedMedia ? (
+            <div
+              key={`${selectedRecord.id}-${selectedVersion.versionId}`}
+              className="stage-content"
+            >
+              <div className="stage-plate-wrap">
+                <img
+                  src={selectedMedia.src}
+                  alt={pick(selectedMedia.alt)}
+                  className="stage-plate-img"
+                />
+                <div className="stage-plate-scrim">
+                  <span className="stage-plate-slate">
+                    {selectedRecord.code} · {selectedVersion.recordedAt}
+                  </span>
+                  <span className="stage-plate-source">
+                    {pick(selectedRecord.source)}
+                  </span>
                 </div>
               </div>
-              <h3 style={{ margin: '8px 0 4px', fontSize: 18 }}>
-                {pick(selectedRecord.title)}
-              </h3>
 
-              <div className="reader-meta">
-                <div>
-                  <span className="meta-label">{messages.readerSourceLabel}</span>
-                  <span>{pick(selectedRecord.source)}</span>
-                </div>
-                <div>
-                  <span className="meta-label">{messages.readerTimeLabel}</span>
-                  <span>{selectedVersion.recordedAt}</span>
-                </div>
+              <div className="stage-title-row">
+                <p className="stage-tags">
+                  {selectedRecord.tags.map((tag) => pick(tag)).join(' · ')}
+                </p>
+                <h3 className="stage-title">{pick(selectedRecord.title)}</h3>
               </div>
 
               {selectedRecord.versions.length > 1 ? (
-                <div aria-label={messages.readerVersionLabel}>
-                  <span className="meta-label">{messages.readerVersionLabel}</span>
+                <div
+                  className="stage-version-bar"
+                  aria-label={messages.readerVersionLabel}
+                >
+                  <span className="stage-version-label">
+                    {messages.readerVersionLabel}
+                  </span>
                   <div className="version-tabs">
                     {selectedRecord.versions.map((version) => {
                       const active = version.versionId === selectedVersion.versionId;
@@ -263,26 +282,32 @@ export function WorkbenchPage() {
                 </div>
               ) : null}
 
-              <p className="reader-summary">{pick(selectedVersion.summary)}</p>
-              <p className="reader-body">{pick(selectedVersion.body)}</p>
+              <p className="stage-summary">{pick(selectedVersion.summary)}</p>
+              <p className="stage-body">{pick(selectedVersion.body)}</p>
 
-              <div className="field-table-wrap">
-                <table className="field-table">
-                  <tbody>
-                    {selectedVersion.keyFields.map((field) => (
-                      <tr key={field.label['en-US']}>
-                        <th scope="row">{pick(field.label)}</th>
-                        <td>{pick(field.value)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <table className="stage-fields">
+                <tbody>
+                  <tr>
+                    <th scope="row">{messages.readerSourceLabel}</th>
+                    <td>{pick(selectedRecord.source)}</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">{messages.readerTimeLabel}</th>
+                    <td>{selectedVersion.recordedAt}</td>
+                  </tr>
+                  {selectedVersion.keyFields.map((field) => (
+                    <tr key={field.label['en-US']}>
+                      <th scope="row">{pick(field.label)}</th>
+                      <td>{pick(field.value)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
 
-              <div className="reader-actions">
+              <div className="stage-actions">
                 <button
                   type="button"
-                  className={isSelectedPinned ? 'btn' : 'btn btn-primary'}
+                  className={isSelectedPinned ? 'btn-outline is-quiet' : 'btn-outline'}
                   onClick={() => handleTogglePin(selectedRecord.id)}
                 >
                   {isSelectedPinned
@@ -295,68 +320,72 @@ export function WorkbenchPage() {
                   {messages.readerPinFullHint}
                 </p>
               ) : null}
-            </>
+            </div>
           ) : (
-            <p className="reader-body">{messages.readerEmpty}</p>
+            <p className="stage-body">{messages.readerEmpty}</p>
           )}
-        </section>
+        </article>
 
-        {/* Column 3: Pin Tray & Deduction Stub */}
-        <section
-          className="wb-card wb-card-deduction"
+        {/* Zone 3: Open Deduction Comparison Rail */}
+        <aside
+          className="wb-zone wb-zone-deduction deduction-rail"
           aria-labelledby="deduction-heading"
         >
-          <h2 id="deduction-heading" className="panel-heading">
+          <h2 id="deduction-heading" className="zone-heading">
             {messages.deductionHeading}
           </h2>
 
-          <div className="slot-list">
+          <div className="slot-stack">
             {slotItems.map((item, idx) => (
-              <div
-                key={idx}
-                className={`pin-slot${item ? ' filled' : ''}`}
-                data-testid={`pin-slot-${idx}`}
-              >
+              <div key={idx} className="pin-slot" data-testid={`pin-slot-${idx}`}>
                 {item ? (
-                  <>
-                    <span>
-                      <strong className="record-code" style={{ marginRight: 6 }}>
-                        {item.code}
-                      </strong>
-                      {pick(item.title)}
-                    </span>
-                    <button
-                      type="button"
-                      className="btn btn-ghost"
-                      style={{ minHeight: 28, padding: '2px 8px', fontSize: 12 }}
-                      onClick={() => handleRemovePinned(item.id)}
-                    >
-                      {messages.deductionRemoveItem}
-                    </button>
-                  </>
+                  <div className="pin-slot-filled">
+                    <img
+                      src={getRecordMedia(item.id).src}
+                      alt=""
+                      className="pin-slot-thumb"
+                    />
+                    <div className="pin-slot-info">
+                      <span className="pin-slot-label">
+                        <span className="pin-slot-code">{item.code}</span>
+                        {pick(item.title)}
+                      </span>
+                      <button
+                        type="button"
+                        className="btn-text"
+                        onClick={() => handleRemovePinned(item.id)}
+                      >
+                        {messages.deductionRemoveItem}
+                      </button>
+                    </div>
+                  </div>
                 ) : (
-                  <span>{messages.deductionSlotEmpty}</span>
+                  <div className="pin-slot-empty">{messages.deductionSlotEmpty}</div>
                 )}
               </div>
             ))}
           </div>
 
           <div className="deduction-actions">
-            <button type="button" className="btn btn-primary" onClick={handleSubmitCheck}>
+            <button type="button" className="btn-cta" onClick={handleSubmitCheck}>
               {messages.deductionSubmit}
             </button>
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={handleClearPins}
-              disabled={evidenceState.pinnedRecordIds.length === 0 && lastResult === null}
-            >
-              {messages.deductionClear}
-            </button>
+            <div className="deduction-clear-wrap">
+              <button
+                type="button"
+                className="btn-text"
+                onClick={handleClearPins}
+                disabled={
+                  evidenceState.pinnedRecordIds.length === 0 && lastResult === null
+                }
+              >
+                {messages.deductionClear}
+              </button>
+            </div>
           </div>
 
           {lastResult ? (
-            <div className={`feedback-box ${lastResult.status}`} role="status">
+            <div className={`feedback-note${feedbackModifier}`} role="status">
               {lastResult.status === 'matched' && lastResult.rule ? (
                 <>
                   <h4>{messages.deductionMatchedTitle}</h4>
@@ -381,12 +410,10 @@ export function WorkbenchPage() {
             </div>
           ) : null}
 
-          <p className="hero-guest-note" style={{ marginTop: 0 }}>
-            {messages.deductionBoundaryNote}
-          </p>
+          <p className="deduction-footnote">{messages.deductionBoundaryNote}</p>
 
-          <div className="resolved-box">
-            <span className="meta-label">{messages.deductionResolvedList}</span>
+          <div className="resolved-section">
+            <span className="zone-heading">{messages.deductionResolvedList}</span>
             {resolvedRules.length > 0 ? (
               <ul className="resolved-list">
                 {resolvedRules.map((rule) => (
@@ -394,43 +421,26 @@ export function WorkbenchPage() {
                 ))}
               </ul>
             ) : (
-              <p className="hero-guest-note" style={{ marginTop: 4 }}>
-                {messages.deductionNoneResolved}
-              </p>
+              <p className="deduction-footnote">{messages.deductionNoneResolved}</p>
             )}
           </div>
 
-          <div className="boundary-status-grid" aria-label={messages.moduleStatusHeading}>
-            <div className="status-mini">
-              <span className="status-mini-label">{messages.statusLabelEngine}</span>
-              <span className="status-mini-value">{messages.statusActiveLocal}</span>
-            </div>
-            <div className="status-mini">
-              <span className="status-mini-label">{messages.statusLabelAuth}</span>
-              <span className="status-mini-value">
-                {authAdapter.isConfigured && appConfig.features.aerisAuth
-                  ? messages.statusActiveLocal
-                  : messages.statusUnconfigured}
-              </span>
-            </div>
-            <div className="status-mini">
-              <span className="status-mini-label">{messages.statusLabelSave}</span>
-              <span className="status-mini-value">
-                {cloudSaveAdapter.isConfigured && appConfig.features.cloudSave
-                  ? messages.statusActiveLocal
-                  : messages.statusGuestMode}
-              </span>
-            </div>
-            <div className="status-mini">
-              <span className="status-mini-label">{messages.statusLabelTelemetry}</span>
-              <span className="status-mini-value">
-                {telemetryAdapter.isConfigured && appConfig.features.telemetry
-                  ? messages.statusActiveLocal
-                  : messages.statusNoOp}
-              </span>
-            </div>
+          <div className="runtime-meta-line" aria-label={messages.moduleStatusHeading}>
+            {messages.statusLabelEngine}: {messages.statusActiveLocal} ·{' '}
+            {messages.statusLabelAuth}:{' '}
+            {authAdapter.isConfigured && appConfig.features.aerisAuth
+              ? messages.statusActiveLocal
+              : messages.statusUnconfigured}{' '}
+            · {messages.statusLabelSave}:{' '}
+            {cloudSaveAdapter.isConfigured && appConfig.features.cloudSave
+              ? messages.statusActiveLocal
+              : messages.statusGuestMode}{' '}
+            · {messages.statusLabelTelemetry}:{' '}
+            {telemetryAdapter.isConfigured && appConfig.features.telemetry
+              ? messages.statusActiveLocal
+              : messages.statusNoOp}
           </div>
-        </section>
+        </aside>
       </div>
     </section>
   );
