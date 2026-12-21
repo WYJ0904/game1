@@ -181,4 +181,72 @@ export interface MessageDictionary {
   readonly errorBoundaryTitle: string;
   readonly errorBoundaryBody: string;
   readonly errorBoundaryRetry: string;
+
+  // Chapter 1 — Case Opening Sequence (non-spoiler, skippable & replayable)
+  readonly openingAriaLabel: string;
+  readonly openingReplayAction: string;
+  readonly openingSkipAction: string;
+  readonly openingPrevAction: string;
+  readonly openingNextAction: string;
+  readonly openingEnterSceneAction: string;
+  readonly openingMoodPlateTag: string;
+  readonly openingBeatCounterLabel: string;
+  readonly openingBeat1Kicker: string;
+  readonly openingBeat1Title: string;
+  readonly openingBeat1Body: string;
+  readonly openingBeat2Kicker: string;
+  readonly openingBeat2Title: string;
+  readonly openingBeat2Body: string;
+  readonly openingBeat3Kicker: string;
+  readonly openingBeat3Title: string;
+  readonly openingBeat3Body: string;
+  readonly openingObjective1: string;
+  readonly openingObjective2: string;
+  readonly openingObjective3: string;
+
+  // Chapter 1 — Crime Scene Floor Plan & Visual Clarity
+  readonly sceneDiagramHeading: string;
+  readonly sceneDiagramTag: string;
+  readonly sceneDiagramDisclaimer: string;
+  readonly sceneDiagramLegendSchematic: string;
+  readonly sceneDiagramLegendFact: string;
+  readonly sceneDiagramLegendHypothesis: string;
+  readonly sceneDiagramLegendPending: string;
+  readonly sceneZoneDeskTitle: string;
+  readonly sceneZoneDeskMeta: string;
+  readonly sceneZoneGlassTitle: string;
+  readonly sceneZoneGlassMeta: string;
+  readonly sceneZonePositionTitle: string;
+  readonly sceneZonePositionMeta: string;
+  readonly sceneZoneElevatorTitle: string;
+  readonly sceneZoneElevatorMeta: string;
+  readonly sceneZoneVictimAction: string;
+  readonly sceneAtmosphericTag: string;
+
+  // Chapter 1 — E01 Facts vs Hypotheses, E02 Preliminary Review, E03 CCTV Entry
+  readonly e01SplitHeading: string;
+  readonly e01FactsHeading: string;
+  readonly e01Fact1: string;
+  readonly e01Fact2: string;
+  readonly e01Fact3: string;
+  readonly e01HypothesesHeading: string;
+  readonly e01Hypothesis1: string;
+  readonly e01Hypothesis2: string;
+  readonly e01Hypothesis3: string;
+  readonly e01CctvLeadText: string;
+  readonly e01OpenCctvAction: string;
+  readonly e01OpenFloorPlanAction: string;
+  readonly e01OpenVictimAction: string;
+
+  readonly e02NoticeHeading: string;
+  readonly e02TimeWindowNote: string;
+  readonly e02AnomalyNote: string;
+  readonly e02FictionNote: string;
+  readonly e02CrossCheckLinksLabel: string;
+  readonly e02OpenOtherItemA: string;
+  readonly e02OpenOtherItemB: string;
+
+  readonly e03ArchiveNoticeHeading: string;
+  readonly e03ArchiveNoticeBody: string;
+  readonly e03OpenSceneAction: string;
 }

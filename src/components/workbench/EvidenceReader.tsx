@@ -20,6 +20,7 @@ import {
   getEpistemicClass,
   getEpistemicLabel,
 } from './labels';
+import { CrimeSceneFloorPlan } from './CrimeSceneFloorPlan';
 
 interface EvidenceReaderProps {
   readonly detail: VisibleEvidenceItemView | null;
@@ -30,6 +31,8 @@ interface EvidenceReaderProps {
   readonly pinNotice: PinNoticeState | null;
   readonly savedScrollTop: number;
   readonly onBackToList: () => void;
+  readonly onSelectItem: (itemId: EvidenceItemId) => void;
+  readonly onOpenVictimProfile: () => void;
   readonly onSelectVersion: (
     itemId: EvidenceItemId,
     versionId: EvidenceVersionId,
@@ -53,6 +56,8 @@ export function EvidenceReader({
   pinNotice,
   savedScrollTop,
   onBackToList,
+  onSelectItem,
+  onOpenVictimProfile,
   onSelectVersion,
   onSetCompareVersion,
   onTogglePin,
@@ -253,15 +258,31 @@ export function EvidenceReader({
         </div>
 
         <div key={`${item.id}-${activeVersion.versionId}`} className="stage-content">
-          <div className="stage-plate-wrap">
-            <img src={media.src} alt={pick(media.alt)} className="stage-plate-img" />
-            <div className="stage-plate-scrim">
-              <span className="stage-plate-slate">
-                {item.code} · {activeVersion.recordedAt}
-              </span>
-              <span className="stage-plate-source">{pick(item.source)}</span>
+          {item.id === 'E01-B' ? (
+            <CrimeSceneFloorPlan
+              activeItemId={item.id}
+              onOpenItem={onSelectItem}
+              onOpenVictimProfile={onOpenVictimProfile}
+            />
+          ) : (
+            <div className="stage-plate-wrap">
+              <img
+                src={media.src}
+                alt={pick(media.alt)}
+                className={`stage-plate-img${media.isAtmospheric ? '' : ' is-schematic'}`}
+              />
+              <div className="stage-plate-scrim">
+                <span className="stage-plate-slate">
+                  {item.code} · {activeVersion.recordedAt}
+                </span>
+                <span className="stage-plate-source">
+                  {media.isAtmospheric
+                    ? messages.sceneAtmosphericTag
+                    : messages.sceneDiagramTag}
+                </span>
+              </div>
             </div>
-          </div>
+          )}
 
           <div className="stage-title-row">
             <p className="stage-tags">{item.tags.map((tag) => pick(tag)).join(' · ')}</p>
@@ -273,6 +294,169 @@ export function EvidenceReader({
               </p>
             ) : null}
           </div>
+
+          {item.id === 'E01-A' ? (
+            <CrimeSceneFloorPlan
+              activeItemId={item.id}
+              onOpenItem={onSelectItem}
+              onOpenVictimProfile={onOpenVictimProfile}
+            />
+          ) : null}
+
+          {item.id === 'E01-B' ? (
+            <section
+              className="e01-split-panel"
+              aria-labelledby="e01-split-heading"
+              data-testid="e01-facts-vs-hypotheses"
+            >
+              <h4 id="e01-split-heading" className="reader-sub-heading">
+                {messages.e01SplitHeading}
+              </h4>
+              <div className="e01-split-grid">
+                <div className="e01-split-col is-facts">
+                  <p className="e01-split-col-head">{messages.e01FactsHeading}</p>
+                  <ul className="e01-split-list">
+                    <li>{messages.e01Fact1}</li>
+                    <li>{messages.e01Fact2}</li>
+                    <li>{messages.e01Fact3}</li>
+                  </ul>
+                </div>
+                <div className="e01-split-col is-hypotheses">
+                  <p className="e01-split-col-head">{messages.e01HypothesesHeading}</p>
+                  <ul className="e01-split-list">
+                    <li>{messages.e01Hypothesis1}</li>
+                    <li>{messages.e01Hypothesis2}</li>
+                    <li>{messages.e01Hypothesis3}</li>
+                  </ul>
+                </div>
+              </div>
+              <div className="chapter-lead-bar">
+                <p className="chapter-lead-copy">{messages.e01CctvLeadText}</p>
+                <div className="chapter-lead-links">
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    onClick={() => onSelectItem('E03-A')}
+                    data-testid="e01-open-e03-btn"
+                  >
+                    {messages.e01OpenCctvAction} →
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-text is-bright"
+                    onClick={onOpenVictimProfile}
+                  >
+                    {messages.e01OpenVictimAction} →
+                  </button>
+                </div>
+              </div>
+            </section>
+          ) : null}
+
+          {item.id === 'E01-A' ? (
+            <div className="chapter-inline-nav">
+              <button
+                type="button"
+                className="btn-text is-bright"
+                onClick={() => onSelectItem('E01-B')}
+              >
+                {messages.sceneZoneGlassTitle} →
+              </button>
+              <button
+                type="button"
+                className="btn-text is-bright"
+                onClick={() => onSelectItem('E02-A')}
+              >
+                {messages.e02OpenOtherItemA} →
+              </button>
+              <button
+                type="button"
+                className="btn-text is-bright"
+                onClick={() => onSelectItem('E03-A')}
+              >
+                {messages.e01OpenCctvAction} →
+              </button>
+              <button type="button" className="btn-text" onClick={onOpenVictimProfile}>
+                {messages.e01OpenVictimAction} →
+              </button>
+            </div>
+          ) : null}
+
+          {item.id === 'E02-A' || item.id === 'E02-B' ? (
+            <section
+              className="forensic-scope-note"
+              aria-labelledby="e02-scope-heading"
+              data-testid="e02-scope-note"
+            >
+              <h4 id="e02-scope-heading" className="reader-sub-heading">
+                {messages.e02NoticeHeading}
+              </h4>
+              <p className="forensic-scope-line">
+                {item.id === 'E02-A'
+                  ? messages.e02TimeWindowNote
+                  : messages.e02AnomalyNote}
+              </p>
+              <p className="forensic-scope-disclaimer">{messages.e02FictionNote}</p>
+              <div
+                className="chapter-inline-nav"
+                aria-label={messages.e02CrossCheckLinksLabel}
+              >
+                <button
+                  type="button"
+                  className="btn-text is-bright"
+                  onClick={() => onSelectItem(item.id === 'E02-A' ? 'E02-B' : 'E02-A')}
+                >
+                  {item.id === 'E02-A'
+                    ? messages.e02OpenOtherItemB
+                    : messages.e02OpenOtherItemA}{' '}
+                  →
+                </button>
+                <button
+                  type="button"
+                  className="btn-text is-bright"
+                  onClick={onOpenVictimProfile}
+                >
+                  {messages.e01OpenVictimAction} →
+                </button>
+                <button
+                  type="button"
+                  className="btn-text"
+                  onClick={() => onSelectItem('E01-B')}
+                >
+                  {messages.e01OpenFloorPlanAction} →
+                </button>
+                <button
+                  type="button"
+                  className="btn-text"
+                  onClick={() => onSelectItem('E03-A')}
+                >
+                  {messages.e01OpenCctvAction} →
+                </button>
+              </div>
+            </section>
+          ) : null}
+
+          {item.id === 'E03-A' || item.id === 'E03-B' || item.id === 'E03-C' ? (
+            <section
+              className="forensic-scope-note is-cctv"
+              aria-labelledby="e03-archive-heading"
+              data-testid="e03-archive-notice"
+            >
+              <h4 id="e03-archive-heading" className="reader-sub-heading">
+                {messages.e03ArchiveNoticeHeading}
+              </h4>
+              <p className="forensic-scope-line">{messages.e03ArchiveNoticeBody}</p>
+              <div className="chapter-inline-nav">
+                <button
+                  type="button"
+                  className="btn-text"
+                  onClick={() => onSelectItem('E01-B')}
+                >
+                  ← {messages.e03OpenSceneAction}
+                </button>
+              </div>
+            </section>
+          ) : null}
 
           {versions.length > 1 ? (
             <div className="stage-version-bar" aria-label={messages.readerVersionLabel}>

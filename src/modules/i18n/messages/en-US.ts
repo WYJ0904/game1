@@ -195,4 +195,79 @@ export const enUS: MessageDictionary = {
   errorBoundaryBody:
     'An unexpected error occurred in this view. Return home to reopen the investigation.',
   errorBoundaryRetry: 'Back to Home',
+
+  openingAriaLabel: 'Case 001 Opening Briefing',
+  openingReplayAction: 'Replay Opening',
+  openingSkipAction: 'Skip Opening',
+  openingPrevAction: 'Previous',
+  openingNextAction: 'Continue',
+  openingEnterSceneAction: 'Enter Crime Scene',
+  openingMoodPlateTag: 'Mood Plate · Not Actual Crime Scene',
+  openingBeatCounterLabel: 'Opening Sequence',
+  openingBeat1Kicker: '2045 · Incident Night · External Technical Investigator',
+  openingBeat1Title: 'You Have Been Retained',
+  openingBeat1Body:
+    'Police have invited you as an external technical consultant to independently review an unusual fatality inside Veyl Systems. Conclusions must rest on verifiable files, imagery, and records.',
+  openingBeat2Kicker: '~21:20 · Anonymous Call · Veyl Systems CTO Office',
+  openingBeat2Title: 'Surface Facts & Open Hypotheses',
+  openingBeat2Body:
+    'Officers discovered co-founder Alex Morgan deceased in the CTO office amid shattered glass, disorder, and attire differing from public expectations. All current police theories remain unproven.',
+  openingBeat3Kicker: 'Initial Direction · Independent Review',
+  openingBeat3Title: 'Begin With Verifiable Facts',
+  openingBeat3Body:
+    'There is no mandatory reading order. Start with the floor schematic and dispatch file, inspect the preliminary autopsy and Alex Morgan’s public dossier, and follow leads into the elevator CCTV archive.',
+  openingObjective1: 'Separate observed scene facts from unproven initial theories',
+  openingObjective2: 'Read preliminary autopsy notes and flag unexplained findings',
+  openingObjective3: 'Follow scene leads into the elevator CCTV archive',
+
+  sceneDiagramHeading: 'CTO Office Floor Schematic',
+  sceneDiagramTag: 'Original Schematic · Non-Graphic · Not a Scene Photograph',
+  sceneDiagramDisclaimer:
+    'Illustrative layout based on preliminary notes. Unconfirmed room dimensions, furniture orientation, and door placement are not decisive evidence.',
+  sceneDiagramLegendSchematic: 'Schematic',
+  sceneDiagramLegendFact: 'Observed Fact',
+  sceneDiagramLegendHypothesis: 'Unproven Theory',
+  sceneDiagramLegendPending: 'Follow-Up Area',
+  sceneZoneDeskTitle: 'Desk · Dispatch & Case Summary',
+  sceneZoneDeskMeta: 'Objective Fact · Preliminary Log',
+  sceneZoneGlassTitle: 'Smart-Glass Partition & Scatter Zone',
+  sceneZoneGlassMeta: 'Fact / Initial Theory Pending',
+  sceneZonePositionTitle: 'Position Marker (Non-Graphic)',
+  sceneZonePositionMeta: 'Preliminary Autopsy Summary',
+  sceneZoneElevatorTitle: 'Corridor & Elevator Camera Direction',
+  sceneZoneElevatorMeta: 'Proceed to CCTV Review',
+  sceneZoneVictimAction: 'Open Alex Morgan Public Dossier',
+  sceneAtmosphericTag: 'Mood Plate · Not Actual Scene or Footage',
+
+  e01SplitHeading: 'Observed Facts vs. Initial Hypotheses',
+  e01FactsHeading: 'Observed Facts',
+  e01Fact1: 'Glass fragments were observed near the office smart-glass partition.',
+  e01Fact2: 'Office items were displaced with clear signs of disorder.',
+  e01Fact3: 'External attire and makeup differed from the victim’s public image.',
+  e01HypothesesHeading: 'Initial Police Hypotheses (Unproven — NOT Conclusions)',
+  e01Hypothesis1: 'Homicide involving a struggle (requires objective verification).',
+  e01Hypothesis2: 'Attire altered for deliberate humiliation (untested).',
+  e01Hypothesis3:
+    'The post-incident elevator visitor may be directly linked (requires CCTV check).',
+  e01CctvLeadText:
+    'Preliminary scene notes flag post-incident movement near the floor elevator. Review the elevator CCTV archive to verify.',
+  e01OpenCctvAction: 'Open Elevator CCTV Archive (E03)',
+  e01OpenFloorPlanAction: 'Return to Floor Schematic (E01)',
+  e01OpenVictimAction: 'Open Alex Morgan Public Dossier',
+
+  e02NoticeHeading: 'Preliminary Forensic Scope',
+  e02TimeWindowNote:
+    'Time of death is currently expressed only as a forensic estimate interval (20:52–21:00). Signal loss is never proof of instant death.',
+  e02AnomalyNote:
+    'Unexplained findings and pending reviews remain open. Causes cannot be inferred from attire or summary text alone.',
+  e02FictionNote:
+    'All medical and lab records in this case are fictional narrative elements and do not represent real-world medical facts.',
+  e02CrossCheckLinksLabel: 'Related Entries',
+  e02OpenOtherItemA: 'View Injuries & Death Window (E02-A)',
+  e02OpenOtherItemB: 'View Unexplained Findings Addendum (E02-B)',
+
+  e03ArchiveNoticeHeading: 'CCTV Archive Note',
+  e03ArchiveNoticeBody:
+    'Calibrated timestamp logs and gesture descriptions are available now for pinning and formal comparison. The footage player will open in a subsequent archive update; no simulated video substitutes for formal footage.',
+  e03OpenSceneAction: 'Return to Crime Scene (E01)',
 };

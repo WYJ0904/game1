@@ -8,6 +8,7 @@ import {
   buildTask05Bridge,
   clearPinnedEvidence,
   createInitialWorkbenchState,
+  dismissOpening,
   filterVisibleEvidencePackages,
   getCurrentStage,
   getVisibleCategories,
@@ -18,6 +19,7 @@ import {
   getVisibleItemAttachments,
   locatePinnedEvidence,
   removePinnedEvidence,
+  replayOpening,
   replacePinnedVersion,
   resetArchiveFilters,
   resolvePinnedItemView,
@@ -30,6 +32,7 @@ import {
   setCompareVersion,
   setDeductionProposition,
   setMobileTab,
+  setOpeningBeat,
   setPackageFilter,
   setViewMode,
   submitWorkbenchDeduction,
@@ -38,6 +41,7 @@ import {
   type Task05DeductionBridge,
 } from '@/modules/workbench';
 import { ArchiveLibraryRail } from './ArchiveLibraryRail';
+import { CaseOpeningSequence } from './CaseOpeningSequence';
 import { CharacterArchivePanel } from './CharacterArchivePanel';
 import { ComparisonRail, type UnlockedDeltaDisplay } from './ComparisonRail';
 import { EvidenceReader } from './EvidenceReader';
@@ -242,151 +246,198 @@ export function InvestigationWorkbench({
 
   const isCharactersMode = state.viewMode === 'characters';
 
+  const scrollWorkbenchTop = useCallback(() => {
+    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
+
+  const handleOpenVictimProfile = useCallback(() => {
+    updateState((prev) => selectCharacter(prev, 'CHAR-ALEX'));
+  }, [updateState]);
+
+  const handleCompleteOpening = useCallback(() => {
+    updateState((prev) => selectEvidenceItem(pack, dismissOpening(prev), 'E01-B', 'v1'));
+    scrollWorkbenchTop();
+  }, [pack, scrollWorkbenchTop, updateState]);
+
+  const handleSkipOpening = useCallback(() => {
+    updateState((prev) => dismissOpening(prev));
+    scrollWorkbenchTop();
+  }, [scrollWorkbenchTop, updateState]);
+
+  const handleReplayOpening = useCallback(() => {
+    updateState((prev) => replayOpening(prev));
+    scrollWorkbenchTop();
+  }, [scrollWorkbenchTop, updateState]);
+
   return (
-    <section className="workbench-container" aria-labelledby="workbench-title">
-      <InvestigationHeader
-        caseTitle={caseTitle}
-        currentStage={currentStage}
-        resolvedTriggerIds={state.progress.resolvedTriggerIds}
-        viewMode={state.viewMode}
-        onChangeViewMode={(mode) => updateState((prev) => setViewMode(prev, mode))}
-      />
+    <>
+      {!state.openingDismissed ? (
+        <CaseOpeningSequence
+          activeBeat={state.openingBeat}
+          onChangeBeat={(beat) => updateState((prev) => setOpeningBeat(prev, beat))}
+          onComplete={handleCompleteOpening}
+          onSkip={handleSkipOpening}
+        />
+      ) : null}
 
-      <div className="mobile-tabs" role="tablist" aria-label={caseTitle}>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={state.mobileTab === 'records'}
-          className={`mobile-tab${state.mobileTab === 'records' ? ' active' : ''}`}
-          onClick={() => updateState((prev) => setMobileTab(prev, 'records'))}
-        >
-          {messages.tabRecords} ({visibleItemCount})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={state.mobileTab === 'reader'}
-          className={`mobile-tab${state.mobileTab === 'reader' ? ' active' : ''}`}
-          onClick={() => updateState((prev) => setMobileTab(prev, 'reader'))}
-        >
-          {messages.tabReader}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={state.mobileTab === 'characters'}
-          className={`mobile-tab${state.mobileTab === 'characters' ? ' active' : ''}`}
-          onClick={() => updateState((prev) => setMobileTab(prev, 'characters'))}
-        >
-          {messages.tabCharacters}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={state.mobileTab === 'comparison'}
-          className={`mobile-tab${state.mobileTab === 'comparison' ? ' active' : ''}`}
-          onClick={() => updateState((prev) => setMobileTab(prev, 'comparison'))}
-        >
-          {messages.tabComparison} ({state.pinnedItems.length}/2)
-        </button>
-      </div>
-
-      <div
-        className={`workbench-layout${isCharactersMode ? ' is-characters-mode' : ''}`}
-        data-active-tab={state.mobileTab}
-      >
-        <ArchiveLibraryRail
-          allVisiblePackages={allVisiblePackages}
-          filteredPackages={filteredPackages}
-          availableCategories={availableCategories}
-          activePackageId={state.activePackageId}
-          categoryFilter={state.categoryFilter}
-          selectedItemId={state.selectedItemId}
-          readItemIds={state.readItemIds}
-          pinnedItems={state.pinnedItems}
-          visibleVersionCounts={visibleVersionCounts}
-          onSelectPackage={(pkgId) =>
-            updateState((prev) => setPackageFilter(prev, pkgId))
-          }
-          onSelectCategory={(cat) => updateState((prev) => setCategoryFilter(prev, cat))}
-          onResetFilters={() => updateState((prev) => resetArchiveFilters(prev))}
-          onSelectItem={(itemId) =>
-            updateState((prev) => selectEvidenceItem(pack, prev, itemId))
-          }
+      <section className="workbench-container" aria-labelledby="workbench-title">
+        <InvestigationHeader
+          caseTitle={caseTitle}
+          currentStage={currentStage}
+          resolvedTriggerIds={state.progress.resolvedTriggerIds}
+          viewMode={state.viewMode}
+          onChangeViewMode={(mode) => updateState((prev) => setViewMode(prev, mode))}
+          onReplayOpening={handleReplayOpening}
         />
 
-        {isCharactersMode ? (
-          <CharacterArchivePanel
-            characters={visibleCharacters}
-            selectedCharacterId={state.selectedCharacterId}
-            relationships={activeCharacterRelationships}
-            onSelectCharacter={(charId) =>
-              updateState((prev) => selectCharacter(prev, charId))
-            }
-            onBackToReader={() => updateState((prev) => setViewMode(prev, 'evidence'))}
-          />
-        ) : (
-          <EvidenceReader
-            detail={activeDetail}
-            activeVersion={activeVersion}
-            compareVersion={compareVersion}
-            attachments={activeAttachments}
+        <div className="mobile-tabs" role="tablist" aria-label={caseTitle}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={state.mobileTab === 'records'}
+            className={`mobile-tab${state.mobileTab === 'records' ? ' active' : ''}`}
+            onClick={() => updateState((prev) => setMobileTab(prev, 'records'))}
+          >
+            {messages.tabRecords} ({visibleItemCount})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={state.mobileTab === 'reader'}
+            className={`mobile-tab${state.mobileTab === 'reader' ? ' active' : ''}`}
+            onClick={() => updateState((prev) => setMobileTab(prev, 'reader'))}
+          >
+            {messages.tabReader}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={state.mobileTab === 'characters'}
+            className={`mobile-tab${state.mobileTab === 'characters' ? ' active' : ''}`}
+            onClick={() => updateState((prev) => setMobileTab(prev, 'characters'))}
+          >
+            {messages.tabCharacters}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={state.mobileTab === 'comparison'}
+            className={`mobile-tab${state.mobileTab === 'comparison' ? ' active' : ''}`}
+            onClick={() => updateState((prev) => setMobileTab(prev, 'comparison'))}
+          >
+            {messages.tabComparison} ({state.pinnedItems.length}/2)
+          </button>
+        </div>
+
+        <div
+          className={`workbench-layout${isCharactersMode ? ' is-characters-mode' : ''}`}
+          data-active-tab={state.mobileTab}
+        >
+          <ArchiveLibraryRail
+            allVisiblePackages={allVisiblePackages}
+            filteredPackages={filteredPackages}
+            availableCategories={availableCategories}
+            activePackageId={state.activePackageId}
+            categoryFilter={state.categoryFilter}
+            selectedItemId={state.selectedItemId}
+            readItemIds={state.readItemIds}
             pinnedItems={state.pinnedItems}
-            pinNotice={state.pinNotice}
-            savedScrollTop={
-              activeDetail ? (state.readerScrollByItem[activeDetail.item.id] ?? 0) : 0
+            visibleVersionCounts={visibleVersionCounts}
+            onSelectPackage={(pkgId) =>
+              updateState((prev) => setPackageFilter(prev, pkgId))
             }
-            onBackToList={() => updateState((prev) => returnToArchiveList(prev))}
-            onSelectVersion={(itemId, versionId) =>
-              updateState((prev) => selectEvidenceVersion(pack, prev, itemId, versionId))
+            onSelectCategory={(cat) =>
+              updateState((prev) => setCategoryFilter(prev, cat))
             }
-            onSetCompareVersion={(itemId, compareId) =>
-              updateState((prev) => setCompareVersion(pack, prev, itemId, compareId))
+            onResetFilters={() => updateState((prev) => resetArchiveFilters(prev))}
+            onSelectItem={(itemId) =>
+              updateState((prev) => selectEvidenceItem(pack, prev, itemId))
             }
-            onTogglePin={(itemId, versionId) =>
-              updateState(
-                (prev) => togglePinEvidence(pack, prev, itemId, versionId).state,
-              )
+          />
+
+          {isCharactersMode ? (
+            <CharacterArchivePanel
+              characters={visibleCharacters}
+              selectedCharacterId={state.selectedCharacterId}
+              relationships={activeCharacterRelationships}
+              onSelectCharacter={(charId) =>
+                updateState((prev) => selectCharacter(prev, charId))
+              }
+              onBackToReader={() => updateState((prev) => setViewMode(prev, 'evidence'))}
+            />
+          ) : (
+            <EvidenceReader
+              detail={activeDetail}
+              activeVersion={activeVersion}
+              compareVersion={compareVersion}
+              attachments={activeAttachments}
+              pinnedItems={state.pinnedItems}
+              pinNotice={state.pinNotice}
+              savedScrollTop={
+                activeDetail ? (state.readerScrollByItem[activeDetail.item.id] ?? 0) : 0
+              }
+              onBackToList={() => updateState((prev) => returnToArchiveList(prev))}
+              onSelectItem={(itemId) =>
+                updateState((prev) => selectEvidenceItem(pack, prev, itemId))
+              }
+              onOpenVictimProfile={handleOpenVictimProfile}
+              onSelectVersion={(itemId, versionId) =>
+                updateState((prev) =>
+                  selectEvidenceVersion(pack, prev, itemId, versionId),
+                )
+              }
+              onSetCompareVersion={(itemId, compareId) =>
+                updateState((prev) => setCompareVersion(pack, prev, itemId, compareId))
+              }
+              onTogglePin={(itemId, versionId) =>
+                updateState(
+                  (prev) => togglePinEvidence(pack, prev, itemId, versionId).state,
+                )
+              }
+              onReplacePin={(itemId, versionId) =>
+                updateState(
+                  (prev) => replacePinnedVersion(pack, prev, itemId, versionId).state,
+                )
+              }
+              onLocatePinned={(citation) =>
+                updateState((prev) => locatePinnedEvidence(pack, prev, citation))
+              }
+              onSaveScroll={(itemId, scrollTop) =>
+                updateState((prev) => saveReaderScrollPosition(prev, itemId, scrollTop))
+              }
+            />
+          )}
+
+          <ComparisonRail
+            resolvedPins={resolvedPins}
+            selectedPropositionId={state.selectedPropositionId}
+            canSubmitPair={task05Bridge.canSubmitPair}
+            canSubmitDeduction={task05Bridge.canSubmitDeduction}
+            feedback={state.deductionFeedback}
+            unlockedDeltaDisplay={unlockedDeltaDisplay}
+            epistemicBoard={epistemicBoard}
+            onSelectProposition={(propId) =>
+              updateState((prev) => setDeductionProposition(prev, propId))
             }
-            onReplacePin={(itemId, versionId) =>
-              updateState(
-                (prev) => replacePinnedVersion(pack, prev, itemId, versionId).state,
-              )
-            }
-            onLocatePinned={(citation) =>
+            onLocate={(citation) =>
               updateState((prev) => locatePinnedEvidence(pack, prev, citation))
             }
-            onSaveScroll={(itemId, scrollTop) =>
-              updateState((prev) => saveReaderScrollPosition(prev, itemId, scrollTop))
+            onRemove={(citation) =>
+              updateState((prev) =>
+                removePinnedEvidence(prev, citation.itemId, citation.versionId),
+              )
+            }
+            onClear={() => updateState((prev) => clearPinnedEvidence(prev))}
+            onSubmit={
+              onSubmitDeduction
+                ? () => onSubmitDeduction(task05Bridge)
+                : runFormalDeduction
             }
           />
-        )}
-
-        <ComparisonRail
-          resolvedPins={resolvedPins}
-          selectedPropositionId={state.selectedPropositionId}
-          canSubmitPair={task05Bridge.canSubmitPair}
-          canSubmitDeduction={task05Bridge.canSubmitDeduction}
-          feedback={state.deductionFeedback}
-          unlockedDeltaDisplay={unlockedDeltaDisplay}
-          epistemicBoard={epistemicBoard}
-          onSelectProposition={(propId) =>
-            updateState((prev) => setDeductionProposition(prev, propId))
-          }
-          onLocate={(citation) =>
-            updateState((prev) => locatePinnedEvidence(pack, prev, citation))
-          }
-          onRemove={(citation) =>
-            updateState((prev) =>
-              removePinnedEvidence(prev, citation.itemId, citation.versionId),
-            )
-          }
-          onClear={() => updateState((prev) => clearPinnedEvidence(prev))}
-          onSubmit={
-            onSubmitDeduction ? () => onSubmitDeduction(task05Bridge) : runFormalDeduction
-          }
-        />
-      </div>
-    </section>
+        </div>
+      </section>
+    </>
   );
 }

@@ -58,6 +58,8 @@ export function createInitialWorkbenchState(
     selectedPropositionId: null,
     deductionFeedback: null,
     deductionSequence: 0,
+    openingDismissed: progress.resolvedTriggerIds.length > 0,
+    openingBeat: 0,
   };
 }
 
@@ -403,6 +405,40 @@ export function clearDeductionFeedback(
   return {
     ...state,
     deductionFeedback: null,
+  };
+}
+
+export const OPENING_BEAT_COUNT = 3;
+
+export function setOpeningBeat(
+  state: InvestigationWorkbenchState,
+  beat: number,
+): InvestigationWorkbenchState {
+  const clamped = Math.max(0, Math.min(OPENING_BEAT_COUNT - 1, beat));
+  if (state.openingBeat === clamped) return state;
+  return {
+    ...state,
+    openingBeat: clamped,
+  };
+}
+
+export function dismissOpening(
+  state: InvestigationWorkbenchState,
+): InvestigationWorkbenchState {
+  if (state.openingDismissed) return state;
+  return {
+    ...state,
+    openingDismissed: true,
+  };
+}
+
+export function replayOpening(
+  state: InvestigationWorkbenchState,
+): InvestigationWorkbenchState {
+  return {
+    ...state,
+    openingDismissed: false,
+    openingBeat: 0,
   };
 }
 

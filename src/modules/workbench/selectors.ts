@@ -32,6 +32,8 @@ import type {
  */
 export function sanitizePlayerText(text: string): string {
   return text
+    .replace(/非血腥示意（图件待\s*Task\s*\d+）/gi, '非血腥现场平面示意')
+    .replace(/Non-graphic diagram\s*\(Task\s*\d+\)/gi, 'Non-graphic floor schematic')
     .replace(/（图件待\s*Task\s*\d+）/gi, '（图件待归档）')
     .replace(/；视频待\s*Task\s*\d+/gi, '；影像待归档')
     .replace(/\(Task\s*\d+\)/gi, '(pending archive)')

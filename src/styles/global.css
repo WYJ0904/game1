@@ -326,6 +326,10 @@ button {
   border-bottom-color: var(--color-ink-primary);
 }
 
+.btn-text.is-bright {
+  color: var(--color-ink-primary);
+}
+
 .btn-text:disabled {
   color: var(--color-border-hairline);
   cursor: not-allowed;
@@ -2301,4 +2305,584 @@ button {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--color-ink-secondary);
+}
+
+/* ============================================================================
+ * Task 06: Case Opening Sequence, Non-Graphic Floor Schematic & Chapter 1
+ * Strictly Runway x Ferrari flat aesthetic (0px radius, zero shadow, hairlines)
+ * ============================================================================ */
+
+.case-opening {
+  position: relative;
+  width: 100%;
+  min-height: calc(100svh - var(--header-height));
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
+  background-color: var(--color-bg-canvas);
+  border-bottom: 1px solid var(--color-border-hairline);
+}
+
+.case-opening-media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 45%;
+  opacity: 0.48;
+  animation: heroReveal var(--duration-opening) var(--ease-cinema) both;
+}
+
+.case-opening-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.94) 0%,
+      rgba(0, 0, 0, 0.72) 52%,
+      rgba(0, 0, 0, 0.34) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0.76) 0%,
+      rgba(0, 0, 0, 0.25) 45%,
+      rgba(0, 0, 0, 0.95) 100%
+    );
+  pointer-events: none;
+}
+
+.case-opening-inner {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: var(--content-max-width);
+  margin: 0 auto;
+  padding: clamp(28px, 5vw, 56px) clamp(16px, 4vw, 48px) clamp(24px, 4vw, 40px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-5);
+}
+
+.case-opening-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.case-opening-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.case-opening-counter {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  color: var(--color-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.case-opening-ticks {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.case-opening-tick {
+  width: 36px;
+  height: 16px;
+  padding: 7px 0;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+}
+
+.case-opening-tick::before {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 1px;
+  background-color: var(--color-border-hairline);
+  transition:
+    background-color var(--duration-fast) var(--ease-cinema),
+    height var(--duration-fast) var(--ease-cinema);
+}
+
+.case-opening-tick.is-passed::before {
+  background-color: var(--color-ink-muted);
+}
+
+.case-opening-tick.active::before {
+  height: 2px;
+  background-color: var(--color-accent-red);
+}
+
+.case-opening-skip {
+  color: var(--color-ink-muted);
+}
+
+.case-opening-copy {
+  max-width: 660px;
+  animation: copyRise var(--duration-plate) var(--ease-cinema) both;
+}
+
+.case-opening-kicker {
+  margin: 0 0 var(--space-3);
+  font-size: 12px;
+  font-weight: 450;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+
+.case-opening-title {
+  margin: 0 0 var(--space-4);
+  font-size: clamp(32px, 4.8vw, 56px);
+  font-weight: 400;
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+  color: var(--color-ink-primary);
+}
+
+.case-opening-body {
+  margin: 0;
+  max-width: 58ch;
+  font-size: clamp(15px, 1.4vw, 18px);
+  line-height: 1.65;
+  color: var(--color-ink-muted);
+}
+
+.case-opening-objectives {
+  list-style: none;
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3) 0 0;
+  border-top: 1px solid var(--color-border-hairline);
+  display: grid;
+  gap: 8px;
+}
+
+.case-opening-objective {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-ink-primary);
+}
+
+.case-opening-actions {
+  margin-top: var(--space-5);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.case-opening-prev {
+  color: var(--color-ink-muted);
+}
+
+.case-opening-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border-hairline);
+}
+
+.case-opening-mood-note {
+  font-size: 11px;
+  font-weight: 450;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-ink-secondary);
+}
+
+/* Header replay button */
+.workbench-header-meta-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.mobile-replay-opening-btn {
+  display: none;
+}
+
+/* Stage plate schematic mode (no dimming crop blur) */
+.stage-plate-img.is-schematic {
+  opacity: 1;
+  object-fit: contain;
+  background-color: #050505;
+}
+
+/* Interactive Crime Scene Floor Plan */
+.scene-floorplan-block {
+  margin: var(--space-5) 0;
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--color-border-hairline);
+  border-bottom: 1px solid var(--color-border-hairline);
+}
+
+.stage-content > .scene-floorplan-block:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+
+.scene-floorplan-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-3);
+}
+
+.scene-floorplan-tag {
+  margin: 4px 0 0;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-ink-secondary);
+}
+
+.scene-floorplan-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background-color: #050505;
+  border: 1px solid var(--color-border-hairline);
+  overflow: hidden;
+}
+
+.scene-floorplan-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.scene-hotspot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(0, 0, 0, 0.84);
+  border: 1px solid var(--color-rule-active);
+  color: var(--color-ink-primary);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-cinema),
+    border-color var(--duration-fast) var(--ease-cinema),
+    color var(--duration-fast) var(--ease-cinema);
+}
+
+.scene-hotspot:hover,
+.scene-hotspot:focus-visible {
+  background-color: var(--color-ink-primary);
+  color: var(--color-bg-canvas);
+  border-color: var(--color-ink-primary);
+}
+
+.scene-hotspot.is-active {
+  background-color: var(--color-accent-red);
+  border-color: var(--color-accent-red);
+  color: var(--color-on-accent);
+}
+
+.scene-hotspot--desk {
+  left: 20.67%;
+  top: 53.93%;
+}
+
+.scene-hotspot--glass {
+  left: 47.5%;
+  top: 29.04%;
+}
+
+.scene-hotspot--position {
+  left: 47.33%;
+  top: 45.33%;
+}
+
+.scene-hotspot--elevator {
+  left: 82.33%;
+  top: 35.85%;
+}
+
+.scene-legend-row {
+  margin-top: var(--space-3);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-ink-secondary);
+}
+
+.scene-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.legend-mark {
+  display: inline-block;
+  width: 12px;
+  height: 1px;
+  background-color: var(--color-border-hairline);
+}
+
+.legend-mark--schematic {
+  background-color: var(--color-ink-secondary);
+}
+
+.legend-mark--fact {
+  height: 2px;
+  background-color: var(--color-ink-primary);
+}
+
+.legend-mark--hypothesis {
+  border-top: 1px dashed var(--color-rule-active);
+  background: transparent;
+}
+
+.legend-mark--pending {
+  height: 2px;
+  background-color: var(--color-accent-red);
+}
+
+.scene-zone-list {
+  margin-top: var(--space-3);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--space-4);
+  border-top: 1px solid var(--color-border-hairline);
+}
+
+.scene-zone-row {
+  width: 100%;
+  text-align: left;
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--color-border-hairline);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-cinema),
+    border-color var(--duration-fast) var(--ease-cinema);
+}
+
+.scene-zone-row:hover {
+  border-bottom-color: var(--color-rule-active);
+}
+
+.scene-zone-row.active {
+  border-bottom-color: var(--color-accent-red);
+}
+
+.scene-zone-code {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  color: var(--color-ink-secondary);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.scene-zone-row.active .scene-zone-code {
+  color: var(--color-accent-red);
+}
+
+.scene-zone-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.scene-zone-title {
+  font-size: 13px;
+  color: var(--color-ink-primary);
+  line-height: 1.35;
+}
+
+.scene-zone-meta {
+  font-size: 11px;
+  color: var(--color-ink-secondary);
+  letter-spacing: 0.04em;
+}
+
+.scene-zone-arrow {
+  font-size: 13px;
+  color: var(--color-ink-secondary);
+  flex-shrink: 0;
+}
+
+.scene-floorplan-disclaimer {
+  margin: var(--space-3) 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-ink-secondary);
+}
+
+/* E01 Observed Facts vs. Unverified Hypotheses */
+.e01-split-panel {
+  margin: var(--space-4) 0;
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--color-border-hairline);
+}
+
+.e01-split-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-top: var(--space-3);
+}
+
+.e01-split-col {
+  padding-left: 14px;
+  border-left: 1px solid var(--color-border-hairline);
+}
+
+.e01-split-col.is-facts {
+  border-left: 2px solid var(--color-ink-primary);
+}
+
+.e01-split-col.is-hypotheses {
+  border-left: 1px dashed var(--color-rule-active);
+}
+
+.e01-split-col-head {
+  margin: 0 0 10px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-ink-primary);
+}
+
+.e01-split-col.is-hypotheses .e01-split-col-head {
+  color: var(--color-ink-muted);
+}
+
+.e01-split-list {
+  margin: 0;
+  padding-left: 16px;
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-ink-muted);
+}
+
+.e01-split-col.is-facts .e01-split-list {
+  color: var(--color-ink-primary);
+}
+
+.chapter-lead-bar {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border-hairline);
+  display: grid;
+  gap: var(--space-3);
+}
+
+.chapter-lead-copy {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--color-ink-primary);
+}
+
+.chapter-lead-links,
+.chapter-inline-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+}
+
+.chapter-inline-nav {
+  margin: var(--space-3) 0;
+  padding: 10px 0;
+  border-top: 1px solid var(--color-border-hairline);
+  border-bottom: 1px solid var(--color-border-hairline);
+}
+
+/* E02 Preliminary Forensic Scope & E03 Non-Forged CCTV Archive Note */
+.forensic-scope-note {
+  margin: var(--space-4) 0;
+  padding: var(--space-3) 0 var(--space-3) 14px;
+  border-left: 1px solid var(--color-rule-active);
+}
+
+.forensic-scope-note.is-cctv {
+  border-left-color: var(--color-ink-secondary);
+}
+
+.forensic-scope-line {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--color-ink-primary);
+}
+
+.forensic-scope-disclaimer {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-ink-secondary);
+}
+
+/* Responsive adjustments down to 360px */
+@media (max-width: 980px) {
+  .mobile-replay-opening-btn {
+    display: inline-flex;
+  }
+
+  .scene-zone-list,
+  .e01-split-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .case-opening {
+    min-height: calc(100svh - var(--header-height));
+  }
+
+  .case-opening-tick {
+    width: 24px;
+  }
+
+  .scene-hotspot {
+    width: 24px;
+    height: 24px;
+    font-size: 9px;
+  }
+
+  .chapter-lead-links .btn-outline {
+    width: 100%;
+    white-space: normal;
+    text-align: center;
+    padding: 12px 16px;
+  }
 }

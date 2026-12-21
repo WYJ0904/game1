@@ -366,26 +366,39 @@ export const CASE_001_ASSETS: readonly MediaAssetEntry[] = [
     },
   },
 
-  // --- Non-character planned media placeholders (Task 07 / Task 18) ---
+  // --- Non-character verified scene schematic & planned Task 07 / Task 18 media ---
   {
     id: 'ASSET-SCENE-OFFICE-DIAGRAM',
-    filename: 'scene_office_diagram.placeholder.svg',
+    filename: 'scene-office-floorplan.svg',
     kind: 'scene_diagram',
-    status: 'planned_placeholder',
+    status: 'physically_verified_local',
     format: 'SVG',
-    verificationMeta: PLANNED_MEDIA_META,
+    dimensions: { width: 1200, height: 675 },
+    aspectRatio: '16:9',
+    verificationMeta: {
+      planRecorded: true,
+      physicallyInspectedThisSession: true,
+      planSourceRef: 'Game1_裂痕档案_V1.0正式开发计划书.txt §11 (Task 06 / Task 18)',
+      lastCheckOutcome: {
+        'zh-CN':
+          '已制作并核验第一章原创非血腥平面示意图（public/assets/scene-office-floorplan.svg）；统一整理与精修归属 Task 18。',
+        'en-US':
+          'Original non-graphic Chapter 1 floor schematic created and verified locally (public/assets/scene-office-floorplan.svg); final asset consolidation remains in Task 18.',
+      },
+    },
     verificationNote: {
-      'zh-CN': '待制作：非血腥案发现场平面示意图，归属 Task 06 / Task 18，不宣称已交付。',
+      'zh-CN':
+        '原创非血腥案发现场平面示意图，严格依据初查记录绘制；未确认尺寸与陈设仅作空间示意，不构成决定性证据。',
       'en-US':
-        'Planned placeholder: non-graphic crime-scene floor diagram, owned by Task 06 / Task 18.',
+        'Original non-graphic floor schematic derived strictly from preliminary scene notes; unconfirmed dimensions and furnishings are illustrative only.',
     },
     runtimeVisible: true,
     referenceOnly: false,
     visibility: 'initial',
     sourceTask: 'Task 06 / Task 18',
     alt: {
-      'zh-CN': 'CTO 办公室非血腥平面示意图（待制作）',
-      'en-US': 'CTO office non-graphic floor diagram (planned)',
+      'zh-CN': 'CTO 办公室非血腥平面示意图（原创示意，非实际现场照片）',
+      'en-US': 'CTO office non-graphic floor schematic (illustrative, not a photograph)',
     },
   },
   {

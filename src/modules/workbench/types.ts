@@ -57,6 +57,8 @@ export interface InvestigationWorkbenchState {
   readonly selectedPropositionId: DeductionPropositionId | null;
   readonly deductionFeedback: DeductionFeedbackRecord | null;
   readonly deductionSequence: number;
+  readonly openingDismissed: boolean;
+  readonly openingBeat: number;
 }
 
 export interface VisibleEvidencePackageView {

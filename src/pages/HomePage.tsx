@@ -64,7 +64,7 @@ export function HomePage() {
               return (
                 <Link
                   to="/workbench"
-                  state={{ selectItemId: featuredEntry.item.id }}
+                  state={{ selectItemId: featuredEntry.item.id, skipOpening: true }}
                   className="archive-plate-link"
                 >
                   <div className="archive-plate-frame is-featured">
@@ -98,7 +98,7 @@ export function HomePage() {
                   <Link
                     key={entry.item.id}
                     to="/workbench"
-                    state={{ selectItemId: entry.item.id }}
+                    state={{ selectItemId: entry.item.id, skipOpening: true }}
                     className="archive-plate-link"
                   >
                     <div className="archive-plate-frame">
