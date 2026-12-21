@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { appRoutes } from '@/app/routes';
+import { InvestigationWorkbench } from '@/components/workbench/InvestigationWorkbench';
 import {
   CASE_001_CONTENT_PACK,
   createInitialCaseProgress,
@@ -22,6 +23,7 @@ import { I18nProvider } from '@/modules/i18n';
 import {
   applyCaseProgressUpdate,
   createInitialWorkbenchState,
+  getCurrentStage,
   getVisibleEvidenceItemDetail,
   getVisibleEvidencePackages,
   saveReaderScrollPosition,
@@ -674,5 +676,229 @@ describe('Task 05 strict versioned deduction engine & state machine', () => {
     );
     expect(progress.resolvedTriggerIds).not.toContain('T07');
     expect(progress.unlockedVersionKeys).not.toContain(versionKey('E10-C', 'v2'));
+  });
+
+  it('prevents premature spoilers and developer meta text across zh-CN and en-US after T02 (before T07)', () => {
+    const t02Out = submitFormalDeduction(
+      CASE_001_CONTENT_PACK,
+      createInitialCaseProgress(CASE_001_CONTENT_PACK),
+      {
+        citations: [
+          { itemId: 'E03-C', versionId: 'v1' },
+          { itemId: 'E04-B', versionId: 'v1' },
+        ],
+        propositionId: 'testimony_contradiction',
+      },
+      1,
+    );
+    expect(t02Out.feedback.status).toBe('matched');
+    const afterT02 = t02Out.nextState;
+
+    const metaForbiddenZh = ['假结局', '真结局', '认罪前', '认罪不等于'];
+    const metaForbiddenEn = [
+      'false ending',
+      'true ending',
+      'pre-confession',
+      'before confession',
+      'before any confession',
+      'prior to confession',
+      'prior to any confession',
+      'without waiting for confession',
+      'confession ≠ causation',
+    ];
+
+    const visiblePkgs = getVisibleEvidencePackages(CASE_001_CONTENT_PACK, afterT02);
+    for (const locale of ['zh-CN', 'en-US'] as const) {
+      const forbiddenMeta = locale === 'zh-CN' ? metaForbiddenZh : metaForbiddenEn;
+
+      for (const { pkg, items } of visiblePkgs) {
+        const pkgText =
+          `${pkg.title[locale]} ${pkg.initialAccessNote[locale]}`.toLowerCase();
+        for (const term of forbiddenMeta) {
+          expect(pkgText).not.toContain(term.toLowerCase());
+        }
+        if (pkg.id === 'E10') {
+          expect(pkgText).not.toContain('r-8841');
+        }
+
+        for (const item of items) {
+          const itemMeta = [
+            item.title[locale],
+            item.requestGuide?.[locale] ?? '',
+            ...item.tags.map((t) => t[locale]),
+          ]
+            .join(' ')
+            .toLowerCase();
+
+          for (const term of forbiddenMeta) {
+            expect(itemMeta).not.toContain(term.toLowerCase());
+          }
+
+          if (item.id === 'E10-A' || item.id === 'E10-B') {
+            expect(itemMeta).not.toContain('r-8841');
+            expect(itemMeta).not.toContain('已受理');
+            expect(itemMeta).not.toContain('未执行');
+            expect(itemMeta).not.toContain('accepted');
+            expect(itemMeta).not.toContain('not executed');
+            expect(itemMeta).not.toContain('terminated');
+            expect('linkedEventId' in item).toBe(false);
+          }
+
+          if (item.id === 'E10-C') {
+            expect(itemMeta).not.toContain('认罪');
+            expect(itemMeta).not.toContain('confess');
+            expect(item.versions.map((v) => v.versionId)).toEqual(['v1']);
+            const v1 = item.versions[0]!;
+            const v1Labels = v1.keyFields
+              .map((f) => f.label[locale])
+              .join(' ')
+              .toLowerCase();
+            expect(v1.versionLabel[locale].toLowerCase()).not.toContain('认罪');
+            expect(v1.versionLabel[locale].toLowerCase()).not.toContain('confess');
+            expect(v1Labels).not.toContain('认罪');
+            expect(v1Labels).not.toContain('confess');
+          }
+
+          if (item.id === 'E09-B') {
+            expect(itemMeta).not.toContain('复合故障');
+            expect(itemMeta).not.toContain('compound-fault');
+            expect(itemMeta).not.toContain('最终结论');
+            expect(itemMeta).not.toContain('final conclusion');
+          }
+        }
+      }
+
+      const { unmount } = render(
+        <I18nProvider defaultLocale={locale}>
+          <InvestigationWorkbench
+            pack={CASE_001_CONTENT_PACK}
+            initialProgress={afterT02}
+            initialSelectedItemId="E10-C"
+          />
+        </I18nProvider>,
+      );
+
+      const domText = (document.body.textContent ?? '').toLowerCase();
+      for (const term of forbiddenMeta) {
+        expect(domText).not.toContain(term.toLowerCase());
+      }
+      expect(domText).not.toContain('认罪');
+      expect(domText).not.toContain('confession');
+      const railText = (
+        document.querySelector('.wb-zone-records')?.textContent ?? ''
+      ).toLowerCase();
+      expect(railText).not.toContain('r-8841');
+      expect(railText).not.toContain('未执行');
+      expect(railText).not.toContain('not executed');
+      unmount();
+    }
+  });
+
+  it('prevents S6 and T08 feedback from spoiling T09 conclusion before T09 is resolved (zh-CN & en-US)', () => {
+    const t02Out = submitFormalDeduction(
+      CASE_001_CONTENT_PACK,
+      createInitialCaseProgress(CASE_001_CONTENT_PACK),
+      {
+        citations: [
+          { itemId: 'E03-C', versionId: 'v1' },
+          { itemId: 'E04-B', versionId: 'v1' },
+        ],
+        propositionId: 'testimony_contradiction',
+      },
+      1,
+    );
+    const t08Out = submitFormalDeduction(
+      CASE_001_CONTENT_PACK,
+      t02Out.nextState,
+      {
+        citations: [
+          { itemId: 'E05-B', versionId: 'v1' },
+          { itemId: 'E10-A', versionId: 'v1' },
+        ],
+        propositionId: 'timeline_or_causation',
+      },
+      2,
+    );
+    expect(t08Out.feedback.status).toBe('matched');
+    const afterT08 = t08Out.nextState;
+    expect(afterT08.resolvedTriggerIds).toContain('T08');
+    expect(afterT08.resolvedTriggerIds).not.toContain('T09');
+    expect(afterT08.resolvedTriggerIds).not.toContain('T07');
+
+    const currentStage = getCurrentStage(CASE_001_CONTENT_PACK, afterT08);
+    expect(currentStage?.id).toBe('S6');
+
+    const t09SpoilersZh = [
+      '未执行',
+      '已终止',
+      '无延迟执行',
+      '直接否定',
+      '核心反转',
+      '独立事故链',
+      '假结局',
+      '真结局',
+      '认罪前',
+    ];
+    const t09SpoilersEn = [
+      'unexecuted',
+      'never executed',
+      'not executed',
+      'non-execution',
+      'terminated',
+      'independent accident chain',
+      'refutes the claim',
+      'false ending',
+      'true ending',
+      'prior to confession',
+      'before confession',
+    ];
+
+    for (const locale of ['zh-CN', 'en-US'] as const) {
+      const forbidden = locale === 'zh-CN' ? t09SpoilersZh : t09SpoilersEn;
+      const stageText = [
+        currentStage?.initialState[locale] ?? '',
+        currentStage?.summary[locale] ?? '',
+        currentStage?.narrativeTransitionNote[locale] ?? '',
+        ...(currentStage?.objectives.map((o) => o.text[locale]) ?? []),
+      ]
+        .join(' ')
+        .toLowerCase();
+
+      const t08FbText =
+        t08Out.feedback.status === 'matched'
+          ? [
+              t08Out.feedback.hypothesisLabel[locale],
+              t08Out.feedback.resultConclusion[locale],
+              t08Out.feedback.successFeedback[locale],
+            ]
+              .join(' ')
+              .toLowerCase()
+          : '';
+
+      for (const term of forbidden) {
+        expect(stageText).not.toContain(term.toLowerCase());
+        expect(t08FbText).not.toContain(term.toLowerCase());
+      }
+
+      const { unmount } = render(
+        <I18nProvider defaultLocale={locale}>
+          <InvestigationWorkbench
+            pack={CASE_001_CONTENT_PACK}
+            initialProgress={afterT08}
+            initialSelectedItemId="E10-C"
+          />
+        </I18nProvider>,
+      );
+
+      const headerText = (
+        document.querySelector('.workbench-header')?.textContent ?? ''
+      ).toLowerCase();
+      for (const term of forbidden) {
+        expect(headerText).not.toContain(term.toLowerCase());
+      }
+      expect(headerText).not.toContain('认罪');
+      expect(headerText).not.toContain('confession');
+      unmount();
+    }
   });
 });

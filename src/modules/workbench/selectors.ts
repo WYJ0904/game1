@@ -100,8 +100,11 @@ function projectVisibleItem(
     );
   });
 
+  const { linkedEventId: _hiddenEventId, ...publicItem } = item;
+  void _hiddenEventId;
+
   return {
-    ...item,
+    ...publicItem,
     relatedAssetIds: visibleRelatedAssetIds,
     versions: getVisibleVersions(pack, progress, item.id),
   };
