@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Case Fracture">
-  <rect width="64" height="64" rx="12" fill="#0d1420" />
-  <rect x="1" y="1" width="62" height="62" rx="11" fill="none" stroke="#2a3a52" stroke-width="2" />
-  <path d="M18 16h28v10l-11 8 7 4-10 10H18z" fill="#182436" stroke="#c8d6e8" stroke-width="2" stroke-linejoin="round" />
-  <path d="M46 16L33 34l9 4-11 11" fill="none" stroke="#d9a441" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+  <rect width="64" height="64" fill="#000000" />
+  <rect x="4" y="4" width="56" height="56" fill="none" stroke="#27272a" stroke-width="2" />
+  <path d="M18 14h28v12l-10 7 6 4-10 13H18z" fill="#1a1a1a" stroke="#ffffff" stroke-width="1.75" />
+  <path d="M46 14L33 33l9 4-10 13" fill="none" stroke="#da291c" stroke-width="2.5" />
 </svg>

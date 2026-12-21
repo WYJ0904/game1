@@ -1,51 +1,65 @@
+/*
+ * Case Fracture (裂痕档案) — Design Tokens
+ * Strictly derived from:
+ * - Primary: Runway DESIGN.md (black canvas, cool slate neutrals, single sans, zero shadows, cinema pacing)
+ * - Secondary (accent only): Ferrari DESIGN.md (Rosso Corsa #da291c for key CTAs only)
+ * - Hard override: 0px border-radius globally across every element.
+ */
+
 :root {
   color-scheme: dark;
 
-  /* Forensic archive palette */
-  --bg-canvas: #0a0f16;
-  --bg-surface: #111926;
-  --bg-surface-elevated: #172233;
-  --bg-surface-subtle: #0e1520;
-  --border-subtle: #223045;
-  --border-strong: #334866;
+  /* Surfaces (Runway Black / Deep Black / Dark Surface) */
+  --color-bg-canvas: #000000;
+  --color-bg-deep: #030303;
+  --color-bg-surface: #1a1a1a;
+  --color-border-hairline: #27272a;
 
-  --text-primary: #eef2f7;
-  --text-secondary: #b4c2d4;
-  --text-muted: #8496ad;
+  /* Ink & Cool Neutrals (Runway) */
+  --color-ink-primary: #ffffff;
+  --color-ink-secondary: #767d88;
+  --color-ink-tertiary: #7d848e;
+  --color-ink-muted: #a7a7a7;
+  --color-rule-active: #c9ccd1;
 
-  --accent-evidence: #d9a441;
-  --accent-evidence-soft: rgba(217, 164, 65, 0.14);
-  --accent-evidence-border: rgba(217, 164, 65, 0.45);
-  --accent-info: #58a6c8;
-  --accent-info-soft: rgba(88, 166, 200, 0.14);
-  --accent-success: #46b283;
-  --accent-success-soft: rgba(70, 178, 131, 0.14);
-  --accent-warn: #d98241;
-  --accent-warn-soft: rgba(217, 130, 65, 0.14);
+  /* Accent (Ferrari Rosso Corsa — key primary actions & restrained marks only) */
+  --color-accent-red: #da291c;
+  --color-accent-red-hover: #9d2211;
+  --color-accent-red-active: #b01e0a;
+  --color-on-accent: #ffffff;
 
-  /* Typography */
+  /* Single Geometric Sans System (Runway principle + CJK fallbacks) */
   --font-sans:
     'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui,
     -apple-system, sans-serif;
-  --font-mono:
-    'JetBrains Mono', 'Cascadia Code', 'SFMono-Regular', ui-monospace, Menlo, monospace;
 
-  /* Layout & radii */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --header-height: 60px;
-  --content-max-width: 1320px;
+  /* Spacing Ladder (8px base) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 32px;
+  --space-6: 48px;
+  --space-7: 64px;
+  --space-8: 96px;
+  --space-9: 128px;
 
-  /* Motion */
-  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --duration-fast: 140ms;
-  --duration-normal: 220ms;
+  /* Geometry — strictly 0px everywhere */
+  --radius-none: 0px;
+  --header-height: 64px;
+  --content-max-width: 1600px;
+
+  /* Restrained Cinema Motion */
+  --ease-cinema: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 180ms;
+  --duration-plate: 420ms;
+  --duration-opening: 700ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root {
     --duration-fast: 0ms;
-    --duration-normal: 0ms;
+    --duration-plate: 0ms;
+    --duration-opening: 0ms;
   }
 }

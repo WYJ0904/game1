@@ -6,8 +6,16 @@ export interface StatusBadgeProps {
   readonly children: ReactNode;
 }
 
+/**
+ * Restrained typographic label (no pill shape, no fill, no border).
+ */
 export function StatusBadge({ tone = 'neutral', className, children }: StatusBadgeProps) {
-  const toneClass = tone === 'neutral' ? '' : `badge-${tone}`;
-  const classes = ['badge', toneClass, className ?? ''].filter(Boolean).join(' ');
+  const toneClass =
+    tone === 'evidence'
+      ? 'status-text--accent'
+      : tone === 'success'
+        ? 'status-text--bright'
+        : '';
+  const classes = ['status-text', toneClass, className ?? ''].filter(Boolean).join(' ');
   return <span className={classes}>{children}</span>;
 }
