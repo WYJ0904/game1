@@ -2,6 +2,7 @@ import type {
   AssetId,
   CaseProgressState,
   CharacterRelationship,
+  DeductionPropositionId,
   EvidenceCitation,
   EvidenceItem,
   EvidenceItemCategory,
@@ -12,6 +13,7 @@ import type {
   MediaAssetEntry,
 } from '@/content';
 import type { CharacterId, EvidencePackageId } from '@/content/schema';
+import type { DeductionFeedbackRecord } from '@/modules/deduction';
 
 export type WorkbenchCategoryFilter = 'all' | EvidenceItemCategory;
 
@@ -52,6 +54,9 @@ export interface InvestigationWorkbenchState {
   readonly readerScrollByItem: Readonly<Record<EvidenceItemId, number>>;
   readonly mobileTab: WorkbenchMobileTab;
   readonly pinNotice: PinNoticeState | null;
+  readonly selectedPropositionId: DeductionPropositionId | null;
+  readonly deductionFeedback: DeductionFeedbackRecord | null;
+  readonly deductionSequence: number;
 }
 
 export interface VisibleEvidencePackageView {
@@ -84,15 +89,19 @@ export interface ResolvedPinnedItemView {
 }
 
 /**
- * Reserved contract for Task 05 contradiction deduction integration.
+ * Formal bridge connecting the investigation workbench to the deduction engine.
  * Supplies exact versioned evidence citations without exposing locked content.
+ * All progress updates route strictly through applyCaseProgressUpdate().
  */
 export interface Task05DeductionBridge {
   readonly progress: CaseProgressState;
   readonly selectedCitations: readonly EvidenceCitation[];
   readonly selectedItemIds: readonly EvidenceItemId[];
+  readonly selectedPropositionId: DeductionPropositionId | null;
   readonly canSubmitPair: boolean;
+  readonly canSubmitDeduction: boolean;
   readonly applyProgressUpdate: (nextProgress: CaseProgressState) => void;
+  readonly submitDeduction: () => void;
 }
 
 export interface VisibleCharacterBundle {

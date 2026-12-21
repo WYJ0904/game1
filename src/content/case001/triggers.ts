@@ -559,9 +559,9 @@ export const CASE_001_TRIGGERS: readonly CaseTrigger[] = [
     },
     resultConclusion: {
       'zh-CN':
-        '揭示时间先后矛盾：必须核查同一事件标识 R-8841 在底层设备端的实际执行状态（可在认罪前完成）。',
+        '揭示时间先后矛盾：自动任务先于管理端请求启动，仍须核查同一事件标识 R-8841 在底层设备端的实际执行状态。',
       'en-US':
-        'Reveals a critical timing conflict: check the device-tier execution status for the exact same event ID R-8841 (available prior to confession).',
+        'Reveals a critical timing conflict: the automated task preceded the management request; verify the device-tier execution status for event ID R-8841.',
     },
     successFeedback: {
       'zh-CN':
@@ -631,10 +631,9 @@ export const CASE_001_TRIGGERS: readonly CaseTrigger[] = [
         'Under the exact same event ID R-8841, management logged Accepted while the device logged Not Executed / Terminated with zero delayed execution.',
     },
     resultConclusion: {
-      'zh-CN':
-        '直接否定“CEO 请求造成本次事故”的推断，形成待验证的独立事故假说（可在认罪前独立完成）。',
+      'zh-CN': '直接否定“CEO 请求造成本次事故”的推断，形成待验证的独立事故假说。',
       'en-US':
-        'Refutes the claim that the CEO’s request executed or caused the accident, framing an independent accident hypothesis (resolvable prior to confession).',
+        'Refutes the claim that the CEO’s request executed or caused the accident, framing an independent accident hypothesis.',
     },
     successFeedback: {
       'zh-CN':

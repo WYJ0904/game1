@@ -55,9 +55,9 @@ export const CASE_001_PACKAGES_PART2: readonly EvidencePackage[] = [
       'en-US': 'E09 · Maintenance & Scene Accident Forensics',
     },
     initialAccessNote: {
-      'zh-CN': '维修历史与独立事故复核在 CEO 认罪前均可通过正常查证访问。',
+      'zh-CN': '包含设施维修历史与工程事故复核档案，可通过正常查证访问。',
       'en-US':
-        'Maintenance history and independent accident forensics are accessible via normal review BEFORE any CEO confession.',
+        'Contains facility maintenance history and engineering accident review records accessible via normal review.',
     },
     itemIds: ['E09-A', 'E09-B'],
   },
@@ -66,14 +66,13 @@ export const CASE_001_PACKAGES_PART2: readonly EvidencePackage[] = [
     order: 10,
     stageId: 'S4',
     title: {
-      'zh-CN': 'E10 · 管理端与设备审计／CEO 访谈',
-      'en-US': 'E10 · Management & Device Audit / CEO Interviews',
+      'zh-CN': 'E10 · 系统审计与 CEO 访谈',
+      'en-US': 'E10 · System Audits & CEO Interviews',
     },
     initialAccessNote: {
-      'zh-CN':
-        '管理端与底层设备端审计页签在认罪前即可查证；同一事件标识 R-8841 贯穿两层记录。',
+      'zh-CN': '包含管理端与本地设备端两层审计记录以及相关人物访谈笔录，需分别查阅核对。',
       'en-US':
-        'Both management and device audit tabs are readable before confession, linked by shared event ID R-8841.',
+        'Contains management-tier and local device-tier audit records alongside interview transcripts for independent review.',
     },
     itemIds: ['E10-A', 'E10-B', 'E10-C'],
   },
@@ -529,13 +528,13 @@ export const CASE_001_ITEMS_PART2: readonly EvidenceItem[] = [
       'en-US': 'Smart-Glass Assembly Prior Risk & Work Orders',
     },
     requestGuide: {
-      'zh-CN': '在 CEO 认罪前即已开放；可同时在复核栏查阅独立事故鉴定（E09-B）。',
+      'zh-CN': '可与工程事故复核档案（E09-B）对照查阅。',
       'en-US':
-        'Open before any CEO confession; companion independent accident forensics appear in E09-B.',
+        'Can be reviewed alongside the engineering accident forensics file (E09-B).',
     },
     tags: [
       { 'zh-CN': '客观事实', 'en-US': 'Objective Fact' },
-      { 'zh-CN': '认罪前可读', 'en-US': 'Pre-Confession' },
+      { 'zh-CN': '维修历史', 'en-US': 'Maintenance' },
     ],
     relatedCharacterIds: ['CHAR-DANIEL'],
     versions: [
@@ -586,17 +585,17 @@ export const CASE_001_ITEMS_PART2: readonly EvidenceItem[] = [
       'en-US': 'Independent Safety Accident Review Panel',
     },
     title: {
-      'zh-CN': '现场复合故障与事故鉴定结论',
-      'en-US': 'Independent Compound-Fault Forensics Report',
+      'zh-CN': '工程安全事故复核报告',
+      'en-US': 'Engineering Safety Accident Review Report',
     },
     requestGuide: {
-      'zh-CN': '无需等待认罪即可通过正常复核入口查阅，与 E05-B / E10-B 相互印证。',
+      'zh-CN': '可通过正常复核入口查阅，结合系统与设备日志交叉核验。',
       'en-US':
-        'Accessible through normal review without waiting for confession; cross-checks against E05-B / E10-B.',
+        'Accessible through normal review for cross-checking against system and device logs.',
     },
     tags: [
-      { 'zh-CN': '最终结论', 'en-US': 'Final Conclusion' },
-      { 'zh-CN': '独立物证', 'en-US': 'Independent Physical' },
+      { 'zh-CN': '事故鉴定', 'en-US': 'Accident Forensics' },
+      { 'zh-CN': '工程复核', 'en-US': 'Engineering Review' },
     ],
     relatedCharacterIds: ['CHAR-ALEX'],
     versions: [
@@ -649,18 +648,17 @@ export const CASE_001_ITEMS_PART2: readonly EvidenceItem[] = [
       'en-US': 'Veyl Systems Management-Tier Audit',
     },
     title: {
-      'zh-CN': '管理端操作记录（事件 R-8841：已受理）',
-      'en-US': 'Management Audit Log (Event R-8841: Accepted)',
+      'zh-CN': '管理端审计记录',
+      'en-US': 'Management-Tier Audit Record',
     },
     requestGuide: {
-      'zh-CN':
-        '次级页签 E10-B 保存了同一事件 R-8841 的本地设备端执行状态，认罪前即可点击核验。',
+      'zh-CN': '请配合同档案包次级页签（E10-B）对照核查两层记录。',
       'en-US':
-        'Secondary tab E10-B holds the device-tier execution status for the exact same event ID R-8841—checkable prior to confession.',
+        'Cross-check alongside companion secondary tab (E10-B) to compare both audit tiers.',
     },
     tags: [
       { 'zh-CN': '客观事实', 'en-US': 'Objective Fact' },
-      { 'zh-CN': '事件 R-8841', 'en-US': 'Event R-8841' },
+      { 'zh-CN': '管理端审计', 'en-US': 'Management Audit' },
     ],
     relatedCharacterIds: ['CHAR-DANIEL'],
     linkedEventId: 'R-8841',
@@ -732,17 +730,17 @@ export const CASE_001_ITEMS_PART2: readonly EvidenceItem[] = [
       'en-US': 'Local Device-Tier Audit Export (Secondary Tab)',
     },
     title: {
-      'zh-CN': '设备端底层审计（R-8841：未执行／已终止）',
-      'en-US': 'Device-Tier Audit (R-8841: Not Executed / Terminated)',
+      'zh-CN': '本地设备端审计记录',
+      'en-US': 'Local Device-Tier Audit Record',
     },
     requestGuide: {
-      'zh-CN': '本页签在认罪前已可通过正常入口查阅，无需猜密码或先提交假结局。',
+      'zh-CN': '保存本地设备的原始运行与响应记录，可用于与管理端日志交叉比对。',
       'en-US':
-        'Readable through the standard secondary tab prior to confession—no password or false ending required.',
+        'Holds raw local device runtime and response records for cross-checking against management logs.',
     },
     tags: [
       { 'zh-CN': '客观事实', 'en-US': 'Objective Fact' },
-      { 'zh-CN': '事件 R-8841', 'en-US': 'Event R-8841' },
+      { 'zh-CN': '设备端审计', 'en-US': 'Device Audit' },
     ],
     relatedCharacterIds: ['CHAR-DANIEL', 'CHAR-ALEX'],
     linkedEventId: 'R-8841',
@@ -829,12 +827,12 @@ export const CASE_001_ITEMS_PART2: readonly EvidenceItem[] = [
       'en-US': 'Police Interview Transcripts (Versioned)',
     },
     title: {
-      'zh-CN': 'CEO Daniel Reed 访谈与认罪笔录',
-      'en-US': 'CEO Daniel Reed Interview & Confession',
+      'zh-CN': 'CEO Daniel Reed 访谈笔录',
+      'en-US': 'CEO Daniel Reed Interview Transcript',
     },
     tags: [
       { 'zh-CN': '人物证词', 'en-US': 'Testimony' },
-      { 'zh-CN': '认罪不等于因果', 'en-US': 'Confession ≠ Causation' },
+      { 'zh-CN': '访谈档案', 'en-US': 'Interview Record' },
     ],
     relatedCharacterIds: ['CHAR-DANIEL'],
     linkedEventId: 'R-8841',
@@ -864,7 +862,7 @@ export const CASE_001_ITEMS_PART2: readonly EvidenceItem[] = [
             value: { 'zh-CN': '日常管理查看', 'en-US': 'Routine check' },
           },
           {
-            label: { 'zh-CN': '是否认罪', 'en-US': 'Confessed' },
+            label: { 'zh-CN': '是否承认异常操作', 'en-US': 'Admitted Irregular Action' },
             value: { 'zh-CN': '否', 'en-US': 'No' },
           },
         ],

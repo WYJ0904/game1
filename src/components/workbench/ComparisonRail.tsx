@@ -1,28 +1,286 @@
 import { getRecordMedia } from '@/app/recordMedia';
-import type { EvidenceCitation } from '@/content';
+import type { DeductionPropositionId, EvidenceCitation } from '@/content';
+import {
+  DEDUCTION_PROPOSITIONS,
+  type DeductionFeedbackRecord,
+  type EpistemicBoardEntry,
+  type EpistemicBoardView,
+} from '@/modules/deduction';
 import { useI18n } from '@/modules/i18n';
 import { MAX_PINNED_EVIDENCE, type ResolvedPinnedItemView } from '@/modules/workbench';
+import { getEpistemicLabel } from './labels';
+
+export interface UnlockedDeltaDisplay {
+  readonly stageTitles: readonly string[];
+  readonly items: readonly {
+    readonly itemId: string;
+    readonly code: string;
+    readonly title: string;
+    readonly versionId: string;
+  }[];
+  readonly versions: readonly {
+    readonly itemId: string;
+    readonly code: string;
+    readonly versionId: string;
+    readonly versionLabel: string;
+  }[];
+  readonly hiddenFactCount: number;
+  readonly relationshipCount: number;
+}
 
 interface ComparisonRailProps {
   readonly resolvedPins: readonly (ResolvedPinnedItemView | undefined)[];
+  readonly selectedPropositionId: DeductionPropositionId | null;
   readonly canSubmitPair: boolean;
+  readonly canSubmitDeduction: boolean;
+  readonly feedback: DeductionFeedbackRecord | null;
+  readonly unlockedDeltaDisplay: UnlockedDeltaDisplay | null;
+  readonly epistemicBoard: EpistemicBoardView;
+  readonly onSelectProposition: (propositionId: DeductionPropositionId) => void;
   readonly onLocate: (citation: EvidenceCitation) => void;
   readonly onRemove: (citation: EvidenceCitation) => void;
   readonly onClear: () => void;
-  readonly onSubmitReserved?: () => void;
+  readonly onSubmit: () => void;
 }
 
 export function ComparisonRail({
   resolvedPins,
+  selectedPropositionId,
   canSubmitPair,
+  canSubmitDeduction,
+  feedback,
+  unlockedDeltaDisplay,
+  epistemicBoard,
+  onSelectProposition,
   onLocate,
   onRemove,
   onClear,
-  onSubmitReserved,
+  onSubmit,
 }: ComparisonRailProps) {
   const { messages, pick } = useI18n();
   const pinnedCount = resolvedPins.filter(Boolean).length;
-  const submitEnabled = Boolean(onSubmitReserved && canSubmitPair);
+
+  const renderFeedback = () => {
+    if (!feedback) return null;
+
+    if (feedback.status === 'matched') {
+      const isHypothesis = feedback.epistemicStatus === 'investigation_hypothesis';
+      const hasDelta =
+        unlockedDeltaDisplay !== null &&
+        (unlockedDeltaDisplay.stageTitles.length > 0 ||
+          unlockedDeltaDisplay.items.length > 0 ||
+          unlockedDeltaDisplay.versions.length > 0 ||
+          unlockedDeltaDisplay.hiddenFactCount > 0 ||
+          unlockedDeltaDisplay.relationshipCount > 0);
+
+      return (
+        <div
+          className={`feedback-note${isHypothesis ? ' is-hypothesis' : ' is-matched'}`}
+          role="status"
+          aria-live="polite"
+          data-testid="deduction-feedback"
+          data-status="matched"
+        >
+          <p className="feedback-epistemic">
+            {getEpistemicLabel(messages, feedback.epistemicStatus)}
+          </p>
+          <h4>
+            {isHypothesis
+              ? messages.deductionFeedbackHypothesisTitle
+              : messages.deductionFeedbackMatchedTitle}
+          </h4>
+          <p className="feedback-conclusion">{pick(feedback.resultConclusion)}</p>
+          <p className="feedback-detail">{pick(feedback.successFeedback)}</p>
+
+          {hasDelta && unlockedDeltaDisplay ? (
+            <div className="feedback-unlocks">
+              {unlockedDeltaDisplay.stageTitles.length > 0 ? (
+                <p className="feedback-unlock-row">
+                  <span className="feedback-unlock-label">
+                    {messages.deductionUnlockedStagesLabel}:
+                  </span>{' '}
+                  {unlockedDeltaDisplay.stageTitles.join(' · ')}
+                </p>
+              ) : null}
+
+              {unlockedDeltaDisplay.items.length > 0 ? (
+                <div className="feedback-unlock-row">
+                  <span className="feedback-unlock-label">
+                    {messages.deductionUnlockedItemsLabel}:
+                  </span>{' '}
+                  <span className="feedback-unlock-links">
+                    {unlockedDeltaDisplay.items.map((item) => (
+                      <button
+                        key={item.itemId}
+                        type="button"
+                        className="btn-text is-bright feedback-jump-link"
+                        onClick={() =>
+                          onLocate({ itemId: item.itemId, versionId: item.versionId })
+                        }
+                      >
+                        {item.code}
+                      </button>
+                    ))}
+                  </span>
+                </div>
+              ) : null}
+
+              {unlockedDeltaDisplay.versions.length > 0 ? (
+                <div className="feedback-unlock-row">
+                  <span className="feedback-unlock-label">
+                    {messages.deductionUnlockedVersionsLabel}:
+                  </span>{' '}
+                  <span className="feedback-unlock-links">
+                    {unlockedDeltaDisplay.versions.map((ver) => (
+                      <button
+                        key={`${ver.itemId}@${ver.versionId}`}
+                        type="button"
+                        className="btn-text is-bright feedback-jump-link"
+                        onClick={() =>
+                          onLocate({ itemId: ver.itemId, versionId: ver.versionId })
+                        }
+                      >
+                        {ver.code} ({ver.versionId})
+                      </button>
+                    ))}
+                  </span>
+                </div>
+              ) : null}
+
+              {unlockedDeltaDisplay.hiddenFactCount > 0 ? (
+                <p className="feedback-unlock-row">
+                  <span className="feedback-unlock-label">
+                    {messages.deductionUnlockedFactsLabel}:
+                  </span>{' '}
+                  {unlockedDeltaDisplay.hiddenFactCount}
+                </p>
+              ) : null}
+
+              {unlockedDeltaDisplay.relationshipCount > 0 ? (
+                <p className="feedback-unlock-row">
+                  <span className="feedback-unlock-label">
+                    {messages.deductionUnlockedRelationshipsLabel}:
+                  </span>{' '}
+                  {unlockedDeltaDisplay.relationshipCount}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      );
+    }
+
+    if (feedback.status === 'already_resolved') {
+      return (
+        <div
+          className="feedback-note is-neutral"
+          role="status"
+          aria-live="polite"
+          data-testid="deduction-feedback"
+          data-status="already_resolved"
+        >
+          <p className="feedback-epistemic">
+            {getEpistemicLabel(messages, feedback.epistemicStatus)}
+          </p>
+          <h4>{messages.deductionFeedbackAlreadyResolvedTitle}</h4>
+          <p>{messages.deductionFeedbackAlreadyResolvedBody}</p>
+        </div>
+      );
+    }
+
+    const copyByStatus: Record<
+      Exclude<DeductionFeedbackRecord['status'], 'matched' | 'already_resolved'>,
+      { readonly title: string; readonly body: string }
+    > = {
+      insufficient: {
+        title: messages.deductionFeedbackInsufficientTitle,
+        body: messages.deductionFeedbackInsufficientBody,
+      },
+      proposition_mismatch: {
+        title: messages.deductionFeedbackPropositionMismatchTitle,
+        body: messages.deductionFeedbackPropositionMismatchBody,
+      },
+      version_mismatch: {
+        title: messages.deductionFeedbackVersionMismatchTitle,
+        body: messages.deductionFeedbackVersionMismatchBody,
+      },
+      prerequisite_missing: {
+        title: messages.deductionFeedbackPrerequisiteTitle,
+        body: messages.deductionFeedbackPrerequisiteBody,
+      },
+      required_version_locked: {
+        title: messages.deductionFeedbackPrerequisiteTitle,
+        body: messages.deductionFeedbackPrerequisiteBody,
+      },
+      locked_item: {
+        title: messages.deductionFeedbackLockedTitle,
+        body: messages.deductionFeedbackLockedBody,
+      },
+      locked_version: {
+        title: messages.deductionFeedbackLockedTitle,
+        body: messages.deductionFeedbackLockedBody,
+      },
+      need_two_distinct: {
+        title: messages.deductionFeedbackNeedTwoTitle,
+        body: messages.deductionFeedbackNeedTwoBody,
+      },
+      need_proposition: {
+        title: messages.deductionFeedbackNeedPropositionTitle,
+        body: messages.deductionFeedbackNeedPropositionBody,
+      },
+      invalid_citation: {
+        title: messages.deductionFeedbackInvalidTitle,
+        body: messages.deductionFeedbackInvalidBody,
+      },
+    };
+
+    const copy = copyByStatus[feedback.status];
+    return (
+      <div
+        className="feedback-note is-insufficient"
+        role="status"
+        aria-live="polite"
+        data-testid="deduction-feedback"
+        data-status={feedback.status}
+      >
+        <h4>{copy.title}</h4>
+        <p>{copy.body}</p>
+        <p className="feedback-retry-note">{messages.deductionRetryNote}</p>
+      </div>
+    );
+  };
+
+  const renderBoardGroup = (
+    heading: string,
+    entries: readonly EpistemicBoardEntry[],
+    groupTestId: string,
+  ) => {
+    if (entries.length === 0) return null;
+    return (
+      <div className="board-group" data-testid={groupTestId}>
+        <h4 className="board-group-heading">{heading}</h4>
+        <ul className="resolved-list">
+          {entries.map((entry) => (
+            <li
+              key={entry.triggerId}
+              className={`board-entry${entry.epistemicStatus === 'investigation_hypothesis' ? ' is-hypothesis' : ''}`}
+            >
+              <span className="board-entry-label">{pick(entry.hypothesisLabel)}</span>
+              {entry.epistemicStatus === 'investigation_hypothesis' ? (
+                <span className="board-entry-state">
+                  {entry.corroborationState === 'corroborated'
+                    ? messages.deductionHypothesisCorroboratedTag
+                    : messages.deductionHypothesisPendingTag}
+                </span>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  };
+
+  const hasBoardEntries = epistemicBoard.allEntries.length > 0;
 
   return (
     <aside
@@ -102,12 +360,42 @@ export function ComparisonRail({
         })}
       </div>
 
+      <fieldset className="proposition-fieldset">
+        <legend className="proposition-legend">
+          {messages.deductionPropositionHeading}
+        </legend>
+        <p className="proposition-hint">{messages.deductionPropositionHint}</p>
+        <div
+          className="proposition-list"
+          role="radiogroup"
+          aria-label={messages.deductionPropositionHeading}
+        >
+          {DEDUCTION_PROPOSITIONS.map((option) => {
+            const active = selectedPropositionId === option.id;
+            return (
+              <button
+                key={option.id}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                className={`proposition-option${active ? ' active' : ''}`}
+                data-testid={`proposition-${option.id}`}
+                onClick={() => onSelectProposition(option.id)}
+              >
+                <span className="proposition-option-label">{pick(option.label)}</span>
+                <span className="proposition-option-desc">{pick(option.shortDesc)}</span>
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
+
       <div className="deduction-actions">
         <button
           type="button"
           className="btn-cta"
-          disabled={!submitEnabled}
-          onClick={submitEnabled ? onSubmitReserved : undefined}
+          disabled={!canSubmitDeduction}
+          onClick={canSubmitDeduction ? onSubmit : undefined}
         >
           {messages.comparisonSubmitAction}
         </button>
@@ -123,16 +411,54 @@ export function ComparisonRail({
         </div>
       </div>
 
-      <div className="comparison-note-block" role="note">
-        <p className="comparison-note-title">
-          {messages.comparisonReadyCountPrefix}: {pinnedCount}/{MAX_PINNED_EVIDENCE}
-        </p>
-        <p className="deduction-footnote">
-          {pinnedCount > 0
-            ? messages.comparisonPendingNotice
-            : messages.comparisonEmptyHint}
-        </p>
-      </div>
+      {renderFeedback()}
+
+      {!feedback ? (
+        <div className="comparison-note-block" role="note">
+          <p className="comparison-note-title">
+            {messages.comparisonReadyCountPrefix}: {pinnedCount}/{MAX_PINNED_EVIDENCE}
+          </p>
+          <p className="deduction-footnote">
+            {canSubmitDeduction
+              ? messages.deductionReadyHint
+              : canSubmitPair
+                ? messages.comparisonPendingNotice
+                : messages.comparisonEmptyHint}
+          </p>
+        </div>
+      ) : null}
+
+      {hasBoardEntries ? (
+        <section
+          className="resolved-section"
+          aria-labelledby="deduction-board-heading"
+          data-testid="epistemic-board"
+        >
+          <h3 id="deduction-board-heading" className="zone-heading">
+            {messages.deductionBoardHeading}
+          </h3>
+          {renderBoardGroup(
+            messages.deductionBoardConclusionsHeading,
+            epistemicBoard.finalConclusions,
+            'board-conclusions',
+          )}
+          {renderBoardGroup(
+            messages.deductionBoardFactsHeading,
+            epistemicBoard.establishedFacts,
+            'board-facts',
+          )}
+          {renderBoardGroup(
+            messages.deductionBoardTestimonyHeading,
+            epistemicBoard.witnessTestimonies,
+            'board-testimony',
+          )}
+          {renderBoardGroup(
+            messages.deductionBoardHypothesesHeading,
+            epistemicBoard.pendingHypotheses,
+            'board-hypotheses',
+          )}
+        </section>
+      ) : null}
 
       <p className="comparison-boundary-note">{messages.comparisonGuestBoundaryNote}</p>
     </aside>

@@ -106,7 +106,7 @@ export interface MessageDictionary {
   readonly epistemicHypothesis: string;
   readonly epistemicFinalConclusion: string;
 
-  // Comparison / deduction rail (Task 05 bridge)
+  // Comparison / deduction rail (Task 05 formal engine)
   readonly comparisonHeading: string;
   readonly comparisonSlotEmpty: string;
   readonly comparisonSlotLabel: string;
@@ -119,6 +119,44 @@ export interface MessageDictionary {
   readonly comparisonCitationVersionLabel: string;
   readonly comparisonGuestBoundaryNote: string;
   readonly comparisonEmptyHint: string;
+  readonly deductionPropositionHeading: string;
+  readonly deductionPropositionHint: string;
+  readonly deductionReadyHint: string;
+  readonly deductionFeedbackMatchedTitle: string;
+  readonly deductionFeedbackHypothesisTitle: string;
+  readonly deductionFeedbackAlreadyResolvedTitle: string;
+  readonly deductionFeedbackAlreadyResolvedBody: string;
+  readonly deductionFeedbackInsufficientTitle: string;
+  readonly deductionFeedbackInsufficientBody: string;
+  readonly deductionFeedbackPropositionMismatchTitle: string;
+  readonly deductionFeedbackPropositionMismatchBody: string;
+  readonly deductionFeedbackVersionMismatchTitle: string;
+  readonly deductionFeedbackVersionMismatchBody: string;
+  readonly deductionFeedbackPrerequisiteTitle: string;
+  readonly deductionFeedbackPrerequisiteBody: string;
+  readonly deductionFeedbackLockedTitle: string;
+  readonly deductionFeedbackLockedBody: string;
+  readonly deductionFeedbackNeedTwoTitle: string;
+  readonly deductionFeedbackNeedTwoBody: string;
+  readonly deductionFeedbackNeedPropositionTitle: string;
+  readonly deductionFeedbackNeedPropositionBody: string;
+  readonly deductionFeedbackInvalidTitle: string;
+  readonly deductionFeedbackInvalidBody: string;
+  readonly deductionUnlockedStagesLabel: string;
+  readonly deductionUnlockedItemsLabel: string;
+  readonly deductionUnlockedVersionsLabel: string;
+  readonly deductionUnlockedFactsLabel: string;
+  readonly deductionUnlockedRelationshipsLabel: string;
+  readonly deductionRetryNote: string;
+  readonly deductionBoardHeading: string;
+  readonly deductionBoardFactsHeading: string;
+  readonly deductionBoardTestimonyHeading: string;
+  readonly deductionBoardHypothesesHeading: string;
+  readonly deductionBoardConclusionsHeading: string;
+  readonly deductionHypothesisPendingTag: string;
+  readonly deductionHypothesisCorroboratedTag: string;
+  readonly deductionOpenUnlockedItemAction: string;
+  readonly deductionFollowUpHeading: string;
 
   // Character archive panel (strictly filtered via getVisibleCharacterState)
   readonly charactersHeading: string;

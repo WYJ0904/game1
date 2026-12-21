@@ -2124,3 +2124,181 @@ button {
     font-size: 13px;
   }
 }
+
+/* Task 05: Formal Deduction Proposition Selector & Epistemic Board (Runway x Ferrari flat) */
+.proposition-fieldset {
+  margin: var(--space-4) 0;
+  padding: var(--space-3) 0 0;
+  border: none;
+  border-top: 1px solid var(--color-border-hairline);
+}
+
+.proposition-legend {
+  padding: 0;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-ink-primary);
+}
+
+.proposition-hint {
+  margin: 6px 0 12px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--color-ink-secondary);
+}
+
+.proposition-list {
+  display: grid;
+  gap: 4px;
+}
+
+.proposition-option {
+  width: 100%;
+  text-align: left;
+  padding: 8px 0 8px 12px;
+  border: none;
+  border-left: 1px solid var(--color-border-hairline);
+  background: transparent;
+  display: grid;
+  gap: 2px;
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease-cinema),
+    color var(--duration-fast) var(--ease-cinema);
+}
+
+.proposition-option:hover {
+  border-left-color: var(--color-rule-active);
+}
+
+.proposition-option.active {
+  border-left: 2px solid var(--color-ink-primary);
+  padding-left: 11px;
+}
+
+.proposition-option-label {
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--color-ink-secondary);
+  transition: color var(--duration-fast) var(--ease-cinema);
+}
+
+.proposition-option:hover .proposition-option-label,
+.proposition-option.active .proposition-option-label {
+  color: var(--color-ink-primary);
+}
+
+.proposition-option.active .proposition-option-label {
+  font-weight: 500;
+}
+
+.proposition-option-desc {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--color-ink-tertiary);
+}
+
+.feedback-epistemic {
+  margin: 0 0 4px;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-ink-secondary);
+}
+
+.feedback-note.is-hypothesis {
+  border-left-color: var(--color-rule-active);
+}
+
+.feedback-note.is-neutral {
+  border-left-color: var(--color-border-hairline);
+}
+
+.feedback-conclusion {
+  margin: 0 0 6px;
+  color: var(--color-ink-primary) !important;
+}
+
+.feedback-detail {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-ink-muted);
+}
+
+.feedback-retry-note {
+  margin: 6px 0 0 !important;
+  font-size: 11px;
+  color: var(--color-ink-secondary) !important;
+}
+
+.feedback-unlocks {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border-hairline);
+  display: grid;
+  gap: 6px;
+}
+
+.feedback-unlock-row {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--color-ink-primary);
+}
+
+.feedback-unlock-label {
+  color: var(--color-ink-secondary);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+.feedback-unlock-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.feedback-jump-link {
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.board-group {
+  margin-top: 14px;
+}
+
+.board-group-heading {
+  margin: 0 0 6px;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-ink-secondary);
+}
+
+.board-entry {
+  display: grid;
+  gap: 2px;
+}
+
+.board-entry.is-hypothesis {
+  border-left-color: var(--color-rule-active);
+}
+
+.board-entry-label {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--color-ink-primary);
+}
+
+.board-entry-state {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-ink-secondary);
+}

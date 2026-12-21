@@ -70,9 +70,9 @@ export const CASE_001_PACKAGES_PART1: readonly EvidencePackage[] = [
       'en-US': 'E05 · Physiological Telemetry & Environmental Events',
     },
     initialAccessNote: {
-      'zh-CN': '授权进入技术档案后可查；核心自动任务日志在 CEO 认罪前即开放。',
+      'zh-CN': '授权进入技术档案后即可查阅办公区监测与系统运行日志。',
       'en-US':
-        'Accessible once technical archive access opens; automated task logs are readable before any confession.',
+        'Accessible once technical archive access opens; contains office telemetry and system runtime logs.',
     },
     itemIds: ['E05-A', 'E05-B'],
   },
@@ -854,13 +854,13 @@ export const CASE_001_ITEMS_PART1: readonly EvidenceItem[] = [
       'en-US': '20:49 Automated Task Start & Alarm',
     },
     requestGuide: {
-      'zh-CN': '认罪前即可直接查阅，用于核对管理端请求时间先后（E10）。',
+      'zh-CN': '可与管理端审计记录（E10）对照核验时间先后。',
       'en-US':
-        'Accessible prior to any confession; compare timestamps against management audit logs (E10).',
+        'Can be cross-checked against management audit logs (E10) to verify event timing.',
     },
     tags: [
       { 'zh-CN': '客观事实', 'en-US': 'Objective Fact' },
-      { 'zh-CN': '认罪前可读', 'en-US': 'Pre-Confession' },
+      { 'zh-CN': '系统日志', 'en-US': 'System Log' },
     ],
     relatedCharacterIds: ['CHAR-ALEX'],
     versions: [

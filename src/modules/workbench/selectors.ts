@@ -12,6 +12,7 @@ import type {
   EvidenceItem,
   EvidenceItemCategory,
   EvidenceItemId,
+  EvidencePackage,
   EvidenceVersionId,
   VisibleCharacterState,
 } from '@/content';
@@ -80,17 +81,46 @@ export function getCurrentStage(
 }
 
 /**
- * Projects an unlocked EvidenceItem with ONLY its unlocked versions so locked
- * version payloads never leak out of selector APIs.
+ * Projects an unlocked EvidenceItem with ONLY its unlocked versions and
+ * runtime-visible, unlocked, non-reference attachment IDs so locked payloads
+ * never leak out of selector APIs.
  */
 function projectVisibleItem(
   pack: CaseContentPack,
   progress: CaseProgressState,
   item: EvidenceItem,
 ): EvidenceItem {
+  const assetById = new Map(pack.assets.map((asset) => [asset.id, asset]));
+  const visibleRelatedAssetIds = item.relatedAssetIds?.filter((assetId) => {
+    const asset = assetById.get(assetId);
+    if (!asset || !asset.runtimeVisible || asset.referenceOnly) return false;
+    return (
+      asset.visibility === 'initial' ||
+      isUnlockConditionSatisfied(asset.unlockCondition, progress)
+    );
+  });
+
+  const { linkedEventId: _hiddenEventId, ...publicItem } = item;
+  void _hiddenEventId;
+
   return {
-    ...item,
+    ...publicItem,
+    relatedAssetIds: visibleRelatedAssetIds,
     versions: getVisibleVersions(pack, progress, item.id),
+  };
+}
+
+/**
+ * Projects an EvidencePackage so its itemIds array ONLY lists items that are
+ * currently unlocked with at least one unlocked version.
+ */
+function projectVisiblePackage(
+  pkg: EvidencePackage,
+  visibleItemIds: ReadonlySet<EvidenceItemId>,
+): EvidencePackage {
+  return {
+    ...pkg,
+    itemIds: pkg.itemIds.filter((id) => visibleItemIds.has(id)),
   };
 }
 
@@ -107,8 +137,8 @@ export function getVisibleEvidenceItems(
 
 /**
  * Returns ONLY packages containing at least one unlocked item, containing ONLY
- * unlocked items and unlocked versions. Never leaks locked package titles, counts,
- * filenames, or locked version payloads.
+ * unlocked items and unlocked versions. Package itemIds are strictly filtered
+ * so partially unlocked packages never carry locked item references.
  */
 export function getVisibleEvidencePackages(
   pack: CaseContentPack,
@@ -127,7 +157,8 @@ export function getVisibleEvidencePackages(
         .filter((item): item is EvidenceItem => item !== undefined)
         .map((item) => projectVisibleItem(pack, progress, item))
         .filter((item) => item.versions.length > 0);
-      return { pkg, items };
+      const visibleItemIds = new Set(items.map((item) => item.id));
+      return { pkg: projectVisiblePackage(pkg, visibleItemIds), items };
     })
     .filter((entry) => entry.items.length > 0);
 }
@@ -166,12 +197,22 @@ export function getVisibleEvidenceItemDetail(
   itemId: EvidenceItemId | null,
 ): VisibleEvidenceItemView | null {
   if (!itemId || !progress.unlockedItemIds.includes(itemId)) return null;
-  const item = pack.evidenceItems.find((entry) => entry.id === itemId);
-  if (!item) return null;
-  const versions = getVisibleVersions(pack, progress, itemId);
-  if (versions.length === 0) return null;
-  const pkg = pack.evidencePackages.find((entry) => entry.id === item.packageId) ?? null;
-  return { item: { ...item, versions }, pkg, versions };
+  const rawItem = pack.evidenceItems.find((entry) => entry.id === itemId);
+  if (!rawItem) return null;
+  const item = projectVisibleItem(pack, progress, rawItem);
+  if (item.versions.length === 0) return null;
+  const rawPkg =
+    pack.evidencePackages.find((entry) => entry.id === item.packageId) ?? null;
+  let pkg: EvidencePackage | null = null;
+  if (rawPkg) {
+    const visibleIds = new Set(
+      getVisibleEvidenceItems(pack, progress)
+        .filter((entry) => entry.packageId === rawPkg.id)
+        .map((entry) => entry.id),
+    );
+    pkg = projectVisiblePackage(rawPkg, visibleIds);
+  }
+  return { item, pkg, versions: item.versions };
 }
 
 /**
@@ -239,12 +280,12 @@ export function resolvePinnedItemView(
   pin: PinnedEvidenceItem,
 ): ResolvedPinnedItemView | null {
   if (!isVersionUnlocked(pack, progress, pin.itemId, pin.versionId)) return null;
-  const item = pack.evidenceItems.find((entry) => entry.id === pin.itemId);
-  if (!item) return null;
-  const versions = getVisibleVersions(pack, progress, pin.itemId);
-  const version = versions.find((entry) => entry.versionId === pin.versionId);
+  const rawItem = pack.evidenceItems.find((entry) => entry.id === pin.itemId);
+  if (!rawItem) return null;
+  const item = projectVisibleItem(pack, progress, rawItem);
+  const version = item.versions.find((entry) => entry.versionId === pin.versionId);
   if (!version) return null;
-  return { pin, item: { ...item, versions }, version };
+  return { pin, item, version };
 }
 
 /**

@@ -193,9 +193,9 @@ export const CASE_001_STAGES: readonly CaseStage[] = [
     ],
     accessiblePackageIds: ['E07', 'E08', 'E09', 'E10'],
     narrativeTransitionNote: {
-      'zh-CN': '管理端与设备端审计记录在认罪前已开放，可随时同步交叉比对。',
+      'zh-CN': '管理端与设备端审计记录均已开放，可随时同步交叉比对。',
       'en-US':
-        'Management and device audit records are accessible prior to any confession and can be cross-checked directly.',
+        'Management and device audit records are accessible and can be cross-checked directly.',
     },
   },
   {
@@ -263,32 +263,39 @@ export const CASE_001_STAGES: readonly CaseStage[] = [
     },
     initialState: {
       'zh-CN':
-        '底层设备审计与独立事故鉴定均已可供交叉核验，待建立完整独立事故链并确认伴侣到达前的死亡时间区间。',
+        '系统运行链与审计记录已开放核查；在确认管理端请求的实际执行状态前，仍需保持审慎核验。',
       'en-US':
-        'Device-tier audit logs and independent accident forensics are ready for cross-verification alongside the death-timing window.',
+        'System runtime and audit records are open for review; keep verifying until the actual execution status of the management request is established.',
     },
     summary: {
       'zh-CN':
-        '整合自动任务记录、未执行请求、独立事故鉴定与法医死亡区间，形成分别界定三人责任边界的最终结案报告。',
+        '交叉核验管理端与本地设备端审计记录，并结合工程事故复核与法医死亡区间，梳理各方行为边界。',
       'en-US':
-        'Integrate automated task logs, non-execution proof, independent accident forensics, and the death window to assess each person’s actions accurately.',
+        'Cross-check management and device-tier audit records alongside engineering forensics and the death window to clarify each person’s conduct.',
     },
     objectives: [
       {
         id: 'OBJ-S6-1',
         text: {
-          'zh-CN': '用独立事故鉴定与自动任务记录建立事故因果链。',
+          'zh-CN': '对照管理端与本地设备端审计记录，核实相关请求的实际执行状态。',
           'en-US':
-            'Establish the independent accident chain from forensics and automated logs.',
+            'Cross-check management and device audit logs to verify whether the request actually executed.',
         },
-        completionTriggers: ['T10'],
+        completionTriggers: ['T09'],
       },
       {
         id: 'OBJ-S6-2',
         text: {
-          'zh-CN': '核对补充尸检死亡区间与伴侣到访时间，完成终局报告。',
-          'en-US':
-            'Reconcile supplemental death window with partner arrival and file final report.',
+          'zh-CN': '结合工程事故复核与设备运行日志核验实际故障过程。',
+          'en-US': 'Corroborate engineering safety forensics with device runtime logs.',
+        },
+        completionTriggers: ['T10'],
+      },
+      {
+        id: 'OBJ-S6-3',
+        text: {
+          'zh-CN': '核对补充尸检死亡区间与伴侣到访时间，完善调查记录。',
+          'en-US': 'Reconcile supplemental death window with partner arrival timing.',
         },
         completionTriggers: ['T11'],
       },

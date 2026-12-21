@@ -6,6 +6,8 @@ import type {
   CaseTrigger,
   CharacterHiddenFact,
   CharacterProfile,
+  DeductionPropositionId,
+  EvidenceCitation,
   EvidenceItemId,
   EvidenceVersion,
   EvidenceVersionId,
@@ -27,22 +29,43 @@ export interface CaseProgressState {
   readonly attemptCount: number;
 }
 
+export interface UnlockedDelta {
+  readonly stageIds: readonly CaseStageId[];
+  readonly evidenceItemIds: readonly EvidenceItemId[];
+  readonly evidenceVersions: readonly EvidenceCitation[];
+  readonly hiddenFactIds: readonly string[];
+  readonly relationshipIds: readonly string[];
+  readonly portraitAssetIds: readonly string[];
+}
+
 export type TriggerEvaluationStatus =
   | 'need_two_distinct'
+  | 'invalid_citation'
   | 'locked_item'
+  | 'locked_version'
   | 'prerequisite_missing'
   | 'required_version_locked'
+  | 'version_mismatch'
+  | 'proposition_mismatch'
   | 'matched'
   | 'already_resolved'
   | 'insufficient';
 
 /**
  * Discriminated union preventing un-unlocked trigger payloads, hints, conclusions,
- * or prerequisite IDs from leaking before the player satisfies required conditions.
+ * expected propositions, required versions, or prerequisite IDs from leaking before
+ * the player satisfies required conditions.
  */
 export type TriggerEvaluationResult =
   | {
-      readonly status: 'need_two_distinct' | 'locked_item' | 'insufficient';
+      readonly status:
+        | 'need_two_distinct'
+        | 'invalid_citation'
+        | 'locked_item'
+        | 'locked_version'
+        | 'version_mismatch'
+        | 'proposition_mismatch'
+        | 'insufficient';
       readonly resolvedTriggerIds: readonly TriggerId[];
     }
   | {
@@ -56,10 +79,23 @@ export type TriggerEvaluationResult =
       readonly resolvedTriggerIds: readonly TriggerId[];
     }
   | {
-      readonly status: 'matched' | 'already_resolved';
+      readonly status: 'matched';
+      readonly trigger: CaseTrigger;
+      readonly unlockedDelta: UnlockedDelta;
+      readonly resolvedTriggerIds: readonly TriggerId[];
+    }
+  | {
+      readonly status: 'already_resolved';
       readonly trigger: CaseTrigger;
       readonly resolvedTriggerIds: readonly TriggerId[];
     };
+
+export interface CitationTriggerEvaluationOptions {
+  readonly propositionId?: DeductionPropositionId;
+  readonly expectedPropositionForTrigger?: (
+    triggerId: TriggerId,
+  ) => DeductionPropositionId | undefined;
+}
 
 /**
  * Public, leak-free reason codes returned by evaluateCaseReport on insufficient submissions.
@@ -313,9 +349,271 @@ function applyUnlocks(
   return next;
 }
 
+function computeUnlockedDelta(
+  before: CaseProgressState,
+  after: CaseProgressState,
+): UnlockedDelta {
+  const beforeStages = new Set(before.unlockedStageIds);
+  const beforeItems = new Set(before.unlockedItemIds);
+  const beforeVersions = new Set(before.unlockedVersionKeys);
+  const beforeFacts = new Set(before.unlockedHiddenFactIds);
+  const beforeRels = new Set(before.unlockedRelationshipIds);
+  const beforePortraits = new Set(before.unlockedPortraitAssetIds);
+
+  const evidenceVersions: EvidenceCitation[] = [];
+  for (const key of after.unlockedVersionKeys) {
+    if (beforeVersions.has(key)) continue;
+    const sep = key.indexOf('@');
+    if (sep <= 0) continue;
+    evidenceVersions.push({
+      itemId: key.slice(0, sep),
+      versionId: key.slice(sep + 1),
+    });
+  }
+
+  return {
+    stageIds: after.unlockedStageIds.filter((id) => !beforeStages.has(id)),
+    evidenceItemIds: after.unlockedItemIds.filter((id) => !beforeItems.has(id)),
+    evidenceVersions,
+    hiddenFactIds: after.unlockedHiddenFactIds.filter((id) => !beforeFacts.has(id)),
+    relationshipIds: after.unlockedRelationshipIds.filter((id) => !beforeRels.has(id)),
+    portraitAssetIds: after.unlockedPortraitAssetIds.filter(
+      (id) => !beforePortraits.has(id),
+    ),
+  };
+}
+
 /**
- * Pure, order-independent, idempotent evaluator for Case 001+ contradiction rules.
- * Runs locally with zero auth, network, or cloud-save dependency.
+ * Strict, versioned, order-independent, idempotent evaluator for Task 05+
+ * formal contradiction deductions using EvidenceCitation { itemId, versionId }.
+ *
+ * Checks:
+ * 1. Exactly two distinct items (rejects duplicate items even with different versions).
+ * 2. Both citations exist in the pack (rejects unknown itemId or versionId).
+ * 3. Both items AND cited versions are unlocked in currentState.
+ * 4. Order-independent match against trigger.acceptedPairs (including alternates).
+ * 5. Trigger prerequisites resolved (count only on failure — never leaks IDs).
+ * 6. Trigger requiredVersions are both unlocked AND actually matched by cited versionId.
+ * 7. Optional propositionId matches the trigger's expected proposition.
+ * 8. Idempotent on already_resolved triggers (no duplicate unlocks or facts).
+ */
+export function evaluateCaseTriggerCitations(
+  pack: CaseContentPack,
+  currentState: CaseProgressState,
+  selectedCitations: readonly EvidenceCitation[],
+  options?: CitationTriggerEvaluationOptions,
+): { readonly nextState: CaseProgressState; readonly result: TriggerEvaluationResult } {
+  if (selectedCitations.length !== 2) {
+    return {
+      nextState: currentState,
+      result: {
+        status: 'need_two_distinct',
+        resolvedTriggerIds: currentState.resolvedTriggerIds,
+      },
+    };
+  }
+
+  const first = selectedCitations[0];
+  const second = selectedCitations[1];
+  if (
+    !first ||
+    !second ||
+    !first.itemId.trim() ||
+    !first.versionId.trim() ||
+    !second.itemId.trim() ||
+    !second.versionId.trim() ||
+    first.itemId === second.itemId
+  ) {
+    return {
+      nextState: currentState,
+      result: {
+        status: 'need_two_distinct',
+        resolvedTriggerIds: currentState.resolvedTriggerIds,
+      },
+    };
+  }
+
+  const itemById = new Map(pack.evidenceItems.map((entry) => [entry.id, entry]));
+  const firstItem = itemById.get(first.itemId);
+  const secondItem = itemById.get(second.itemId);
+
+  if (
+    !firstItem ||
+    !secondItem ||
+    !firstItem.versions.some((v) => v.versionId === first.versionId) ||
+    !secondItem.versions.some((v) => v.versionId === second.versionId)
+  ) {
+    return {
+      nextState: currentState,
+      result: {
+        status: 'invalid_citation',
+        resolvedTriggerIds: currentState.resolvedTriggerIds,
+      },
+    };
+  }
+
+  if (
+    !currentState.unlockedItemIds.includes(first.itemId) ||
+    !currentState.unlockedItemIds.includes(second.itemId)
+  ) {
+    return {
+      nextState: currentState,
+      result: {
+        status: 'locked_item',
+        resolvedTriggerIds: currentState.resolvedTriggerIds,
+      },
+    };
+  }
+
+  if (
+    !currentState.unlockedVersionKeys.includes(
+      versionKey(first.itemId, first.versionId),
+    ) ||
+    !currentState.unlockedVersionKeys.includes(
+      versionKey(second.itemId, second.versionId),
+    )
+  ) {
+    return {
+      nextState: currentState,
+      result: {
+        status: 'locked_version',
+        resolvedTriggerIds: currentState.resolvedTriggerIds,
+      },
+    };
+  }
+
+  const pairKey = normalizePair(first.itemId, second.itemId);
+  const trigger = pack.triggers.find((entry) =>
+    entry.acceptedPairs.some((pair) => normalizePair(pair[0], pair[1]) === pairKey),
+  );
+
+  const nextAttemptCount = currentState.attemptCount + 1;
+  if (!trigger) {
+    return {
+      nextState: {
+        ...currentState,
+        attemptCount: nextAttemptCount,
+      },
+      result: {
+        status: 'insufficient',
+        resolvedTriggerIds: currentState.resolvedTriggerIds,
+      },
+    };
+  }
+
+  const missingPrerequisites = trigger.prerequisiteTriggerIds.filter(
+    (id) => !currentState.resolvedTriggerIds.includes(id),
+  );
+  if (missingPrerequisites.length > 0) {
+    return {
+      nextState: {
+        ...currentState,
+        attemptCount: nextAttemptCount,
+      },
+      result: {
+        status: 'prerequisite_missing',
+        missingPrerequisiteCount: missingPrerequisites.length,
+        resolvedTriggerIds: currentState.resolvedTriggerIds,
+      },
+    };
+  }
+
+  const requiredEntries = Object.entries(trigger.requiredVersions ?? {});
+  const missingVersions = requiredEntries.filter(
+    ([itemId, reqVer]) =>
+      !currentState.unlockedVersionKeys.includes(versionKey(itemId, reqVer)),
+  );
+
+  if (missingVersions.length > 0) {
+    return {
+      nextState: {
+        ...currentState,
+        attemptCount: nextAttemptCount,
+      },
+      result: {
+        status: 'required_version_locked',
+        missingVersionCount: missingVersions.length,
+        resolvedTriggerIds: currentState.resolvedTriggerIds,
+      },
+    };
+  }
+
+  // Strictly verify the player's actual cited version matches trigger.requiredVersions.
+  const citedByItem = new Map<EvidenceItemId, EvidenceVersionId>([
+    [first.itemId, first.versionId],
+    [second.itemId, second.versionId],
+  ]);
+  for (const [reqItemId, reqVer] of requiredEntries) {
+    const citedVer = citedByItem.get(reqItemId);
+    if (citedVer !== undefined && citedVer !== reqVer) {
+      return {
+        nextState: {
+          ...currentState,
+          attemptCount: nextAttemptCount,
+        },
+        result: {
+          status: 'version_mismatch',
+          resolvedTriggerIds: currentState.resolvedTriggerIds,
+        },
+      };
+    }
+  }
+
+  // Check claimed investigative proposition when provided.
+  const expectedProposition = options?.expectedPropositionForTrigger?.(trigger.id);
+  if (
+    expectedProposition !== undefined &&
+    options?.propositionId !== expectedProposition
+  ) {
+    return {
+      nextState: {
+        ...currentState,
+        attemptCount: nextAttemptCount,
+      },
+      result: {
+        status: 'proposition_mismatch',
+        resolvedTriggerIds: currentState.resolvedTriggerIds,
+      },
+    };
+  }
+
+  if (currentState.resolvedTriggerIds.includes(trigger.id)) {
+    return {
+      nextState: {
+        ...currentState,
+        attemptCount: nextAttemptCount,
+      },
+      result: {
+        status: 'already_resolved',
+        trigger,
+        resolvedTriggerIds: currentState.resolvedTriggerIds,
+      },
+    };
+  }
+
+  const nextState = applyUnlocks(
+    pack,
+    {
+      ...currentState,
+      attemptCount: nextAttemptCount,
+    },
+    trigger,
+  );
+
+  return {
+    nextState,
+    result: {
+      status: 'matched',
+      trigger,
+      unlockedDelta: computeUnlockedDelta(currentState, nextState),
+      resolvedTriggerIds: nextState.resolvedTriggerIds,
+    },
+  };
+}
+
+/**
+ * Legacy item-ID-only evaluator retained for Task 02 validation & backwards compatibility.
+ * New gameplay callers MUST use evaluateCaseTriggerCitations() with exact EvidenceCitation.
  */
 export function evaluateCaseTrigger(
   pack: CaseContentPack,
@@ -442,6 +740,7 @@ export function evaluateCaseTrigger(
     result: {
       status: 'matched',
       trigger,
+      unlockedDelta: computeUnlockedDelta(currentState, nextState),
       resolvedTriggerIds: nextState.resolvedTriggerIds,
     },
   };

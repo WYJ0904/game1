@@ -2,11 +2,13 @@ import { createInitialCaseProgress } from '@/content';
 import type {
   CaseContentPack,
   CaseProgressState,
+  DeductionPropositionId,
   EvidenceCitation,
   EvidenceItemId,
   EvidenceVersionId,
 } from '@/content';
 import type { CharacterId, EvidencePackageId } from '@/content/schema';
+import { submitFormalDeduction } from '@/modules/deduction';
 import {
   getVisibleEvidenceItems,
   getVisibleEvidenceItemDetail,
@@ -53,6 +55,9 @@ export function createInitialWorkbenchState(
     readerScrollByItem: {},
     mobileTab: 'reader',
     pinNotice: null,
+    selectedPropositionId: null,
+    deductionFeedback: null,
+    deductionSequence: 0,
   };
 }
 
@@ -375,29 +380,154 @@ export function saveReaderScrollPosition(
   };
 }
 
+export function setDeductionProposition(
+  state: InvestigationWorkbenchState,
+  selectedPropositionId: DeductionPropositionId | null,
+): InvestigationWorkbenchState {
+  if (state.selectedPropositionId === selectedPropositionId) return state;
+  return {
+    ...state,
+    selectedPropositionId,
+    deductionFeedback:
+      state.deductionFeedback?.status === 'need_proposition' ||
+      state.deductionFeedback?.status === 'proposition_mismatch'
+        ? null
+        : state.deductionFeedback,
+  };
+}
+
+export function clearDeductionFeedback(
+  state: InvestigationWorkbenchState,
+): InvestigationWorkbenchState {
+  if (state.deductionFeedback === null) return state;
+  return {
+    ...state,
+    deductionFeedback: null,
+  };
+}
+
 /**
- * Clean state transition hook for Task 05 when formal trigger evaluations unlock
+ * Atomic, pure state transition for Task 05+ when formal trigger evaluations unlock
  * new stages, evidence items, versions, hidden facts, relationships, or portraits.
+ *
+ * Preserves valid pinned citations, reading scroll positions, and current selection;
+ * automatically prunes any references that are no longer unlocked/valid.
  */
 export function applyCaseProgressUpdate(
   pack: CaseContentPack,
   state: InvestigationWorkbenchState,
   nextProgress: CaseProgressState,
 ): InvestigationWorkbenchState {
+  const visibleItems = getVisibleEvidenceItems(pack, nextProgress);
+  const visibleItemById = new Map(visibleItems.map((item) => [item.id, item]));
+
   const retainedPins = state.pinnedItems.filter((pin) =>
     isVersionUnlocked(pack, nextProgress, pin.itemId, pin.versionId),
   );
+
+  const retainedReadItemIds = state.readItemIds.filter((id) => visibleItemById.has(id));
+
+  const retainedSelectedVersionByItem: Record<EvidenceItemId, EvidenceVersionId> = {};
+  for (const [itemId, versionId] of Object.entries(state.selectedVersionByItem)) {
+    const visibleItem = visibleItemById.get(itemId);
+    if (!visibleItem) continue;
+    if (visibleItem.versions.some((v) => v.versionId === versionId)) {
+      retainedSelectedVersionByItem[itemId] = versionId;
+    } else if (visibleItem.versions[0]) {
+      retainedSelectedVersionByItem[itemId] = visibleItem.versions[0].versionId;
+    }
+  }
+
+  const retainedCompareVersionByItem: Record<EvidenceItemId, EvidenceVersionId | null> =
+    {};
+  for (const [itemId, compareVersionId] of Object.entries(state.compareVersionByItem)) {
+    if (!compareVersionId) continue;
+    const visibleItem = visibleItemById.get(itemId);
+    if (!visibleItem) continue;
+    const activeVersionId = retainedSelectedVersionByItem[itemId];
+    if (
+      compareVersionId !== activeVersionId &&
+      visibleItem.versions.some((v) => v.versionId === compareVersionId)
+    ) {
+      retainedCompareVersionByItem[itemId] = compareVersionId;
+    }
+  }
+
+  const retainedScrollByItem: Record<EvidenceItemId, number> = {};
+  for (const [itemId, scrollTop] of Object.entries(state.readerScrollByItem)) {
+    if (visibleItemById.has(itemId)) {
+      retainedScrollByItem[itemId] = scrollTop;
+    }
+  }
+
   const currentStillValid =
-    state.selectedItemId !== null &&
-    isItemUnlocked(pack, nextProgress, state.selectedItemId);
-  const fallbackItem = getVisibleEvidenceItems(pack, nextProgress)[0] ?? null;
+    state.selectedItemId !== null && visibleItemById.has(state.selectedItemId);
+  const fallbackItem = visibleItems[0] ?? null;
+  const nextSelectedItemId = currentStillValid
+    ? state.selectedItemId
+    : (fallbackItem?.id ?? null);
+
+  if (
+    nextSelectedItemId &&
+    !retainedSelectedVersionByItem[nextSelectedItemId] &&
+    visibleItemById.get(nextSelectedItemId)?.versions[0]
+  ) {
+    retainedSelectedVersionByItem[nextSelectedItemId] =
+      visibleItemById.get(nextSelectedItemId)!.versions[0]!.versionId;
+  }
+
+  const characterStillValid =
+    state.selectedCharacterId !== null &&
+    pack.characters.some((c) => c.id === state.selectedCharacterId);
+  const nextCharacterId = characterStillValid
+    ? state.selectedCharacterId
+    : (pack.characters[0]?.id ?? null);
 
   return {
     ...state,
     progress: nextProgress,
     pinnedItems: retainedPins,
-    selectedItemId: currentStillValid ? state.selectedItemId : (fallbackItem?.id ?? null),
+    readItemIds: retainedReadItemIds,
+    selectedItemId: nextSelectedItemId,
+    selectedVersionByItem: retainedSelectedVersionByItem,
+    compareVersionByItem: retainedCompareVersionByItem,
+    readerScrollByItem: retainedScrollByItem,
+    selectedCharacterId: nextCharacterId,
     pinNotice: null,
+  };
+}
+
+/**
+ * Pure, atomic deduction submission reducer for the workbench.
+ * Safe under rapid repeated clicks and React 19 StrictMode because it evaluates
+ * purely against the passed latest state snapshot.
+ */
+export function submitWorkbenchDeduction(
+  pack: CaseContentPack,
+  state: InvestigationWorkbenchState,
+  propositionOverride?: DeductionPropositionId | null,
+): InvestigationWorkbenchState {
+  const validCitations: EvidenceCitation[] = state.pinnedItems
+    .filter((pin) => isVersionUnlocked(pack, state.progress, pin.itemId, pin.versionId))
+    .map((pin) => ({ itemId: pin.itemId, versionId: pin.versionId }));
+
+  const nextSeq = state.deductionSequence + 1;
+  const propositionId =
+    propositionOverride !== undefined ? propositionOverride : state.selectedPropositionId;
+
+  const outcome = submitFormalDeduction(
+    pack,
+    state.progress,
+    { citations: validCitations, propositionId },
+    nextSeq,
+  );
+
+  const reconciled = applyCaseProgressUpdate(pack, state, outcome.nextState);
+
+  return {
+    ...reconciled,
+    deductionFeedback: outcome.feedback,
+    deductionSequence: nextSeq,
   };
 }
 
@@ -405,18 +535,23 @@ export function buildTask05Bridge(
   pack: CaseContentPack,
   state: InvestigationWorkbenchState,
   applyProgressUpdate: (nextProgress: CaseProgressState) => void,
+  submitDeduction: () => void = () => {},
 ): Task05DeductionBridge {
   const validCitations: EvidenceCitation[] = state.pinnedItems
     .filter((pin) => isVersionUnlocked(pack, state.progress, pin.itemId, pin.versionId))
     .map((pin) => ({ itemId: pin.itemId, versionId: pin.versionId }));
 
   const distinctItemIds = Array.from(new Set(validCitations.map((c) => c.itemId)));
+  const canSubmitPair = validCitations.length === 2 && distinctItemIds.length === 2;
 
   return {
     progress: state.progress,
     selectedCitations: validCitations,
     selectedItemIds: distinctItemIds,
-    canSubmitPair: validCitations.length === 2 && distinctItemIds.length === 2,
+    selectedPropositionId: state.selectedPropositionId,
+    canSubmitPair,
+    canSubmitDeduction: canSubmitPair && state.selectedPropositionId !== null,
     applyProgressUpdate,
+    submitDeduction,
   };
 }

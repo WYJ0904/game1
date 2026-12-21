@@ -4,6 +4,7 @@ export {
   createInitialCaseProgress,
   evaluateCaseReport,
   evaluateCaseTrigger,
+  evaluateCaseTriggerCitations,
   getVisibleCharacterState,
   getVisibleVersions,
   isUnlockConditionSatisfied,
@@ -12,10 +13,12 @@ export {
 } from './engine.ts';
 export type {
   CaseProgressState,
+  CitationTriggerEvaluationOptions,
   ReportEvaluationResult,
   ReportFailureReasonCode,
   TriggerEvaluationResult,
   TriggerEvaluationStatus,
+  UnlockedDelta,
   VisibleCharacterState,
 } from './engine.ts';
 export { validateCaseContentPack } from './validator.ts';
@@ -37,6 +40,7 @@ export type {
   CharacterRelationship,
   ContentVisibility,
   DeathNatureChoice,
+  DeductionPropositionId,
   EpistemicStatus,
   EvidenceCitation,
   EvidenceItem,

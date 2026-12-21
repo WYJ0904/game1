@@ -106,21 +106,69 @@ export const enUS: MessageDictionary = {
   epistemicHypothesis: 'Working Hypothesis',
   epistemicFinalConclusion: 'Verified Conclusion',
 
-  comparisonHeading: 'Comparison Tray',
+  comparisonHeading: 'Comparison & Deduction',
   comparisonSlotEmpty: 'Empty slot · pin a specific version from the reader',
   comparisonSlotLabel: 'Slot',
   comparisonLocateAction: 'Locate Source',
   comparisonRemoveAction: 'Remove',
   comparisonClearAction: 'Clear All',
-  comparisonSubmitAction: 'Submit Comparison (Coming Soon)',
+  comparisonSubmitAction: 'Submit Deduction',
   comparisonPendingNotice:
-    'Versioned evidence citations (item ID and exact version ID) are held ready. Formal contradiction checking opens in the next phase; no simulated unlocks are performed here.',
+    'Two distinct citations are pinned. Select a claim to test before submitting.',
   comparisonReadyCountPrefix: 'Pinned refs',
   comparisonCitationVersionLabel: 'Pinned Version',
   comparisonGuestBoundaryNote:
-    'Pins lock both item ID and version ID. Switching reader versions or language never mutates pinned citations.',
+    'Pins lock both item ID and version ID. Switching reader versions or language never mutates pinned citations. Guest progress lives in this session only.',
   comparisonEmptyHint:
-    'Pin up to 2 evidence items across files for quick source jumps and side-by-side reference.',
+    'Pin 2 distinct accessible evidence records and select a claim to test before submitting.',
+  deductionPropositionHeading: 'Claim to Test',
+  deductionPropositionHint:
+    'Choose a claim type to verify. Options stay fixed regardless of selected evidence.',
+  deductionReadyHint: 'Evidence and claim are ready. Submit to verify.',
+  deductionFeedbackMatchedTitle: 'Deduction Established',
+  deductionFeedbackHypothesisTitle: 'Working Hypothesis Recorded',
+  deductionFeedbackAlreadyResolvedTitle: 'Already Established',
+  deductionFeedbackAlreadyResolvedBody:
+    'Resubmitting does not unlock duplicate items or write duplicate records.',
+  deductionFeedbackInsufficientTitle: 'Insufficient Evidence',
+  deductionFeedbackInsufficientBody:
+    'This pair does not establish a valid contradiction or link yet. Review other accessible files and retry.',
+  deductionFeedbackPropositionMismatchTitle: 'Claim Mismatch',
+  deductionFeedbackPropositionMismatchBody:
+    'The selected pair does not support this claim type. Reconsider what you are trying to prove.',
+  deductionFeedbackVersionMismatchTitle: 'Citation Version Mismatch',
+  deductionFeedbackVersionMismatchBody:
+    'The pinned version does not satisfy this check. Verify whether an original or supplemental version applies.',
+  deductionFeedbackPrerequisiteTitle: 'Prerequisites Incomplete',
+  deductionFeedbackPrerequisiteBody:
+    'Earlier related links still need verification before this comparison can hold. Return to the archive to investigate further.',
+  deductionFeedbackLockedTitle: 'Reference Locked',
+  deductionFeedbackLockedBody:
+    'Unacquired evidence items or versions cannot be cited in a deduction.',
+  deductionFeedbackNeedTwoTitle: 'Two Distinct Records Required',
+  deductionFeedbackNeedTwoBody:
+    'Select two distinct accessible evidence records before submitting.',
+  deductionFeedbackNeedPropositionTitle: 'Select a Claim Type',
+  deductionFeedbackNeedPropositionBody:
+    'Choose the claim you want to test before submitting your deduction.',
+  deductionFeedbackInvalidTitle: 'Invalid Citation',
+  deductionFeedbackInvalidBody:
+    'The submitted evidence item or version does not exist and was rejected.',
+  deductionUnlockedStagesLabel: 'Stages Opened',
+  deductionUnlockedItemsLabel: 'New Files',
+  deductionUnlockedVersionsLabel: 'New Versions',
+  deductionUnlockedFactsLabel: 'New Character Notes',
+  deductionUnlockedRelationshipsLabel: 'New Relationships',
+  deductionRetryNote: 'You may adjust evidence or claims and retry with no penalty.',
+  deductionBoardHeading: 'Case Findings',
+  deductionBoardFactsHeading: 'Established Facts',
+  deductionBoardTestimonyHeading: 'Verified Testimonies',
+  deductionBoardHypothesesHeading: 'Working Hypotheses',
+  deductionBoardConclusionsHeading: 'Verified Conclusions',
+  deductionHypothesisPendingTag: 'Pending Corroboration',
+  deductionHypothesisCorroboratedTag: 'Later Corroborated',
+  deductionOpenUnlockedItemAction: 'Open',
+  deductionFollowUpHeading: 'Follow-Up Requests',
 
   charactersHeading: 'Character Dossiers',
   charactersBackToReader: 'Back to Reader',
