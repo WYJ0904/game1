@@ -10,10 +10,10 @@ function ErrorFallback() {
   const { messages } = useI18n();
   return (
     <main className="app-main">
-      <section className="empty-state-card" role="alert">
+      <section className="minimal-state-view" role="alert">
         <h1>{messages.errorBoundaryTitle}</h1>
         <p>{messages.errorBoundaryBody}</p>
-        <Link to="/" className="btn btn-primary">
+        <Link to="/" className="btn-cta">
           {messages.errorBoundaryRetry}
         </Link>
       </section>
@@ -32,7 +32,7 @@ export class ErrorBoundary extends Component<
   }
 
   componentDidCatch(_error: Error, _info: ErrorInfo): void {
-    // Error details intentionally kept out of external telemetry in Task 01.
+    // Error details intentionally kept out of external telemetry.
   }
 
   render(): ReactNode {
