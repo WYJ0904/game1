@@ -1,4 +1,66 @@
-export { DEMO_CONTENT_PACK } from './mockFixture';
+export { CASE_001_CONTENT_PACK } from './case001/index.ts';
+export { DRIVE_CHARACTER_FOLDER_URL } from './case001/assets.ts';
+export {
+  createInitialCaseProgress,
+  evaluateCaseReport,
+  evaluateCaseTrigger,
+  getVisibleCharacterState,
+  getVisibleVersions,
+  isUnlockConditionSatisfied,
+  toLegacyDeductionRules,
+  versionKey,
+} from './engine.ts';
+export type {
+  CaseProgressState,
+  ReportEvaluationResult,
+  TriggerEvaluationResult,
+  TriggerEvaluationStatus,
+} from './engine.ts';
+export { validateCaseContentPack } from './validator.ts';
+export type { ContentValidationIssue, ContentValidationReport } from './validator.ts';
+export { DEMO_CONTENT_PACK } from './mockFixture.ts';
+export type {
+  AssetId,
+  AuditLogRow,
+  CaseContentPack,
+  CaseEnding,
+  CaseId,
+  CaseMetadata,
+  CaseStage,
+  CaseTrigger,
+  CeoVerdict,
+  CharacterHiddenFact,
+  CharacterProfile,
+  CharacterRelationship,
+  ContentVisibility,
+  DeathNatureChoice,
+  EpistemicStatus,
+  EvidenceItem,
+  EvidenceItemCategory,
+  EvidenceItemId,
+  EvidenceKeyField,
+  EvidencePackage,
+  EvidenceVersion,
+  EvidenceVersionId,
+  ExpectedReportVerdict,
+  FictionalRuleEntry,
+  HiddenFactId,
+  HintTier,
+  InsufficientReportFeedback,
+  LawyerVerdict,
+  MediaAssetEntry,
+  ObjectiveId,
+  PartnerVerdict,
+  RelationshipId,
+  ReportSubmission,
+  StageObjective,
+  TimeKind,
+  TimelineEvent,
+  TimelineEventId,
+  TriggerHint,
+  TriggerUnlockPayload,
+  UnlockCondition,
+} from './caseSchema.ts';
 export type {
   CaseStageId,
   CharacterId,
@@ -11,4 +73,4 @@ export type {
   RecordVersion,
   RecordVersionId,
   TriggerId,
-} from './schema';
+} from './schema.ts';

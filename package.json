@@ -17,9 +17,10 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "validate:content": "node --experimental-strip-types scripts/validate-content.ts",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run build"
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run validate:content && npm run test && npm run build"
   },
   "dependencies": {
     "react": "^19.3.1",
