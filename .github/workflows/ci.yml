@@ -40,6 +40,9 @@ jobs:
       - name: Run TypeScript typecheck
         run: npm run typecheck
 
+      - name: Validate formal case content model
+        run: npm run validate:content
+
       - name: Run unit and component tests
         run: npm run test
 

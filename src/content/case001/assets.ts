@@ -1,0 +1,436 @@
+import type { MediaAssetEntry } from '../caseSchema.ts';
+
+export const DRIVE_CHARACTER_FOLDER_URL =
+  'https://drive.google.com/drive/folders/1GthYsmgYik3emofNgcFavOdCFXss1xLk';
+
+const HISTORICAL_PORTRAIT_META = {
+  planRecorded: true,
+  physicallyInspectedThisSession: false,
+  planSourceRef: 'Game1_裂痕档案_V1.0正式开发计划书.txt §3',
+  lastCheckOutcome: {
+    'zh-CN':
+      '历史核验：计划书第3节记录已存于 Drive 且为 895×1120 JPEG；本次 Task 02 实物核验：gdrive CLI 令牌服务超时，未重新下载或逐张检查原图。',
+    'en-US':
+      'Historical record: plan Section 3 notes 895×1120 JPEG files present on Drive; Task 02 physical check: gdrive CLI token service timed out, so originals were not re-downloaded or visually inspected.',
+  },
+} as const;
+
+const HISTORICAL_SHEET_META = {
+  planRecorded: true,
+  physicallyInspectedThisSession: false,
+  planSourceRef: 'Game1_裂痕档案_V1.0正式开发计划书.txt §3',
+  lastCheckOutcome: {
+    'zh-CN':
+      '历史核验：计划书第3节记录文件名齐全（幕后设定参考图）；本次 Task 02 未重新下载或逐张审查，保留至 Task 18 完成逐张复核。',
+    'en-US':
+      'Historical record: plan Section 3 lists filenames present (behind-the-scenes reference sheets); not downloaded or reviewed individually in Task 02, scheduled for Task 18 review.',
+  },
+} as const;
+
+const PLANNED_MEDIA_META = {
+  planRecorded: true,
+  physicallyInspectedThisSession: false,
+  planSourceRef: 'Game1_裂痕档案_V1.0正式开发计划书.txt §11 (Task 06/07/18)',
+  lastCheckOutcome: {
+    'zh-CN': '尚未制作，仅作占位清单登记，不宣称已交付。',
+    'en-US': 'Not yet produced; registered as planned placeholder only.',
+  },
+} as const;
+
+const VERIFIED_PORTRAIT_NOTE = {
+  'zh-CN':
+    '引用自正式开发计划书（第3节）的历史清单记录：Google Drive「素材／游戏素材／人物」目录，895×1120 JPEG，约4:5 半写实数字绘画风格；本次 Task 02 会话未逐张实物核验，不得擅自重新生成或覆盖原件。',
+  'en-US':
+    'Mapped from historical inventory in plan Section 3: Google Drive "Assets / Game Assets / Characters", 895×1120 JPEG (~4:5) semi-realistic digital painting. Not physically re-inspected during Task 02; do not regenerate or overwrite.',
+} as const;
+
+const VERIFIED_SHEET_NOTE = {
+  'zh-CN':
+    '引用自正式开发计划书第3节的历史清单记录（14张角色素材之一，同名幕后设定参考图），仅作视觉连续性参考，不作为网页运行时必需资源。本次未逐张审查，归属 Task 18 复核。',
+  'en-US':
+    'Mapped from historical inventory in plan Section 3 (one of 14 character assets; companion reference sheet). Reference-only, not required at runtime. Not visually audited in this session; scheduled for Task 18.',
+} as const;
+
+/**
+ * Official character asset manifest (14 files: 7 runtime portraits + 7 reference sheets)
+ * plus explicitly marked planned placeholders for non-character Task 18 media.
+ */
+export const CASE_001_ASSETS: readonly MediaAssetEntry[] = [
+  // --- Alex Morgan (public + private) ---
+  {
+    id: 'ASSET-CHAR-ALEX-PUBLIC',
+    filename: 'alex_public.jpg',
+    kind: 'character_portrait',
+    status: 'plan_recorded_drive_original',
+    format: 'JPEG',
+    dimensions: { width: 895, height: 1120 },
+    aspectRatio: '4:5',
+    driveFolderUrl: DRIVE_CHARACTER_FOLDER_URL,
+    verificationMeta: HISTORICAL_PORTRAIT_META,
+    verificationNote: VERIFIED_PORTRAIT_NOTE,
+    characterId: 'CHAR-ALEX',
+    variant: 'public',
+    runtimeVisible: true,
+    referenceOnly: false,
+    visibility: 'initial',
+    sourceTask: 'Pre-existing Drive baseline / Task 18 optimization',
+    alt: {
+      'zh-CN': 'Alex Morgan 公开身份肖像',
+      'en-US': 'Alex Morgan public identity portrait',
+    },
+  },
+  {
+    id: 'ASSET-CHAR-ALEX-PUBLIC-SHEET',
+    filename: 'alex_public_sheet.jpg',
+    kind: 'character_reference_sheet',
+    status: 'plan_recorded_drive_original',
+    format: 'JPEG',
+    driveFolderUrl: DRIVE_CHARACTER_FOLDER_URL,
+    verificationMeta: HISTORICAL_SHEET_META,
+    verificationNote: VERIFIED_SHEET_NOTE,
+    characterId: 'CHAR-ALEX',
+    variant: 'public',
+    runtimeVisible: false,
+    referenceOnly: true,
+    visibility: 'conditional',
+    unlockCondition: { triggersResolved: ['T04'] },
+    sourceTask: 'Pre-existing Drive baseline / Task 18 audit',
+    alt: {
+      'zh-CN': 'Alex Morgan 公开身份设定参考表',
+      'en-US': 'Alex Morgan public identity reference sheet',
+    },
+  },
+  {
+    id: 'ASSET-CHAR-ALEX-PRIVATE',
+    filename: 'alex_private.jpg',
+    kind: 'character_portrait',
+    status: 'plan_recorded_drive_original',
+    format: 'JPEG',
+    dimensions: { width: 895, height: 1120 },
+    aspectRatio: '4:5',
+    driveFolderUrl: DRIVE_CHARACTER_FOLDER_URL,
+    verificationMeta: HISTORICAL_PORTRAIT_META,
+    verificationNote: VERIFIED_PORTRAIT_NOTE,
+    characterId: 'CHAR-ALEX',
+    variant: 'private',
+    runtimeVisible: true,
+    referenceOnly: false,
+    visibility: 'conditional',
+    unlockCondition: { triggersResolved: ['T04'] },
+    sourceTask: 'Pre-existing Drive baseline / Task 18 optimization',
+    alt: {
+      'zh-CN': 'Alex Morgan 另一身体状态肖像（解锁后可见）',
+      'en-US': 'Alex Morgan alternate physical-state portrait (unlocked after discovery)',
+    },
+  },
+  {
+    id: 'ASSET-CHAR-ALEX-PRIVATE-SHEET',
+    filename: 'alex_private_sheet.jpg',
+    kind: 'character_reference_sheet',
+    status: 'plan_recorded_drive_original',
+    format: 'JPEG',
+    driveFolderUrl: DRIVE_CHARACTER_FOLDER_URL,
+    verificationMeta: HISTORICAL_SHEET_META,
+    verificationNote: VERIFIED_SHEET_NOTE,
+    characterId: 'CHAR-ALEX',
+    variant: 'private',
+    runtimeVisible: false,
+    referenceOnly: true,
+    visibility: 'conditional',
+    unlockCondition: { triggersResolved: ['T04'] },
+    sourceTask: 'Pre-existing Drive baseline / Task 18 audit',
+    alt: {
+      'zh-CN': 'Alex Morgan 另一身体状态设定参考表',
+      'en-US': 'Alex Morgan alternate physical-state reference sheet',
+    },
+  },
+
+  // --- Robin Hale (public + private) ---
+  {
+    id: 'ASSET-CHAR-ROBIN-PUBLIC',
+    filename: 'robin_public.jpg',
+    kind: 'character_portrait',
+    status: 'plan_recorded_drive_original',
+    format: 'JPEG',
+    dimensions: { width: 895, height: 1120 },
+    aspectRatio: '4:5',
+    driveFolderUrl: DRIVE_CHARACTER_FOLDER_URL,
+    verificationMeta: HISTORICAL_PORTRAIT_META,
+    verificationNote: VERIFIED_PORTRAIT_NOTE,
+    characterId: 'CHAR-ROBIN',
+    variant: 'public',
+    runtimeVisible: true,
+    referenceOnly: false,
+    visibility: 'initial',
+    sourceTask: 'Pre-existing Drive baseline / Task 18 optimization',
+    alt: {
+      'zh-CN': 'Robin Hale 公开身份肖像',
+      'en-US': 'Robin Hale public identity portrait',
+    },
+  },
+  {
+    id: 'ASSET-CHAR-ROBIN-PUBLIC-SHEET',
+    filename: 'robin_public_sheet.jpg',
+    kind: 'character_reference_sheet',
+    status: 'plan_recorded_drive_original',
+    format: 'JPEG',
+    driveFolderUrl: DRIVE_CHARACTER_FOLDER_URL,
+    verificationMeta: HISTORICAL_SHEET_META,
+    verificationNote: VERIFIED_SHEET_NOTE,
+    characterId: 'CHAR-ROBIN',
+    variant: 'public',
+    runtimeVisible: false,
+    referenceOnly: true,
+    visibility: 'conditional',
+    unlockCondition: { triggersResolved: ['T02'] },
+    sourceTask: 'Pre-existing Drive baseline / Task 18 audit',
+    alt: {
+      'zh-CN': 'Robin Hale 公开身份设定参考表',
+      'en-US': 'Robin Hale public identity reference sheet',
+    },
+  },
+  {
+    id: 'ASSET-CHAR-ROBIN-PRIVATE',
+    filename: 'robin_private.jpg',
+    kind: 'character_portrait',
+    status: 'plan_recorded_drive_original',
+    format: 'JPEG',
+    dimensions: { width: 895, height: 1120 },
+    aspectRatio: '4:5',
+    driveFolderUrl: DRIVE_CHARACTER_FOLDER_URL,
+    verificationMeta: HISTORICAL_PORTRAIT_META,
+    verificationNote: VERIFIED_PORTRAIT_NOTE,
+    characterId: 'CHAR-ROBIN',
+    variant: 'private',
+    runtimeVisible: true,
+    referenceOnly: false,
+    visibility: 'conditional',
+    unlockCondition: { triggersResolved: ['T02'] },
+    sourceTask: 'Pre-existing Drive baseline / Task 18 optimization',
+    alt: {
+      'zh-CN': 'Robin Hale 另一身体状态肖像（解锁后可见）',
+      'en-US': 'Robin Hale alternate physical-state portrait (unlocked after discovery)',
+    },
+  },
+  {
+    id: 'ASSET-CHAR-ROBIN-PRIVATE-SHEET',
+    filename: 'robin_private_sheet.jpg',
+    kind: 'character_reference_sheet',
+    status: 'plan_recorded_drive_original',
+    format: 'JPEG',
+    driveFolderUrl: DRIVE_CHARACTER_FOLDER_URL,
+    verificationMeta: HISTORICAL_SHEET_META,
+    verificationNote: VERIFIED_SHEET_NOTE,
+    characterId: 'CHAR-ROBIN',
+    variant: 'private',
+    runtimeVisible: false,
+    referenceOnly: true,
+    visibility: 'conditional',
+    unlockCondition: { triggersResolved: ['T02'] },
+    sourceTask: 'Pre-existing Drive baseline / Task 18 audit',
+    alt: {
+      'zh-CN': 'Robin Hale 另一身体状态设定参考表',
+      'en-US': 'Robin Hale alternate physical-state reference sheet',
+    },
+  },
+
+  // --- Daniel Reed ---
+  {
+    id: 'ASSET-CHAR-DANIEL',
+    filename: 'daniel_reed.jpg',
+    kind: 'character_portrait',
+    status: 'plan_recorded_drive_original',
+    format: 'JPEG',
+    dimensions: { width: 895, height: 1120 },
+    aspectRatio: '4:5',
+    driveFolderUrl: DRIVE_CHARACTER_FOLDER_URL,
+    verificationMeta: HISTORICAL_PORTRAIT_META,
+    verificationNote: VERIFIED_PORTRAIT_NOTE,
+    characterId: 'CHAR-DANIEL',
+    variant: 'standard',
+    runtimeVisible: true,
+    referenceOnly: false,
+    visibility: 'initial',
+    sourceTask: 'Pre-existing Drive baseline / Task 18 optimization',
+    alt: {
+      'zh-CN': 'Daniel Reed 肖像',
+      'en-US': 'Daniel Reed portrait',
+    },
+  },
+  {
+    id: 'ASSET-CHAR-DANIEL-SHEET',
+    filename: 'daniel_reed_sheet.jpg',
+    kind: 'character_reference_sheet',
+    status: 'plan_recorded_drive_original',
+    format: 'JPEG',
+    driveFolderUrl: DRIVE_CHARACTER_FOLDER_URL,
+    verificationMeta: HISTORICAL_SHEET_META,
+    verificationNote: VERIFIED_SHEET_NOTE,
+    characterId: 'CHAR-DANIEL',
+    variant: 'standard',
+    runtimeVisible: false,
+    referenceOnly: true,
+    visibility: 'initial',
+    sourceTask: 'Pre-existing Drive baseline / Task 18 audit',
+    alt: {
+      'zh-CN': 'Daniel Reed 设定参考表',
+      'en-US': 'Daniel Reed reference sheet',
+    },
+  },
+
+  // --- Elliot Shaw ---
+  {
+    id: 'ASSET-CHAR-ELLIOT',
+    filename: 'elliot_shaw.jpg',
+    kind: 'character_portrait',
+    status: 'plan_recorded_drive_original',
+    format: 'JPEG',
+    dimensions: { width: 895, height: 1120 },
+    aspectRatio: '4:5',
+    driveFolderUrl: DRIVE_CHARACTER_FOLDER_URL,
+    verificationMeta: HISTORICAL_PORTRAIT_META,
+    verificationNote: VERIFIED_PORTRAIT_NOTE,
+    characterId: 'CHAR-ELLIOT',
+    variant: 'standard',
+    runtimeVisible: true,
+    referenceOnly: false,
+    visibility: 'initial',
+    sourceTask: 'Pre-existing Drive baseline / Task 18 optimization',
+    alt: {
+      'zh-CN': 'Elliot Shaw 肖像',
+      'en-US': 'Elliot Shaw portrait',
+    },
+  },
+  {
+    id: 'ASSET-CHAR-ELLIOT-SHEET',
+    filename: 'elliot_shaw_sheet.jpg',
+    kind: 'character_reference_sheet',
+    status: 'plan_recorded_drive_original',
+    format: 'JPEG',
+    driveFolderUrl: DRIVE_CHARACTER_FOLDER_URL,
+    verificationMeta: HISTORICAL_SHEET_META,
+    verificationNote: VERIFIED_SHEET_NOTE,
+    characterId: 'CHAR-ELLIOT',
+    variant: 'standard',
+    runtimeVisible: false,
+    referenceOnly: true,
+    visibility: 'initial',
+    sourceTask: 'Pre-existing Drive baseline / Task 18 audit',
+    alt: {
+      'zh-CN': 'Elliot Shaw 设定参考表',
+      'en-US': 'Elliot Shaw reference sheet',
+    },
+  },
+
+  // --- Claire Reed ---
+  {
+    id: 'ASSET-CHAR-CLAIRE',
+    filename: 'claire_reed.jpg',
+    kind: 'character_portrait',
+    status: 'plan_recorded_drive_original',
+    format: 'JPEG',
+    dimensions: { width: 895, height: 1120 },
+    aspectRatio: '4:5',
+    driveFolderUrl: DRIVE_CHARACTER_FOLDER_URL,
+    verificationMeta: HISTORICAL_PORTRAIT_META,
+    verificationNote: VERIFIED_PORTRAIT_NOTE,
+    characterId: 'CHAR-CLAIRE',
+    variant: 'standard',
+    runtimeVisible: true,
+    referenceOnly: false,
+    visibility: 'initial',
+    sourceTask: 'Pre-existing Drive baseline / Task 18 optimization',
+    alt: {
+      'zh-CN': 'Claire Reed 肖像',
+      'en-US': 'Claire Reed portrait',
+    },
+  },
+  {
+    id: 'ASSET-CHAR-CLAIRE-SHEET',
+    filename: 'claire_reed_sheet.jpg',
+    kind: 'character_reference_sheet',
+    status: 'plan_recorded_drive_original',
+    format: 'JPEG',
+    driveFolderUrl: DRIVE_CHARACTER_FOLDER_URL,
+    verificationMeta: HISTORICAL_SHEET_META,
+    verificationNote: VERIFIED_SHEET_NOTE,
+    characterId: 'CHAR-CLAIRE',
+    variant: 'standard',
+    runtimeVisible: false,
+    referenceOnly: true,
+    visibility: 'initial',
+    sourceTask: 'Pre-existing Drive baseline / Task 18 audit',
+    alt: {
+      'zh-CN': 'Claire Reed 设定参考表',
+      'en-US': 'Claire Reed reference sheet',
+    },
+  },
+
+  // --- Non-character planned media placeholders (Task 07 / Task 18) ---
+  {
+    id: 'ASSET-SCENE-OFFICE-DIAGRAM',
+    filename: 'scene_office_diagram.placeholder.svg',
+    kind: 'scene_diagram',
+    status: 'planned_placeholder',
+    format: 'SVG',
+    verificationMeta: PLANNED_MEDIA_META,
+    verificationNote: {
+      'zh-CN': '待制作：非血腥案发现场平面示意图，归属 Task 06 / Task 18，不宣称已交付。',
+      'en-US':
+        'Planned placeholder: non-graphic crime-scene floor diagram, owned by Task 06 / Task 18.',
+    },
+    runtimeVisible: true,
+    referenceOnly: false,
+    visibility: 'initial',
+    sourceTask: 'Task 06 / Task 18',
+    alt: {
+      'zh-CN': 'CTO 办公室非血腥平面示意图（待制作）',
+      'en-US': 'CTO office non-graphic floor diagram (planned)',
+    },
+  },
+  {
+    id: 'ASSET-CCTV-INCIDENT-CLIP',
+    filename: 'cctv_elevator_incident.placeholder.mp4',
+    kind: 'cctv_clip',
+    status: 'planned_placeholder',
+    format: 'MP4',
+    verificationMeta: PLANNED_MEDIA_META,
+    verificationNote: {
+      'zh-CN':
+        '待制作：案发当晚电梯监控片段（依据 Robin 另一状态官方参考制作），归属 Task 07 / Task 18。',
+      'en-US':
+        'Planned placeholder: incident-night elevator CCTV clip based on official Robin alternate-state reference; Task 07 / Task 18.',
+    },
+    runtimeVisible: true,
+    referenceOnly: false,
+    visibility: 'initial',
+    sourceTask: 'Task 07 / Task 18',
+    alt: {
+      'zh-CN': '案发当晚电梯监控影像（待制作，含等效文字描述）',
+      'en-US': 'Incident-night elevator CCTV footage (planned, with text equivalent)',
+    },
+  },
+  {
+    id: 'ASSET-CCTV-REFERENCE-CLIP',
+    filename: 'cctv_elevator_reference.placeholder.mp4',
+    kind: 'cctv_clip',
+    status: 'planned_placeholder',
+    format: 'MP4',
+    verificationMeta: PLANNED_MEDIA_META,
+    verificationNote: {
+      'zh-CN':
+        '待制作：历史电梯监控参照片段（依据 Robin 公开状态官方参考制作），归属 Task 07 / Task 18。',
+      'en-US':
+        'Planned placeholder: historical reference elevator CCTV clip based on official Robin public reference; Task 07 / Task 18.',
+    },
+    runtimeVisible: true,
+    referenceOnly: false,
+    visibility: 'initial',
+    sourceTask: 'Task 07 / Task 18',
+    alt: {
+      'zh-CN': '历史电梯监控参考影像（待制作，含等效文字描述）',
+      'en-US':
+        'Historical reference elevator CCTV footage (planned, with text equivalent)',
+    },
+  },
+];

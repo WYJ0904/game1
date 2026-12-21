@@ -27,4 +27,11 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    files: ['scripts/**/*.ts'],
+    languageOptions: {
+      ecmaVersion: 2022,
+      globals: globals.node,
+    },
+  },
 );
