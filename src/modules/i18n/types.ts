@@ -5,65 +5,138 @@ export type LocalizedText = Readonly<Record<Locale, string>>;
 export interface MessageDictionary {
   readonly brandTitle: string;
   readonly brandSubtitle: string;
-  readonly envBadgeDemo: string;
   readonly skipToMain: string;
   readonly navHome: string;
   readonly navWorkbench: string;
   readonly localeToggleLabel: string;
   readonly localeSwitchTo: string;
+  readonly authGuestLabel: string;
+  readonly footerNotice: string;
+
+  // Home page (public, spoiler-free)
   readonly homeKicker: string;
   readonly homeTitle: string;
-  readonly homeHook: string;
-  readonly homeScopeNote: string;
   readonly homeStartAction: string;
   readonly homeGuestNote: string;
+  readonly homePlatesHeading: string;
+  readonly homeEnterArchive: string;
   readonly homeBoundaryHeading: string;
+  readonly homeBoundaryGuest: string;
   readonly homeBoundaryI18n: string;
-  readonly homeBoundaryDeduction: string;
-  readonly homeBoundaryAuth: string;
-  readonly homeBoundarySave: string;
-  readonly homeBoundaryTelemetry: string;
-  readonly authGuestLabel: string;
-  readonly authDisabledHint: string;
-  readonly footerNotice: string;
-  readonly workbenchTitle: string;
-  readonly workbenchSubtitle: string;
+  readonly homeBoundaryFiction: string;
+  readonly homeBoundaryVersioned: string;
+
+  // Workbench header & view navigation
+  readonly workbenchTitleFallback: string;
+  readonly workbenchCurrentStageLabel: string;
+  readonly workbenchObjectivesHeading: string;
+  readonly workbenchGuestSessionNote: string;
+  readonly workbenchViewEvidence: string;
+  readonly workbenchViewCharacters: string;
   readonly tabRecords: string;
   readonly tabReader: string;
-  readonly tabDeduction: string;
+  readonly tabCharacters: string;
+  readonly tabComparison: string;
+
+  // Archive library rail
   readonly recordListHeading: string;
+  readonly filterAllLabel: string;
+  readonly filterPackageLabel: string;
+  readonly filterCategoryLabel: string;
+  readonly filterResetAction: string;
+  readonly filterEmptyTitle: string;
+  readonly filterEmptyBody: string;
+  readonly lockedArchiveNotice: string;
   readonly recordReadTag: string;
   readonly recordUnreadTag: string;
   readonly recordPinnedTag: string;
+  readonly recordVersionCountSuffix: string;
+  readonly catDossier: string;
+  readonly catForensic: string;
+  readonly catCctv: string;
+  readonly catStatement: string;
+  readonly catReservation: string;
+  readonly catTelemetry: string;
+  readonly catResearch: string;
+  readonly catCommunication: string;
+  readonly catLegal: string;
+  readonly catMaintenance: string;
+  readonly catAudit: string;
+
+  // Evidence reader
+  readonly readerBackToList: string;
   readonly readerEmpty: string;
   readonly readerSourceLabel: string;
   readonly readerTimeLabel: string;
+  readonly readerCodeLabel: string;
+  readonly readerPackageLabel: string;
+  readonly readerEpistemicLabel: string;
+  readonly readerRequestGuideLabel: string;
   readonly readerVersionLabel: string;
+  readonly readerCompareToggle: string;
+  readonly readerCompareExit: string;
+  readonly readerCompareWithLabel: string;
+  readonly readerCompareCurrentLabel: string;
+  readonly readerCompareChangeReasonLabel: string;
+  readonly readerCompareSupersedesLabel: string;
+  readonly readerFieldsHeading: string;
+  readonly readerAuditHeading: string;
+  readonly readerAuditColTime: string;
+  readonly readerAuditColSource: string;
+  readonly readerAuditColEvent: string;
+  readonly readerAuditColStatus: string;
+  readonly readerAuditScrollHint: string;
+  readonly readerAttachmentsHeading: string;
+  readonly readerAttachmentPendingNote: string;
+  readonly readerAttachmentKindScene: string;
+  readonly readerAttachmentKindCctv: string;
+  readonly readerAttachmentKindAudio: string;
+  readonly readerAttachmentKindDefault: string;
   readonly readerPinAction: string;
   readonly readerUnpinAction: string;
+  readonly readerReplacePinAction: string;
+  readonly readerLocatePinnedVersionAction: string;
   readonly readerPinFullHint: string;
-  readonly deductionHeading: string;
-  readonly deductionSlotEmpty: string;
-  readonly deductionRemoveItem: string;
-  readonly deductionSubmit: string;
-  readonly deductionClear: string;
-  readonly deductionNeedTwo: string;
-  readonly deductionMatchedTitle: string;
-  readonly deductionAlreadyResolved: string;
-  readonly deductionInsufficientTitle: string;
-  readonly deductionInsufficientBody: string;
-  readonly deductionResolvedList: string;
-  readonly deductionNoneResolved: string;
-  readonly deductionBoundaryNote: string;
-  readonly moduleStatusHeading: string;
-  readonly statusGuestMode: string;
-  readonly statusUnconfigured: string;
-  readonly statusNoOp: string;
-  readonly statusActiveLocal: string;
-  readonly statusLabelAuth: string;
-  readonly statusLabelSave: string;
-  readonly statusLabelTelemetry: string;
-  readonly statusLabelEngine: string;
+  readonly readerPinLockedHint: string;
+  readonly readerPinSameItemHint: string;
+
+  // Epistemic statuses (Runway x Ferrari neutral wording)
+  readonly epistemicObjectiveFact: string;
+  readonly epistemicWitnessTestimony: string;
+  readonly epistemicHypothesis: string;
+  readonly epistemicFinalConclusion: string;
+
+  // Comparison / deduction rail (Task 05 bridge)
+  readonly comparisonHeading: string;
+  readonly comparisonSlotEmpty: string;
+  readonly comparisonSlotLabel: string;
+  readonly comparisonLocateAction: string;
+  readonly comparisonRemoveAction: string;
+  readonly comparisonClearAction: string;
+  readonly comparisonSubmitAction: string;
+  readonly comparisonPendingNotice: string;
+  readonly comparisonReadyCountPrefix: string;
+  readonly comparisonCitationVersionLabel: string;
+  readonly comparisonGuestBoundaryNote: string;
+  readonly comparisonEmptyHint: string;
+
+  // Character archive panel (strictly filtered via getVisibleCharacterState)
+  readonly charactersHeading: string;
+  readonly charactersBackToReader: string;
+  readonly charactersAgeSuffix: string;
+  readonly charactersPlayerTag: string;
+  readonly charactersPortraitPlaceholderTitle: string;
+  readonly charactersPortraitPlaceholderNote: string;
+  readonly charactersIdentityLabel: string;
+  readonly charactersBackgroundLabel: string;
+  readonly charactersPublicNotesLabel: string;
+  readonly charactersConfirmedNotesHeading: string;
+  readonly charactersNoConfirmedNotes: string;
+  readonly charactersRelationshipsHeading: string;
+  readonly charactersNoRelationships: string;
+  readonly charactersEmpty: string;
+
+  // Fallbacks
   readonly notFoundTitle: string;
   readonly notFoundBody: string;
   readonly notFoundBack: string;
