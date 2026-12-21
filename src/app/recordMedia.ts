@@ -1,48 +1,65 @@
 /**
- * UI-layer photographic plate mapping for Case 001 evidence items and packages.
- * Reuses only approved, spoiler-free atmospheric photographs in public/assets/.
+ * UI-layer visual plate mapping for Case 001 evidence items and packages.
+ * Explicitly separates verified original scene schematics (isAtmospheric: false)
+ * from atmospheric mood photographs (isAtmospheric: true) so atmosphere images
+ * are never mispresented as actual crime-scene photography or CCTV footage.
  * Character portraits remain deferred until Task 18 physical asset verification.
  */
 export interface RecordMediaAsset {
   readonly src: string;
   readonly alt: Readonly<Record<'zh-CN' | 'en-US', string>>;
+  readonly isAtmospheric: boolean;
 }
 
 export const HERO_OPENING_MEDIA: RecordMediaAsset = {
   src: '/assets/hero-opening.jpg',
   alt: {
-    'zh-CN': '雨夜微光下的建筑档案长廊',
-    'en-US': 'Dimly lit architectural archive corridor on a rainy night',
+    'zh-CN': '雨夜微光下的建筑档案长廊（氛围画面）',
+    'en-US': 'Dimly lit architectural archive corridor on a rainy night (mood plate)',
   },
+  isAtmospheric: true,
 };
 
-const MEDIA_CORRIDOR: RecordMediaAsset = {
+export const SCENE_FLOORPLAN_MEDIA: RecordMediaAsset = {
+  src: '/assets/scene-office-floorplan.svg',
+  alt: {
+    'zh-CN': 'Veyl Systems CTO 办公室非血腥平面示意图（非实际现场照片）',
+    'en-US':
+      'Veyl Systems CTO office non-graphic floor schematic (illustrative, not a photograph)',
+  },
+  isAtmospheric: false,
+};
+
+export const MEDIA_CORRIDOR: RecordMediaAsset = {
   src: '/assets/record-entry-corridor.jpg',
   alt: {
-    'zh-CN': '雨滴落于磨砂玻璃上的夜间入口走廊',
-    'en-US': 'Rain-streaked nocturnal lobby glass entrance',
+    'zh-CN': '雨滴落于磨砂玻璃上的夜间入口走廊（氛围画面）',
+    'en-US': 'Rain-streaked nocturnal lobby glass entrance (mood plate)',
   },
+  isAtmospheric: true,
 };
 
-const MEDIA_DESK: RecordMediaAsset = {
+export const MEDIA_DESK: RecordMediaAsset = {
   src: '/assets/record-receipt-desk.jpg',
   alt: {
-    'zh-CN': '冷白光束下的黑色桌面档案纸与钢笔',
-    'en-US': 'Archival sheets and steel pen on a dark matte desk',
+    'zh-CN': '冷白光束下的黑色桌面档案纸与钢笔（氛围画面）',
+    'en-US': 'Archival sheets and steel pen on a dark matte desk (mood plate)',
   },
+  isAtmospheric: true,
 };
 
-const MEDIA_STREET: RecordMediaAsset = {
+export const MEDIA_STREET: RecordMediaAsset = {
   src: '/assets/record-control-street.jpg',
   alt: {
-    'zh-CN': '深夜细雨中空旷的城市高架桥远景',
-    'en-US': 'Empty rain-wet city overpass at midnight',
+    'zh-CN': '深夜细雨中空旷的城市高架桥远景（氛围画面）',
+    'en-US': 'Empty rain-wet city overpass at midnight (mood plate)',
   },
+  isAtmospheric: true,
 };
 
 const RECORD_MEDIA_MAP: Readonly<Record<string, RecordMediaAsset>> = {
   // Formal Case 001 packages (E01–E10)
-  E01: MEDIA_DESK,
+  E01: SCENE_FLOORPLAN_MEDIA,
   E02: MEDIA_DESK,
   E03: MEDIA_CORRIDOR,
   E04: MEDIA_STREET,
@@ -53,9 +70,9 @@ const RECORD_MEDIA_MAP: Readonly<Record<string, RecordMediaAsset>> = {
   E09: MEDIA_CORRIDOR,
   E10: MEDIA_STREET,
 
-  // Formal Case 001 items — distinct atmospheric assignments
+  // Formal Case 001 items — distinct visual assignments
   'E01-A': MEDIA_DESK,
-  'E01-B': MEDIA_CORRIDOR,
+  'E01-B': SCENE_FLOORPLAN_MEDIA,
   'E02-A': MEDIA_STREET,
   'E02-B': MEDIA_DESK,
   'E03-A': MEDIA_CORRIDOR,

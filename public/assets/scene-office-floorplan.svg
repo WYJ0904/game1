@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675" role="img" aria-labelledby="floorplan-title floorplan-desc">
+  <title id="floorplan-title">Veyl Systems CTO Office — Non-Graphic Schematic</title>
+  <desc id="floorplan-desc">Minimalist architectural floor plan showing the CTO office desk, smart-glass partition zone with observed glass fragments, non-graphic discovery position marker, and elevator corridor direction. Illustrative layout based on preliminary notes.</desc>
+
+  <!-- Canvas background (Runway Black / Matte Dark Surface) -->
+  <rect x="0" y="0" width="1200" height="675" fill="#050505" />
+
+  <!-- Subtle architectural grid (hairline only, zero rounded corners) -->
+  <g stroke="#141416" stroke-width="1">
+    <line x1="100" y1="0" x2="100" y2="675" />
+    <line x1="200" y1="0" x2="200" y2="675" />
+    <line x1="300" y1="0" x2="300" y2="675" />
+    <line x1="400" y1="0" x2="400" y2="675" />
+    <line x1="500" y1="0" x2="500" y2="675" />
+    <line x1="600" y1="0" x2="600" y2="675" />
+    <line x1="700" y1="0" x2="700" y2="675" />
+    <line x1="800" y1="0" x2="800" y2="675" />
+    <line x1="900" y1="0" x2="900" y2="675" />
+    <line x1="1000" y1="0" x2="1000" y2="675" />
+    <line x1="1100" y1="0" x2="1100" y2="675" />
+    <line x1="0" y1="96" x2="1200" y2="96" />
+    <line x1="0" y1="192" x2="1200" y2="192" />
+    <line x1="0" y1="288" x2="1200" y2="288" />
+    <line x1="0" y1="384" x2="1200" y2="384" />
+    <line x1="0" y1="480" x2="1200" y2="480" />
+    <line x1="0" y1="576" x2="1200" y2="576" />
+  </g>
+
+  <!-- Outer structural perimeter: CTO Office (left-center) + Corridor & Elevator Bank (right) -->
+  <!-- Corridor / Elevator area tint (subtle luminance difference, zero shadows) -->
+  <rect x="836" y="112" width="268" height="450" fill="#0b0b0c" />
+
+  <!-- Outer walls -->
+  <rect x="96" y="112" width="1008" height="450" fill="none" stroke="#52525b" stroke-width="2" />
+
+  <!-- Interior partition wall dividing CTO Office from Corridor (with doorway gap y=360..448) -->
+  <line x1="836" y1="112" x2="836" y2="360" stroke="#767d88" stroke-width="2" />
+  <line x1="836" y1="448" x2="836" y2="562" stroke="#767d88" stroke-width="2" />
+
+  <!-- Door leaf indicator (architectural dashed arc line — straight hairline schematic) -->
+  <line x1="836" y1="360" x2="778" y2="360" stroke="#52525b" stroke-width="1" stroke-dasharray="4 4" />
+  <line x1="778" y1="360" x2="836" y2="448" stroke="#27272a" stroke-width="1" stroke-dasharray="3 4" />
+
+  <!-- Smart-glass partition zone (dashed double line along north-east window wall inside office) -->
+  <rect x="380" y="138" width="380" height="14" fill="#0f0f11" stroke="#c9ccd1" stroke-width="1.2" />
+  <line x1="380" y1="145" x2="760" y2="145" stroke="#52525b" stroke-width="1" stroke-dasharray="10 6" />
+
+  <!-- Observed shattered glass scatter schematic (minimalist angular geometric shards, non-graphic) -->
+  <g stroke="#a7a7a7" stroke-width="1" fill="none" opacity="0.72">
+    <polygon points="442,174 456,166 462,181" />
+    <polygon points="496,192 508,184 511,197" />
+    <polygon points="534,178 549,186 537,194" />
+    <polygon points="582,206 594,196 599,211" />
+    <polygon points="622,182 637,177 632,193" />
+    <polygon points="668,200 682,192 678,209" />
+    <polygon points="470,224 481,218 483,230" />
+    <polygon points="554,232 567,226 564,240" />
+    <polygon points="644,236 655,227 659,240" />
+  </g>
+  <!-- Scatter boundary dashed frame -->
+  <rect x="424" y="158" width="286" height="102" fill="none" stroke="#767d88" stroke-width="1" stroke-dasharray="4 5" />
+
+  <!-- CTO Office Desk (illustrative placement) -->
+  <rect x="176" y="252" width="144" height="224" fill="#101012" stroke="#52525b" stroke-width="1.2" />
+  <rect x="192" y="268" width="44" height="72" fill="none" stroke="#27272a" stroke-width="1" />
+  <line x1="256" y1="278" x2="296" y2="278" stroke="#3f3f46" stroke-width="1" />
+  <line x1="256" y1="292" x2="296" y2="292" stroke="#3f3f46" stroke-width="1" />
+  <line x1="256" y1="306" x2="282" y2="306" stroke="#3f3f46" stroke-width="1" />
+
+  <!-- Seating / displaced items hint (strictly minimal geometric rectangles) -->
+  <rect x="348" y="348" width="32" height="32" fill="none" stroke="#3f3f46" stroke-width="1" />
+  <rect x="230" y="502" width="128" height="24" fill="none" stroke="#27272a" stroke-width="1" />
+
+  <!-- Non-graphic discovery position marker (abstract crosshair square, zero gore) -->
+  <g transform="translate(568, 306)">
+    <rect x="-26" y="-26" width="52" height="52" fill="rgba(218, 41, 28, 0.08)" stroke="#da291c" stroke-width="1.2" />
+    <line x1="-38" y1="0" x2="-10" y2="0" stroke="#da291c" stroke-width="1" />
+    <line x1="10" y1="0" x2="38" y2="0" stroke="#da291c" stroke-width="1" />
+    <line x1="0" y1="-38" x2="0" y2="-10" stroke="#da291c" stroke-width="1" />
+    <line x1="0" y1="10" x2="0" y2="38" stroke="#da291c" stroke-width="1" />
+    <rect x="-4" y="-4" width="8" height="8" fill="#da291c" />
+  </g>
+
+  <!-- Elevator Shaft / Cab Schematic in Right Corridor -->
+  <rect x="920" y="168" width="136" height="148" fill="#111113" stroke="#767d88" stroke-width="1.5" />
+  <line x1="920" y1="168" x2="1056" y2="316" stroke="#27272a" stroke-width="1" />
+  <line x1="1056" y1="168" x2="920" y2="316" stroke="#27272a" stroke-width="1" />
+  <!-- Elevator double door indicator -->
+  <line x1="920" y1="212" x2="920" y2="272" stroke="#c9ccd1" stroke-width="3" />
+  <!-- Camera sightline cone (abstract dashed triangle facing elevator entrance) -->
+  <polygon points="884,142 920,206 920,282" fill="none" stroke="#52525b" stroke-width="1" stroke-dasharray="3 4" />
+  <rect x="876" y="134" width="12" height="12" fill="none" stroke="#c9ccd1" stroke-width="1.2" />
+
+  <!-- Architectural directional path (corridor to elevator) -->
+  <line x1="836" y1="404" x2="884" y2="404" stroke="#767d88" stroke-width="1" stroke-dasharray="4 4" />
+  <line x1="884" y1="404" x2="884" y2="244" stroke="#767d88" stroke-width="1" stroke-dasharray="4 4" />
+  <line x1="884" y1="244" x2="914" y2="244" stroke="#c9ccd1" stroke-width="1" />
+
+  <!-- Subtle corner registration ticks -->
+  <g stroke="#3f3f46" stroke-width="1">
+    <line x1="48" y1="56" x2="72" y2="56" />
+    <line x1="48" y1="56" x2="48" y2="80" />
+    <line x1="1152" y1="56" x2="1128" y2="56" />
+    <line x1="1152" y1="56" x2="1152" y2="80" />
+    <line x1="48" y1="619" x2="72" y2="619" />
+    <line x1="48" y1="619" x2="48" y2="595" />
+    <line x1="1152" y1="619" x2="1128" y2="619" />
+    <line x1="1152" y1="619" x2="1152" y2="595" />
+  </g>
+
+  <!-- Minimal neutral labels (strictly architectural, bilingual codes only where non-spoiler) -->
+  <g font-family="Inter, PingFang SC, Microsoft YaHei, system-ui, sans-serif" letter-spacing="1.4">
+    <text x="96" y="84" fill="#c9ccd1" font-size="11" font-weight="500">
+      VEYL SYSTEMS · CTO OFFICE SCHEMATIC
+    </text>
+    <text x="1104" y="84" fill="#767d88" font-size="10" font-weight="450" text-anchor="end">
+      NON-GRAPHIC · NOT TO SCALE · NOT A PHOTO
+    </text>
+
+    <text x="176" y="236" fill="#767d88" font-size="10">01 · DESK / E01-A</text>
+    <text x="380" y="130" fill="#a7a7a7" font-size="10">02 · GLASS PARTITION / E01-B</text>
+    <text x="568" y="364" fill="#da291c" font-size="10" text-anchor="middle">03 · POSITION MARKER / E02-A</text>
+    <text x="988" y="340" fill="#a7a7a7" font-size="10" text-anchor="middle">04 · ELEVATOR / E03</text>
+    <text x="868" y="128" fill="#767d88" font-size="9" text-anchor="middle">CAM</text>
+
+    <text x="128" y="538" fill="#52525b" font-size="10">CTO OFFICE</text>
+    <text x="968" y="538" fill="#52525b" font-size="10" text-anchor="middle">CORRIDOR</text>
+
+    <text x="96" y="600" fill="#767d88" font-size="10">
+      ILLUSTRATIVE LAYOUT — UNCONFIRMED DIMENSIONS AND FURNISHING ARE NOT DECISIVE EVIDENCE
+    </text>
+    <text x="1104" y="600" fill="#767d88" font-size="10" text-anchor="end">
+      CAL. CLOCK REF · ~21:20
+    </text>
+  </g>
+</svg>

@@ -178,4 +178,78 @@ export const zhCN: MessageDictionary = {
   errorBoundaryTitle: '界面加载出现异常',
   errorBoundaryBody: '当前视图遇到了未预期错误，可返回首页重新进入调查。',
   errorBoundaryRetry: '返回首页',
+
+  openingAriaLabel: '第001案开场简报',
+  openingReplayAction: '回看开场',
+  openingSkipAction: '跳过开场',
+  openingPrevAction: '上一步',
+  openingNextAction: '继续',
+  openingEnterSceneAction: '进入案发现场',
+  openingMoodPlateTag: '氛围画面 · 非实际案发现场',
+  openingBeatCounterLabel: '开场段落',
+  openingBeat1Kicker: '2045 · 案发当日 · 外部技术调查顾问',
+  openingBeat1Title: '你接手了这起案件',
+  openingBeat1Body:
+    '警方邀请你作为外部技术调查顾问，独立复核 Veyl Systems 办公区发生的一起异常死亡事件。你的判断必须建立在可核验的档案、影像与记录之上。',
+  openingBeat2Kicker: '约 21:20 · 匿名报警 · Veyl Systems CTO 办公室',
+  openingBeat2Title: '表面线索与待检验假说',
+  openingBeat2Body:
+    '警员抵达后在 CTO 办公室发现联合创始人 Alex Morgan 身亡。现场留有碎玻璃与凌乱痕迹，死者穿着与公开印象不符。现阶段所有警方推测都尚未证实。',
+  openingBeat3Kicker: '初始方向 · 自主核验',
+  openingBeat3Title: '从事实开始寻找裂痕',
+  openingBeat3Body:
+    '没有固定阅读顺序。你可以先检查现场平面示意与接警记录、阅读初始尸检摘要与 Alex Morgan 的公开档案，并顺着异常线索追查大楼电梯监控。',
+  openingObjective1: '区分已观察到的现场事实与警方初始推测',
+  openingObjective2: '阅读初始尸检记录并留意尚未解释的征象',
+  openingObjective3: '结合现场线索进入电梯监控档案核查来访记录',
+
+  sceneDiagramHeading: 'CTO 办公室现场平面示意',
+  sceneDiagramTag: '原创平面示意 · 非血腥 · 非实际现场照片',
+  sceneDiagramDisclaimer:
+    '本图依据初查记录绘制。房间尺寸、家具朝向与门位等未确认细节仅作空间示意，不作为决定性证据。',
+  sceneDiagramLegendSchematic: '平面示意',
+  sceneDiagramLegendFact: '已观察事实',
+  sceneDiagramLegendHypothesis: '未证实推测',
+  sceneDiagramLegendPending: '待核查方向',
+  sceneZoneDeskTitle: '办公桌 · 接警与案情摘要',
+  sceneZoneDeskMeta: '客观事实 · 初查记录',
+  sceneZoneGlassTitle: '智能玻璃隔断与碎裂区',
+  sceneZoneGlassMeta: '观察事实 / 初始推测待检验',
+  sceneZonePositionTitle: '人员发现位置（非血腥示意）',
+  sceneZonePositionMeta: '初始尸检摘要',
+  sceneZoneElevatorTitle: '楼层走廊与电梯监控方向',
+  sceneZoneElevatorMeta: '前往监控调查',
+  sceneZoneVictimAction: '查阅 Alex Morgan 公开档案',
+  sceneAtmosphericTag: '氛围画面 · 非实际案发现场或影像',
+
+  e01SplitHeading: '事实与推测对照',
+  e01FactsHeading: '已观察到的事实',
+  e01Fact1: '办公室智能玻璃隔断附近存在碎裂痕迹。',
+  e01Fact2: '办公室内物品散落，存在明显凌乱迹象。',
+  e01Fact3: '死者外部穿着和妆容与公开身份印象不符。',
+  e01HypothesesHeading: '警方初始推测（均未证实，绝非结论）',
+  e01Hypothesis1: '曾发生争斗或他杀（待客观鉴定检验）。',
+  e01Hypothesis2: '外部穿着系刻意羞辱所致（待更多记录验证）。',
+  e01Hypothesis3: '案发后出入电梯的不明男性可能与案件直接相关（待核查监控）。',
+  e01CctvLeadText:
+    '现场初勘注意到电梯方向存在案发后人员进出记录，建议进一步核查监控档案。',
+  e01OpenCctvAction: '前往电梯监控档案（E03）',
+  e01OpenFloorPlanAction: '返回现场平面示意（E01）',
+  e01OpenVictimAction: '查看 Alex Morgan 公开档案',
+
+  e02NoticeHeading: '初始法医记录说明',
+  e02TimeWindowNote:
+    '死亡时间目前仅以法医估计区间（20:52—21:00）表达，严禁将监测信号缺失直接视为死亡瞬间。',
+  e02AnomalyNote:
+    '尚未解释的征象与待复核项目均保持开放状态，不得仅凭外观穿着或摘要文字提前作出医学归因。',
+  e02FictionNote:
+    '本案全部医疗与检测记录均为虚构剧情设定，不构成现实医学陈述或诊断依据。',
+  e02CrossCheckLinksLabel: '关联调查入口',
+  e02OpenOtherItemA: '查看伤情与死亡时间区间（E02-A）',
+  e02OpenOtherItemB: '查看未解释征象附件（E02-B）',
+
+  e03ArchiveNoticeHeading: '监控档案查阅说明',
+  e03ArchiveNoticeBody:
+    '当前提供经统一时钟校对的文字记录与动作描述，可直接固定并参与推理比对。影像播放界面将在后续档案整理中开放，此处不以模拟画面代替正式录像。',
+  e03OpenSceneAction: '返回案发现场（E01）',
 };

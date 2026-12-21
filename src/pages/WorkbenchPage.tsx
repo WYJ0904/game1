@@ -1,9 +1,11 @@
+import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { InvestigationWorkbench } from '@/components/workbench/InvestigationWorkbench';
-import { useWorkbenchSession } from '@/modules/workbench';
+import { dismissOpening, useWorkbenchSession } from '@/modules/workbench';
 
 interface WorkbenchRouteState {
   readonly selectItemId?: string;
+  readonly skipOpening?: boolean;
 }
 
 /**
@@ -15,6 +17,11 @@ export function WorkbenchPage() {
   const { pack, state, setState } = useWorkbenchSession();
   const location = useLocation();
   const routeState = (location.state ?? null) as WorkbenchRouteState | null;
+
+  useEffect(() => {
+    if (!routeState?.skipOpening) return;
+    setState((prev) => dismissOpening(prev));
+  }, [routeState?.skipOpening, setState]);
 
   return (
     <InvestigationWorkbench

@@ -8,6 +8,7 @@ interface InvestigationHeaderProps {
   readonly resolvedTriggerIds: readonly string[];
   readonly viewMode: WorkbenchViewMode;
   readonly onChangeViewMode: (mode: WorkbenchViewMode) => void;
+  readonly onReplayOpening: () => void;
 }
 
 export function InvestigationHeader({
@@ -16,6 +17,7 @@ export function InvestigationHeader({
   resolvedTriggerIds,
   viewMode,
   onChangeViewMode,
+  onReplayOpening,
 }: InvestigationHeaderProps) {
   const { messages, pick } = useI18n();
 
@@ -88,8 +90,25 @@ export function InvestigationHeader({
           >
             {messages.workbenchViewCharacters}
           </button>
+          <button
+            type="button"
+            className="view-mode-link view-mode-replay"
+            onClick={onReplayOpening}
+            data-testid="replay-opening-btn"
+          >
+            {messages.openingReplayAction}
+          </button>
         </nav>
-        <p className="workbench-guest-meta">{messages.workbenchGuestSessionNote}</p>
+        <div className="workbench-header-meta-row">
+          <button
+            type="button"
+            className="btn-text mobile-replay-opening-btn"
+            onClick={onReplayOpening}
+          >
+            {messages.openingReplayAction}
+          </button>
+          <p className="workbench-guest-meta">{messages.workbenchGuestSessionNote}</p>
+        </div>
       </div>
     </header>
   );
