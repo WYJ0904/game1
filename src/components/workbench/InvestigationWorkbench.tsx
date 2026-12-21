@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CASE_001_CONTENT_PACK } from '@/content';
 import type { CaseContentPack, CaseProgressState, EvidenceItemId } from '@/content';
+import { deriveEpistemicBoard } from '@/modules/deduction';
 import { useI18n } from '@/modules/i18n';
 import {
+  applyCaseProgressUpdate,
   buildTask05Bridge,
   clearPinnedEvidence,
   createInitialWorkbenchState,
@@ -26,16 +28,18 @@ import {
   selectEvidenceVersion,
   setCategoryFilter,
   setCompareVersion,
+  setDeductionProposition,
   setMobileTab,
   setPackageFilter,
   setViewMode,
+  submitWorkbenchDeduction,
   togglePinEvidence,
   type InvestigationWorkbenchState,
   type Task05DeductionBridge,
 } from '@/modules/workbench';
 import { ArchiveLibraryRail } from './ArchiveLibraryRail';
 import { CharacterArchivePanel } from './CharacterArchivePanel';
-import { ComparisonRail } from './ComparisonRail';
+import { ComparisonRail, type UnlockedDeltaDisplay } from './ComparisonRail';
 import { EvidenceReader } from './EvidenceReader';
 import { InvestigationHeader } from './InvestigationHeader';
 
@@ -48,7 +52,7 @@ export interface InvestigationWorkbenchProps {
   readonly onStateChange?: React.Dispatch<
     React.SetStateAction<InvestigationWorkbenchState>
   >;
-  /** Reserved Task 05 hook — never populated with mock logic in Task 04. */
+  /** Optional external deduction observer/override. Defaults to formal Task 05 engine. */
   readonly onSubmitDeduction?: (bridge: Task05DeductionBridge) => void;
 }
 
@@ -167,13 +171,72 @@ export function InvestigationWorkbench({
     [pack, state.pinnedItems, state.progress],
   );
 
-  const task05Bridge = useMemo(
-    () =>
-      buildTask05Bridge(pack, state, (nextProgress) => {
-        updateState((prev) => ({ ...prev, progress: nextProgress }));
-      }),
-    [pack, state, updateState],
+  const applyProgressUpdateSafe = useCallback(
+    (nextProgress: CaseProgressState) => {
+      updateState((prev) => applyCaseProgressUpdate(pack, prev, nextProgress));
+    },
+    [pack, updateState],
   );
+
+  const runFormalDeduction = useCallback(() => {
+    updateState((prev) => submitWorkbenchDeduction(pack, prev));
+  }, [pack, updateState]);
+
+  const task05Bridge = useMemo(
+    () => buildTask05Bridge(pack, state, applyProgressUpdateSafe, runFormalDeduction),
+    [pack, state, applyProgressUpdateSafe, runFormalDeduction],
+  );
+
+  const epistemicBoard = useMemo(
+    () => deriveEpistemicBoard(pack, state.progress),
+    [pack, state.progress],
+  );
+
+  const unlockedDeltaDisplay = useMemo<UnlockedDeltaDisplay | null>(() => {
+    if (state.deductionFeedback?.status !== 'matched') return null;
+    const delta = state.deductionFeedback.unlockedDelta;
+    const visibleItemSet = new Set(delta.evidenceItemIds);
+    const stageById = new Map(pack.stages.map((s) => [s.id, s]));
+
+    const stageTitles = delta.stageIds
+      .filter((id) => state.progress.unlockedStageIds.includes(id))
+      .map((id) => stageById.get(id))
+      .filter((s): s is NonNullable<typeof s> => s !== undefined)
+      .map((s) => pick(s.title));
+
+    const items = delta.evidenceItemIds
+      .map((itemId) => getVisibleEvidenceItemDetail(pack, state.progress, itemId))
+      .filter((detail): detail is NonNullable<typeof detail> => detail !== null)
+      .map((detail) => ({
+        itemId: detail.item.id,
+        code: detail.item.code,
+        title: pick(detail.item.title),
+        versionId: detail.versions[0]?.versionId ?? 'v1',
+      }));
+
+    const versions = delta.evidenceVersions
+      .filter((v) => !visibleItemSet.has(v.itemId))
+      .map((v) => {
+        const detail = getVisibleEvidenceItemDetail(pack, state.progress, v.itemId);
+        const version = detail?.versions.find((entry) => entry.versionId === v.versionId);
+        if (!detail || !version) return null;
+        return {
+          itemId: detail.item.id,
+          code: detail.item.code,
+          versionId: version.versionId,
+          versionLabel: pick(version.versionLabel),
+        };
+      })
+      .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
+
+    return {
+      stageTitles,
+      items,
+      versions,
+      hiddenFactCount: delta.hiddenFactIds.length,
+      relationshipCount: delta.relationshipIds.length,
+    };
+  }, [pack, pick, state.deductionFeedback, state.progress]);
 
   const caseTitle = pick(pack.metadata.publicTitle) || messages.workbenchTitleFallback;
 
@@ -301,7 +364,15 @@ export function InvestigationWorkbench({
 
         <ComparisonRail
           resolvedPins={resolvedPins}
+          selectedPropositionId={state.selectedPropositionId}
           canSubmitPair={task05Bridge.canSubmitPair}
+          canSubmitDeduction={task05Bridge.canSubmitDeduction}
+          feedback={state.deductionFeedback}
+          unlockedDeltaDisplay={unlockedDeltaDisplay}
+          epistemicBoard={epistemicBoard}
+          onSelectProposition={(propId) =>
+            updateState((prev) => setDeductionProposition(prev, propId))
+          }
           onLocate={(citation) =>
             updateState((prev) => locatePinnedEvidence(pack, prev, citation))
           }
@@ -311,8 +382,8 @@ export function InvestigationWorkbench({
             )
           }
           onClear={() => updateState((prev) => clearPinnedEvidence(prev))}
-          onSubmitReserved={
-            onSubmitDeduction ? () => onSubmitDeduction(task05Bridge) : undefined
+          onSubmit={
+            onSubmitDeduction ? () => onSubmitDeduction(task05Bridge) : runFormalDeduction
           }
         />
       </div>

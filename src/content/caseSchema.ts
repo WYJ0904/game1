@@ -48,6 +48,17 @@ export type TimeKind = 'exact' | 'approximate' | 'interval';
 export type DeathNatureChoice =
   'intentional_homicide' | 'accident' | 'insufficient_evidence';
 
+/**
+ * Static, spoiler-free investigative claim categories players choose when submitting
+ * a formal two-evidence contradiction comparison.
+ */
+export type DeductionPropositionId =
+  | 'identity_link'
+  | 'testimony_contradiction'
+  | 'anomaly_correlation'
+  | 'motive_or_contact'
+  | 'timeline_or_causation';
+
 export interface UnlockCondition {
   readonly stagesUnlocked?: readonly CaseStageId[];
   readonly itemsUnlocked?: readonly EvidenceItemId[];

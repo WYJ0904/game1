@@ -88,8 +88,8 @@ describe('formal Case 001 routes & investigation workbench UI', () => {
     expect(screen.getByTestId('pin-slot-1')).toHaveTextContent('E04-B');
     expect(screen.getByTestId('pin-slot-1')).toHaveTextContent('v1');
 
-    // Reserved Task 05 submit button must remain honestly disabled (no fake unlock)
-    expect(screen.getByRole('button', { name: '提交比对（暂未开放）' })).toBeDisabled();
+    // Submit deduction button stays disabled until a claim proposition is chosen
+    expect(screen.getByRole('button', { name: '提交推理指证' })).toBeDisabled();
 
     // Switch to Character Archive and back — pins must persist
     await user.click(screen.getByRole('button', { name: '人物档案' }));

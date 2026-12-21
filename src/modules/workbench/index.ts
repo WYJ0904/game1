@@ -21,6 +21,7 @@ export {
   MAX_PINNED_EVIDENCE,
   applyCaseProgressUpdate,
   buildTask05Bridge,
+  clearDeductionFeedback,
   clearPinnedEvidence,
   createInitialWorkbenchState,
   locatePinnedEvidence,
@@ -34,9 +35,11 @@ export {
   selectEvidenceVersion,
   setCategoryFilter,
   setCompareVersion,
+  setDeductionProposition,
   setMobileTab,
   setPackageFilter,
   setViewMode,
+  submitWorkbenchDeduction,
   togglePinEvidence,
 } from './state';
 export type {
