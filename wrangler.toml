@@ -1,0 +1,7 @@
+# Cloudflare Pages configuration reference for Case Fracture (裂痕档案)
+# IMPORTANT: Do NOT run `wrangler pages deploy` during Task 01.
+# Production deployment is strictly gated to Task 22 after owner authorization.
+
+name = "game-thewyj-uk"
+compatibility_date = "2025-12-01"
+pages_build_output_dir = "dist"
