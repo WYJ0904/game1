@@ -1,43 +1,42 @@
+/*
+ * Case Fracture dark design tokens.
+ * Reference: VoltAgent/awesome-design-md — IBM DESIGN.md (Carbon analysis).
+ * See /DESIGN.md for the project-specific constraints and provenance.
+ */
 :root {
   color-scheme: dark;
 
-  /* Forensic archive palette */
-  --bg-canvas: #0a0f16;
-  --bg-surface: #111926;
-  --bg-surface-elevated: #172233;
-  --bg-surface-subtle: #0e1520;
-  --border-subtle: #223045;
-  --border-strong: #334866;
+  --bg-canvas: #161616;
+  --bg-surface: #262626;
+  --bg-surface-elevated: #262626;
+  --bg-surface-subtle: #161616;
+  --border-subtle: rgba(198, 198, 198, 0.2);
+  --border-strong: #525252;
 
-  --text-primary: #eef2f7;
-  --text-secondary: #b4c2d4;
-  --text-muted: #8496ad;
+  --text-primary: #ffffff;
+  --text-secondary: #c6c6c6;
+  --text-muted: #c6c6c6;
 
-  --accent-evidence: #d9a441;
-  --accent-evidence-soft: rgba(217, 164, 65, 0.14);
-  --accent-evidence-border: rgba(217, 164, 65, 0.45);
-  --accent-info: #58a6c8;
-  --accent-info-soft: rgba(88, 166, 200, 0.14);
-  --accent-success: #46b283;
-  --accent-success-soft: rgba(70, 178, 131, 0.14);
-  --accent-warn: #d98241;
-  --accent-warn-soft: rgba(217, 130, 65, 0.14);
+  --accent-primary: #0f62fe;
+  --accent-primary-hover: #0050e6;
+  --accent-evidence: #ffffff;
+  --accent-info: #c6c6c6;
+  --accent-success: #24a148;
+  --accent-warn: #f1c21b;
 
-  /* Typography */
   --font-sans:
-    'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui,
-    -apple-system, sans-serif;
+    'IBM Plex Sans', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
+    'Helvetica Neue', Arial, sans-serif;
   --font-mono:
-    'JetBrains Mono', 'Cascadia Code', 'SFMono-Regular', ui-monospace, Menlo, monospace;
+    'IBM Plex Mono', 'Cascadia Code', 'SFMono-Regular', ui-monospace, monospace;
 
-  /* Layout & radii */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --header-height: 60px;
+  /* Zero radius is mandatory even when a reference has optional rounded variants. */
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --header-height: 64px;
   --content-max-width: 1320px;
 
-  /* Motion */
   --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
   --duration-fast: 140ms;
   --duration-normal: 220ms;

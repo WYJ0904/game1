@@ -42,7 +42,7 @@ src/
     WorkbenchPage.tsx           # 最小可操作工作台原型（桌面三栏 / 移动三页签）
     NotFoundPage.tsx            # 404 页面
   styles/
-    tokens.css                  # 深灰/深蓝刑侦档案设计令牌与 reduced-motion 支持
+    tokens.css                  # DESIGN.md 约束下的直角深色设计令牌与 reduced-motion 支持
     global.css                  # 响应式样式（覆盖 360px 至桌面宽屏）
   test/setup.ts                 # Vitest + jest-dom 初始化
   main.tsx
