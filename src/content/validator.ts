@@ -461,6 +461,19 @@ export function validateCaseContentPack(pack: CaseContentPack): ContentValidatio
     }
   }
 
+  for (const asset of characterAssets) {
+    if (
+      asset.status === 'plan_recorded_drive_original' &&
+      asset.verificationMeta.physicallyInspectedThisSession
+    ) {
+      addError(
+        'ASSET_VERIFICATION_MISMATCH',
+        `assets.${asset.id}`,
+        `Asset ${asset.id} marked plan_recorded_drive_original cannot claim physicallyInspectedThisSession=true.`,
+      );
+    }
+  }
+
   // 4. Referential integrity across entities
   for (const asset of pack.assets) {
     if (asset.characterId && !characterIds.has(asset.characterId)) {
@@ -1079,31 +1092,55 @@ export function validateCaseContentPack(pack: CaseContentPack): ContentValidatio
           `Unknown version: ${iId}@${ver}`,
         );
       }
+      if (!ending.requiredItemIds.includes(iId)) {
+        addError(
+          'ENDING_CITATION_MISMATCH',
+          `endings.${ending.id}.requiredVersions`,
+          `Required version item ${iId} must also be listed in requiredItemIds.`,
+        );
+      }
     }
+
+    const validCitations = ending.requiredItemIds.map((itemId) => ({
+      itemId,
+      versionId: ending.requiredVersions?.[itemId] ?? 'v1',
+    }));
 
     const evalOutcome = evaluateCaseReport(pack, simState, {
       ...ending.expectedVerdict,
-      citedItemIds: ending.requiredItemIds,
+      citations: validCitations,
     });
     if (evalOutcome.status !== 'ending_reached' || evalOutcome.ending.id !== ending.id) {
       addError(
         'UNREACHABLE_ENDING',
         `endings.${ending.id}`,
-        `Ending ${ending.id} is not reachable even with all evidence unlocked.`,
+        `Ending ${ending.id} is not reachable even with all evidence unlocked and cited.`,
       );
     }
 
-    // True ending MUST reject verdict guessing when any required trigger is missing
+    // True ending MUST reject verdict guessing, unrelated citations, wrong versions, or skipped triggers
     if (ending.kind === 'true') {
       const freshAttempt = evaluateCaseReport(pack, createInitialCaseProgress(pack), {
         ...ending.expectedVerdict,
-        citedItemIds: ['E01-A'],
+        citations: [{ itemId: 'E01-A', versionId: 'v1' }],
       });
       if (freshAttempt.status === 'ending_reached') {
         addError(
           'TRUE_ENDING_BYPASS',
           `endings.${ending.id}`,
           `True ending ${ending.id} was unlocked from initial state without completing required deductions.`,
+        );
+      }
+
+      const unrelatedCitationAttempt = evaluateCaseReport(pack, simState, {
+        ...ending.expectedVerdict,
+        citations: [{ itemId: 'E01-A', versionId: 'v1' }],
+      });
+      if (unrelatedCitationAttempt.status === 'ending_reached') {
+        addError(
+          'TRUE_ENDING_CITATION_BYPASS',
+          `endings.${ending.id}`,
+          `True ending ${ending.id} accepted an unrelated-only citation.`,
         );
       }
 
@@ -1116,7 +1153,7 @@ export function validateCaseContentPack(pack: CaseContentPack): ContentValidatio
         };
         const bypassAttempt = evaluateCaseReport(pack, reducedState, {
           ...ending.expectedVerdict,
-          citedItemIds: ending.requiredItemIds,
+          citations: validCitations,
         });
         if (bypassAttempt.status === 'ending_reached') {
           addError(

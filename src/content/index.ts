@@ -13,14 +13,17 @@ export {
 export type {
   CaseProgressState,
   ReportEvaluationResult,
+  ReportFailureReasonCode,
   TriggerEvaluationResult,
   TriggerEvaluationStatus,
+  VisibleCharacterState,
 } from './engine.ts';
 export { validateCaseContentPack } from './validator.ts';
 export type { ContentValidationIssue, ContentValidationReport } from './validator.ts';
 export { DEMO_CONTENT_PACK } from './mockFixture.ts';
 export type {
   AssetId,
+  AssetVerificationMeta,
   AuditLogRow,
   CaseContentPack,
   CaseEnding,
@@ -35,6 +38,7 @@ export type {
   ContentVisibility,
   DeathNatureChoice,
   EpistemicStatus,
+  EvidenceCitation,
   EvidenceItem,
   EvidenceItemCategory,
   EvidenceItemId,

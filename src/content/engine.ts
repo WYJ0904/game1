@@ -1,7 +1,10 @@
+import type { LocalizedText } from '../modules/i18n/types.ts';
 import type {
+  AssetId,
   CaseContentPack,
   CaseEnding,
   CaseTrigger,
+  CharacterHiddenFact,
   CharacterProfile,
   EvidenceItemId,
   EvidenceVersion,
@@ -33,16 +36,44 @@ export type TriggerEvaluationStatus =
   | 'already_resolved'
   | 'insufficient';
 
-export interface TriggerEvaluationResult {
-  readonly status: TriggerEvaluationStatus;
-  readonly trigger?: CaseTrigger;
-  readonly missingPrerequisites?: readonly TriggerId[];
-  readonly missingVersions?: ReadonlyArray<{
-    readonly itemId: EvidenceItemId;
-    readonly versionId: EvidenceVersionId;
-  }>;
-  readonly resolvedTriggerIds: readonly TriggerId[];
-}
+/**
+ * Discriminated union preventing un-unlocked trigger payloads, hints, conclusions,
+ * or prerequisite IDs from leaking before the player satisfies required conditions.
+ */
+export type TriggerEvaluationResult =
+  | {
+      readonly status: 'need_two_distinct' | 'locked_item' | 'insufficient';
+      readonly resolvedTriggerIds: readonly TriggerId[];
+    }
+  | {
+      readonly status: 'prerequisite_missing';
+      readonly missingPrerequisiteCount: number;
+      readonly resolvedTriggerIds: readonly TriggerId[];
+    }
+  | {
+      readonly status: 'required_version_locked';
+      readonly missingVersionCount: number;
+      readonly resolvedTriggerIds: readonly TriggerId[];
+    }
+  | {
+      readonly status: 'matched' | 'already_resolved';
+      readonly trigger: CaseTrigger;
+      readonly resolvedTriggerIds: readonly TriggerId[];
+    };
+
+/**
+ * Public, leak-free reason codes returned by evaluateCaseReport on insufficient submissions.
+ * Never exposes locked trigger, item, or version identifiers.
+ */
+export type ReportFailureReasonCode =
+  | 'death_nature_marked_insufficient'
+  | 'no_evidence_cited'
+  | 'invalid_or_locked_citation'
+  | 'verdict_combination_unmatched'
+  | 'missing_required_deductions'
+  | 'missing_required_evidence'
+  | 'missing_required_citations'
+  | 'citation_version_mismatch';
 
 export type ReportEvaluationResult =
   | {
@@ -52,8 +83,24 @@ export type ReportEvaluationResult =
   | {
       readonly status: 'insufficient';
       readonly feedback: InsufficientReportFeedback;
-      readonly reasons: readonly string[];
+      readonly reasons: readonly ReportFailureReasonCode[];
     };
+
+/**
+ * Strictly filtered character view safe for UI rendering.
+ * Omits raw CharacterProfile, locked hiddenFacts, knowledgeLimits,
+ * locked private portraits, and behind-the-scenes reference sheets.
+ */
+export interface VisibleCharacterState {
+  readonly id: CharacterId;
+  readonly name: LocalizedText;
+  readonly age: number | null;
+  readonly role: LocalizedText;
+  readonly isPlayer: boolean;
+  readonly publicProfile: CharacterProfile['publicProfile'];
+  readonly visiblePortraitIds: readonly AssetId[];
+  readonly visibleHiddenFacts: readonly CharacterHiddenFact[];
+}
 
 export function versionKey(itemId: EvidenceItemId, versionId: EvidenceVersionId): string {
   return `${itemId}@${versionId}`;
@@ -354,8 +401,7 @@ export function evaluateCaseTrigger(
       },
       result: {
         status: 'prerequisite_missing',
-        trigger,
-        missingPrerequisites,
+        missingPrerequisiteCount: missingPrerequisites.length,
         resolvedTriggerIds: currentState.resolvedTriggerIds,
       },
     };
@@ -376,8 +422,7 @@ export function evaluateCaseTrigger(
       },
       result: {
         status: 'required_version_locked',
-        trigger,
-        missingVersions,
+        missingVersionCount: missingVersions.length,
         resolvedTriggerIds: currentState.resolvedTriggerIds,
       },
     };
@@ -423,7 +468,8 @@ function verdictMatches(
 
 /**
  * Evaluates a structured 5-part closing report against formal endings.
- * True ending (END-D) cannot be bypassed by guessing the verdict without required deductions and versions.
+ * Requires valid, unlocked, versioned evidence citations matching the target ending's
+ * required items and versions — unrelated citations or guessed verdicts cannot bypass gating.
  */
 export function evaluateCaseReport(
   pack: CaseContentPack,
@@ -438,8 +484,7 @@ export function evaluateCaseReport(
     };
   }
 
-  const uniqueCited = dedupe(submission.citedItemIds);
-  if (uniqueCited.length === 0) {
+  if (submission.citations.length === 0) {
     return {
       status: 'insufficient',
       feedback: pack.insufficientFeedback,
@@ -447,15 +492,30 @@ export function evaluateCaseReport(
     };
   }
 
-  const invalidCitation = uniqueCited.find(
-    (itemId) => !progress.unlockedItemIds.includes(itemId),
-  );
-  if (invalidCitation) {
-    return {
-      status: 'insufficient',
-      feedback: pack.insufficientFeedback,
-      reasons: [`cited_locked_or_unknown_item:${invalidCitation}`],
-    };
+  const itemById = new Map(pack.evidenceItems.map((item) => [item.id, item]));
+  const citedVersionKeys = new Set<string>();
+  const citedItemIds = new Set<string>();
+
+  for (const citation of submission.citations) {
+    const item = itemById.get(citation.itemId);
+    if (!item || !progress.unlockedItemIds.includes(citation.itemId)) {
+      return {
+        status: 'insufficient',
+        feedback: pack.insufficientFeedback,
+        reasons: ['invalid_or_locked_citation'],
+      };
+    }
+    const versionExists = item.versions.some((v) => v.versionId === citation.versionId);
+    const key = versionKey(citation.itemId, citation.versionId);
+    if (!versionExists || !progress.unlockedVersionKeys.includes(key)) {
+      return {
+        status: 'insufficient',
+        feedback: pack.insufficientFeedback,
+        reasons: ['invalid_or_locked_citation'],
+      };
+    }
+    citedItemIds.add(citation.itemId);
+    citedVersionKeys.add(key);
   }
 
   const matchedEnding = pack.endings.find((ending) =>
@@ -470,28 +530,40 @@ export function evaluateCaseReport(
     };
   }
 
-  const reasons: string[] = [];
+  const reasons = new Set<ReportFailureReasonCode>();
+
   for (const triggerId of matchedEnding.requiredTriggerIds) {
     if (!progress.resolvedTriggerIds.includes(triggerId)) {
-      reasons.push(`missing_trigger:${triggerId}`);
-    }
-  }
-  for (const itemId of matchedEnding.requiredItemIds) {
-    if (!progress.unlockedItemIds.includes(itemId)) {
-      reasons.push(`missing_item:${itemId}`);
-    }
-  }
-  for (const [itemId, reqVer] of Object.entries(matchedEnding.requiredVersions ?? {})) {
-    if (!progress.unlockedVersionKeys.includes(versionKey(itemId, reqVer))) {
-      reasons.push(`missing_version:${itemId}@${reqVer}`);
+      reasons.add('missing_required_deductions');
     }
   }
 
-  if (reasons.length > 0) {
+  for (const itemId of matchedEnding.requiredItemIds) {
+    if (!progress.unlockedItemIds.includes(itemId)) {
+      reasons.add('missing_required_evidence');
+    } else if (!citedItemIds.has(itemId)) {
+      reasons.add('missing_required_citations');
+    }
+  }
+
+  for (const [itemId, reqVer] of Object.entries(matchedEnding.requiredVersions ?? {})) {
+    const key = versionKey(itemId, reqVer);
+    if (!progress.unlockedVersionKeys.includes(key)) {
+      reasons.add('missing_required_evidence');
+    } else if (!citedVersionKeys.has(key)) {
+      if (citedItemIds.has(itemId)) {
+        reasons.add('citation_version_mismatch');
+      } else {
+        reasons.add('missing_required_citations');
+      }
+    }
+  }
+
+  if (reasons.size > 0) {
     return {
       status: 'insufficient',
       feedback: pack.insufficientFeedback,
-      reasons,
+      reasons: Array.from(reasons),
     };
   }
 
@@ -513,15 +585,15 @@ export function getVisibleVersions(
   );
 }
 
+/**
+ * Returns ONLY the character fields permitted at the player's current investigation state.
+ * Never exposes locked hiddenFacts, knowledgeLimits, locked private portraits, or sheets.
+ */
 export function getVisibleCharacterState(
   pack: CaseContentPack,
   progress: CaseProgressState,
   characterId: CharacterId,
-): {
-  readonly character: CharacterProfile;
-  readonly visiblePortraitIds: readonly string[];
-  readonly visibleHiddenFacts: CharacterProfile['hiddenFacts'];
-} | null {
+): VisibleCharacterState | null {
   const character = pack.characters.find((entry) => entry.id === characterId);
   if (!character) return null;
 
@@ -538,7 +610,12 @@ export function getVisibleCharacterState(
   );
 
   return {
-    character,
+    id: character.id,
+    name: character.name,
+    age: character.age,
+    role: character.role,
+    isPlayer: character.isPlayer,
+    publicProfile: character.publicProfile,
     visiblePortraitIds,
     visibleHiddenFacts,
   };

@@ -96,6 +96,13 @@ export interface CaseMetadata {
   };
 }
 
+export interface AssetVerificationMeta {
+  readonly planRecorded: boolean;
+  readonly physicallyInspectedThisSession: boolean;
+  readonly planSourceRef: string;
+  readonly lastCheckOutcome: LocalizedText;
+}
+
 export interface MediaAssetEntry {
   readonly id: AssetId;
   readonly filename: string;
@@ -106,7 +113,8 @@ export interface MediaAssetEntry {
     | 'cctv_clip'
     | 'cctv_keyframe'
     | 'audio';
-  readonly status: 'verified_drive_original' | 'planned_placeholder';
+  readonly status:
+    'plan_recorded_drive_original' | 'physically_verified_local' | 'planned_placeholder';
   readonly format: string;
   readonly dimensions?: {
     readonly width: number;
@@ -114,6 +122,7 @@ export interface MediaAssetEntry {
   };
   readonly aspectRatio?: string;
   readonly driveFolderUrl?: string;
+  readonly verificationMeta: AssetVerificationMeta;
   readonly verificationNote: LocalizedText;
   readonly characterId?: CharacterId;
   readonly variant?: 'public' | 'private' | 'standard';
@@ -320,8 +329,13 @@ export interface ExpectedReportVerdict {
   readonly lawyer: LawyerVerdict;
 }
 
+export interface EvidenceCitation {
+  readonly itemId: EvidenceItemId;
+  readonly versionId: EvidenceVersionId;
+}
+
 export interface ReportSubmission extends ExpectedReportVerdict {
-  readonly citedItemIds: readonly EvidenceItemId[];
+  readonly citations: readonly EvidenceCitation[];
 }
 
 export interface CaseEnding {

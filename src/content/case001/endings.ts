@@ -87,7 +87,7 @@ export const CASE_001_ENDINGS: readonly CaseEnding[] = [
       },
     },
     requiredTriggerIds: ['T06'],
-    requiredItemIds: ['E07-A', 'E08-B'],
+    requiredItemIds: ['E07-A', 'E07-B', 'E08-B'],
     requiredVersions: { 'E07-B': 'v2' },
     summary: {
       'zh-CN':
