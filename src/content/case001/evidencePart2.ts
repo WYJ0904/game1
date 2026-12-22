@@ -117,9 +117,9 @@ export const CASE_001_ITEMS_PART2: readonly EvidenceItem[] = [
         },
         body: {
           'zh-CN':
-            '虚构研究代号 CF-RX-07（纯虚构世界观设定，不代表现实医学可行性，亦不涉及任何现实药物配方或操作方法）：1) 改变人体身体性征，转换状态持续至再次使用；2) 反复使用无法逆转既有生育能力损失；3) 活体使用可能引发生理监测异常及大量出汗；4) 药物自身不是本案直接死因，其活体生理反应须与后续环境事件及死亡原因分别独立核查。',
+            '虚构研究代号 CF-RX-07（纯虚构世界观设定，不代表现实医学可行性，亦不涉及任何现实药物配方或操作方法）：1) 改变人体身体性征，转换状态持续至再次使用；2) 反复使用无法逆转既有生育能力损失；3) 活体使用可能引发生理监测异常及大量出汗；4) 特殊条项暂待交叉印证后解锁；5) 药物自身不是本案直接死因，其活体生理反应须与后续环境事件及死亡原因分别独立核查。',
           'en-US':
-            'Fictional project code CF-RX-07 (strictly sci-fi worldbuilding—contains no real-world medical formulas or procedures): 1) alters physical sex characteristics persistently until reuse; 2) repeated use cannot reverse prior fertility loss; 3) living use can cause physiological monitoring anomalies and heavy perspiration; 4) the agent itself is not the direct cause of death, and its live physiological reactions must be examined separately from subsequent events and cause of death.',
+            'Fictional project code CF-RX-07 (strictly sci-fi worldbuilding—contains no real-world medical formulas or procedures): 1) alters physical sex characteristics persistently until reuse; 2) repeated use cannot reverse prior fertility loss; 3) living use can cause physiological monitoring anomalies and heavy perspiration; 4) special clause pending cross-verification; 5) the agent itself is not the direct cause of death, and its live physiological reactions must be examined separately from subsequent events and cause of death.',
         },
         keyFields: [
           {

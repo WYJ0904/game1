@@ -452,4 +452,93 @@ export const zhCN: MessageDictionary = {
   e02DeathReviewCompareAction: '对照查看 v1 与 v2 鉴定',
   e02DeathReviewOpenPartnerAction: '对照查阅伴侣证词档案（E04-B）',
   e02DeathReviewOpenTelemetryAction: '对照查阅生理监测档案（E05-A）',
+
+  deductionOpenLawyerDisclosureAction: '前往律师补充供述（E07-B v2）',
+  deductionOpenElliotProfileAction: '查阅 Elliot Shaw 人物档案',
+  charactersOpenLawyerInterviewAction: '前往律师访谈与证词（E07-B）',
+
+  e07ContactHeading: '律师与 CEO 私下通讯及访客登记明细',
+  e07ContactSubtitle:
+    '调取自私人通讯记录与非工作地点会面登记 · 全部 8 次记录均未录入公司常规法务系统',
+  e07ContactWindowTag: '案发前 30 天 · 6 次通话 / 2 次会面',
+  e07ContactFilterAll: '全部记录 (8)',
+  e07ContactFilterCalls: '私人通话 (6)',
+  e07ContactFilterMeetings: '非工作地点会面与访客 (2)',
+  e07ContactOverlapHeading: '与 Alex 离职及遗嘱修改计划的时间对照',
+  e07ContactOverlapSummary:
+    '多笔未登记通话与私下会面紧随 Alex 启动离职筹备、委托起草新遗嘱草案（案发前 14 天）及草案修订节点发生。',
+  e07ContactDetailTimeLabel: '记录时间',
+  e07ContactDetailChannelLabel: '接触方式与地点',
+  e07ContactDetailDurationLabel: '持续时长',
+  e07ContactDetailLoggingLabel: '法务系统登记',
+  e07ContactDetailMilestoneLabel: '同期商业与草案节点',
+  e07ContactDetailNotesLabel: '核查摘要',
+  e07ContactBoundaryNote:
+    '调查边界：高频私下接触及时间重叠仅构成进一步核查的客观线索，绝不直接证明律师与 CEO 合谋伤害或共同参与谋杀。',
+  e07ContactPinAction: '固定往来记录（E07-A）至比对栏',
+  e07ContactPinnedTag: '已固定往来记录（E07-A）',
+  e07ContactOpenInterviewAction: '前往律师 Elliot Shaw 询问（E07-B）',
+  e07ContactOpenDraftAction: '对照查阅未生效遗嘱草案（E08-B）',
+
+  lawyerInterviewHeading: '律师问询 · Elliot Shaw',
+  lawyerInterviewSubtitle:
+    '固定剧情分支访谈 · 仅依据已核实往来与法律档案推进，原始与补充证词完整留存',
+  lawyerInterviewPhaseInitial: '初次询问（v1）',
+  lawyerInterviewPhaseT06: '往来质证后补充供述（v2 已归档）',
+  lawyerInterviewTopicsHeading: '可询问议题',
+  lawyerInterviewSpeakerElliot: '律师 · Elliot Shaw',
+  lawyerInterviewPortraitTag: '正式人物肖像',
+  lawyerInterviewT06Banner:
+    '补充供述（v2）已独立归档：Elliot 承认旧冤案报恩渊源并泄露了离职与草案计划，同时明确不知晓任何犯罪意图；v1 初次说明完整保留可供对照。',
+  lawyerInterviewCompareV1V2Action: '对照查看 v1 与 v2 证词',
+  lawyerInterviewOpenElliotProfileAction: '查阅 Elliot Shaw 人物档案',
+  lawyerInterviewOpenDanielProfileAction: '查阅 Daniel Reed 人物档案',
+  lawyerInterviewPinnedVersionTag: '已固定该版本证词',
+
+  e08ActiveHeading: '正式生效法律档案 · 核心技术权益与现行遗嘱',
+  e08ActiveSubtitle: '公司章程归档件与现行公证遗嘱副本 · 案发当日持续具备正式法律效力',
+  e08ActiveStatusTag: '现行有效 · 已签署公证',
+  e08ActiveBannerTitle: '效力确认：本文件为案发时唯一生效的权益归属安排',
+  e08ActiveBannerBody:
+    'Veyl Systems 经营命脉高度依赖 Alex Morgan 个人持有的核心技术权益。依据本份现行有效遗嘱，若 Alex 在完成正式修改前身故，相关核心技术权益将归属 Veyl Systems。',
+  e08ActiveClausesLabel: '查阅现行有效核心条款',
+  e08ActiveImpactHeading: '为何现有安排对 Veyl Systems 至关重要',
+  e08ActiveImpactActiveLabel: '现行有效状态下（对公司有利）',
+  e08ActiveImpactActiveBody:
+    '只要 Alex 未完成遗嘱修改或继续留任，公司对核心技术路线的商业经营与长期合作便有明确保障；若其在修改生效前身故，核心权益亦直接归属公司。',
+  e08ActiveImpactExitLabel: '若 CTO 离职独立创业（严重经营冲突）',
+  e08ActiveImpactExitBody:
+    '核心技术权益系 Alex 个人持有而非公司买断。一旦其离职独立创业并带走技术路线，Daniel Reed 经营的 Veyl Systems 将失去核心技术支撑，陷入存续危机。',
+  e08ActiveBoundaryNote:
+    '核验边界：本档案属虚构世界中的权利结构，仅用于说明公司经营依赖与商业动机来源，不作为现实法律结论，更不能凭商业动机直接认定 CEO 造成死亡。',
+  e08ActiveOpenDraftAction: '对照查阅未生效修改草案（E08-B）',
+  e08ActiveOpenDanielProfileAction: '查阅 Daniel Reed 人物档案',
+
+  e08DraftHeading: '未生效法务草稿 · 遗嘱修改草案与独立创业计划',
+  e08DraftSubtitle:
+    '提取自 Alex 私人文件与法务草稿箱 · 尚未签署、尚未见证公证、案发时不产生法律效力',
+  e08DraftStatusTag: '尚未生效 · 未签署草案',
+  e08DraftBannerTitle: '效力警示：本草案尚未签署生效，切勿误认为已取代现行遗嘱',
+  e08DraftBannerBody:
+    'Alex 已规划于下一季度离职独立创业，并委托 Elliot 起草遗嘱修改草案以将核心技术权益移出公司，但该文件在案发前始终停留在草稿审阅阶段，未完成正式签署。',
+  e08DraftExecutionHeading: '签署与生效状态核验栏',
+  e08DraftCounselLabel: '起草经办律师',
+  e08DraftClientSigLabel: '委托人签署栏',
+  e08DraftClientSigValue: '空白（未签署）',
+  e08DraftNotaryLabel: '见证与公证归档',
+  e08DraftNotaryValue: '未完成（停留在草稿箱）',
+  e08DraftLegalForceLabel: '案发当日法律效力',
+  e08DraftLegalForceValue: '尚未生效 · 仍以 E08-A 为准',
+  e08DraftWhyMattersHeading: '为何草案效力状态与律师泄密对 CEO 至关重要',
+  e08DraftWhyIneffectiveLabel: '新草案为何尚未产生效力',
+  e08DraftWhyIneffectiveBody:
+    '草案缺少委托人正式签名、见证手续及公证归档，因此在法律上从未生效——案发当下真正决定核心权益去向的仍是现行有效遗嘱（E08-A）。',
+  e08DraftWhyLeakMattersLabel: '律师泄露消息为何极具分量',
+  e08DraftWhyLeakMattersBody:
+    '只要草案尚未签字生效，现行遗嘱就仍偏向公司；一旦消息被提前递交给 CEO，Daniel 便在修改落定前得知了公司将失去核心技术的紧迫威胁，从而形成明确的商业动机。',
+  e08DraftBoundaryNote:
+    '核验边界：存在离职创业计划与未生效草案是客观事实，但不得将未生效草案误写为已生效条款，亦不得仅凭商业动机或泄密直接认定 CEO 造成死亡。',
+  e08DraftOpenActiveAction: '对照查阅现行有效遗嘱（E08-A）',
+  e08DraftOpenContactsAction: '对照律师私下接触记录（E07-A）',
+  e08DraftOpenInterviewAction: '前往律师 Elliot Shaw 询问（E07-B）',
 };

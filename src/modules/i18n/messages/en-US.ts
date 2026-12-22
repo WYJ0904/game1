@@ -480,4 +480,96 @@ export const enUS: MessageDictionary = {
   e02DeathReviewCompareAction: 'Compare v1 vs. v2 Forensics',
   e02DeathReviewOpenPartnerAction: 'Inspect Partner Statement Archive (E04-B)',
   e02DeathReviewOpenTelemetryAction: 'Inspect Physiological Telemetry (E05-A)',
+
+  deductionOpenLawyerDisclosureAction: 'Open Lawyer Supplemental Statement (E07-B v2)',
+  deductionOpenElliotProfileAction: 'Open Elliot Shaw Dossier',
+  charactersOpenLawyerInterviewAction: 'Open Lawyer Interview & Statements (E07-B)',
+
+  e07ContactHeading: 'Lawyer–CEO Private Contact & Visitor Log Extract',
+  e07ContactSubtitle:
+    'Pulled from private call records and off-site visitor logs · All 8 contacts bypassed standard corporate legal logging',
+  e07ContactWindowTag: '30 Days Pre-Incident · 6 Calls / 2 Meetings',
+  e07ContactFilterAll: 'All Records (8)',
+  e07ContactFilterCalls: 'Private Calls (6)',
+  e07ContactFilterMeetings: 'Off-Site Meetings & Visits (2)',
+  e07ContactOverlapHeading: 'Timeline Alignment with Alex’s Departure & Draft Will',
+  e07ContactOverlapSummary:
+    'Multiple unlogged calls and private meetings closely follow Alex’s resignation planning, the drafting of the revised will (14 days pre-incident), and subsequent draft edits.',
+  e07ContactDetailTimeLabel: 'Logged Time',
+  e07ContactDetailChannelLabel: 'Channel & Venue',
+  e07ContactDetailDurationLabel: 'Duration',
+  e07ContactDetailLoggingLabel: 'Legal System Record',
+  e07ContactDetailMilestoneLabel: 'Parallel Departure / Draft Milestone',
+  e07ContactDetailNotesLabel: 'Verification Note',
+  e07ContactBoundaryNote:
+    'Investigative boundary: frequent private contact and timeline overlap serve strictly as leads for scrutiny—they do not establish a shared murder plot.',
+  e07ContactPinAction: 'Pin Contact Log (E07-A) to Comparison',
+  e07ContactPinnedTag: 'Contact Log Pinned (E07-A)',
+  e07ContactOpenInterviewAction: 'Open Elliot Shaw Interview (E07-B)',
+  e07ContactOpenDraftAction: 'Cross-Check Unenacted Draft Will (E08-B)',
+
+  lawyerInterviewHeading: 'Lawyer Interview · Elliot Shaw',
+  lawyerInterviewSubtitle:
+    'Fixed-script branching interview · Advances strictly through verified records while preserving every statement version',
+  lawyerInterviewPhaseInitial: 'Initial Inquiry (v1)',
+  lawyerInterviewPhaseT06: 'Supplemental Disclosure (v2 Filed)',
+  lawyerInterviewTopicsHeading: 'Available Topics',
+  lawyerInterviewSpeakerElliot: 'Lawyer · Elliot Shaw',
+  lawyerInterviewPortraitTag: 'Official Portrait',
+  lawyerInterviewT06Banner:
+    'Supplemental statement (v2) filed separately: Elliot admits the past wrongful-conviction gratitude bond and disclosing departure/draft plans while confirming zero knowledge of criminal intent. Initial statement v1 remains intact.',
+  lawyerInterviewCompareV1V2Action: 'Compare v1 vs. v2 Statements',
+  lawyerInterviewOpenElliotProfileAction: 'Open Elliot Shaw Dossier',
+  lawyerInterviewOpenDanielProfileAction: 'Open Daniel Reed Dossier',
+  lawyerInterviewPinnedVersionTag: 'Statement Version Pinned',
+
+  e08ActiveHeading: 'Enacted Legal File · Active Core IP Rights & Will',
+  e08ActiveSubtitle:
+    'Corporate charter extract & active notarized will copy · Legally in force on the night of the incident',
+  e08ActiveStatusTag: 'LEGALLY ACTIVE · EXECUTED & NOTARIZED',
+  e08ActiveBannerTitle:
+    'Binding Status: Sole Legally Active Arrangement at Time of Death',
+  e08ActiveBannerBody:
+    'Veyl Systems relies heavily on core technical IP personally held by Alex Morgan. Under this active will, if Alex dies before formal amendment, those core rights transfer to Veyl Systems.',
+  e08ActiveClausesLabel: 'Inspect Active Legal Clauses',
+  e08ActiveImpactHeading: 'Why Existing Terms Favor Veyl Systems',
+  e08ActiveImpactActiveLabel: 'Under Active Terms (Favorable to Company)',
+  e08ActiveImpactActiveBody:
+    'As long as the active terms stand, Veyl Systems retains business continuity over its core technical roadmap—and receives those rights if Alex passes before amending the will.',
+  e08ActiveImpactExitLabel: 'If the CTO Leaves to Found a Venture (Severe Conflict)',
+  e08ActiveImpactExitBody:
+    'Core technical rights belong personally to Alex rather than the company. Leaving to launch an independent venture would strip Veyl Systems of its technical foundation and threaten business survival.',
+  e08ActiveBoundaryNote:
+    'Scope boundary: fictional worldbuilding terms documenting business reliance and commercial motive only—not real-world legal advice and never proof that the CEO caused the death.',
+  e08ActiveOpenDraftAction: 'Compare Unenacted Draft Will (E08-B)',
+  e08ActiveOpenDanielProfileAction: 'Open Daniel Reed Dossier',
+
+  e08DraftHeading: 'Unenacted Legal Draft · Revised Will & Independent Venture Plan',
+  e08DraftSubtitle:
+    'Extracted from Alex’s private files and legal draft folder · Unsigned, unnotarized, and legally ineffective on incident night',
+  e08DraftStatusTag: 'NOT ENACTED · UNSIGNED DRAFT',
+  e08DraftBannerTitle:
+    'Effectiveness Notice: Unsigned Draft — Never Replaced the Active Will',
+  e08DraftBannerBody:
+    'Alex planned to resign next quarter for an independent startup and had Elliot draft a revised will redirecting core IP away from Veyl Systems, yet the draft remained unsigned at the time of death.',
+  e08DraftExecutionHeading: 'Execution & Legal-Force Verification',
+  e08DraftCounselLabel: 'Drafting Counsel',
+  e08DraftClientSigLabel: 'Client Signature Line',
+  e08DraftClientSigValue: 'Blank (Unsigned)',
+  e08DraftNotaryLabel: 'Witness & Notarization',
+  e08DraftNotaryValue: 'Incomplete (Draft Folder Only)',
+  e08DraftLegalForceLabel: 'Status on Incident Night',
+  e08DraftLegalForceValue: 'Not Enacted · E08-A Still Governs',
+  e08DraftWhyMattersHeading: 'Why Draft Status & the Lawyer’s Tip Mattered to the CEO',
+  e08DraftWhyIneffectiveLabel: 'Why the New Draft Carried Zero Legal Force',
+  e08DraftWhyIneffectiveBody:
+    'Without formal client signature, witnesses, and notarized filing, the amendment never took legal effect—leaving the company-favorable active will (E08-A) binding on incident night.',
+  e08DraftWhyLeakMattersLabel: 'Why Elliot’s Disclosure Was Critical to Daniel',
+  e08DraftWhyLeakMattersBody:
+    'While the draft stayed unsigned, the active will still protected the company. Learning of the impending departure and draft ahead of execution alerted Daniel to an existential commercial threat, creating clear motive.',
+  e08DraftBoundaryNote:
+    'Scope boundary: the departure plan and unsigned draft are established facts, but an unenacted draft must never be treated as binding law—nor does commercial motive alone prove causation of death.',
+  e08DraftOpenActiveAction: 'Compare Legally Active Will (E08-A)',
+  e08DraftOpenContactsAction: 'Cross-Check Private Contact Log (E07-A)',
+  e08DraftOpenInterviewAction: 'Open Elliot Shaw Interview (E07-B)',
 };

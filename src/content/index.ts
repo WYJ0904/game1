@@ -12,6 +12,17 @@ export type {
   PartnerInterviewTopicId,
 } from './case001/partnerInterview.ts';
 export {
+  CASE_001_LAWYER_INTERVIEW_NODES,
+  INITIAL_LAWYER_INTERVIEW_TOPIC_ID,
+} from './case001/lawyerInterview.ts';
+export type {
+  LawyerInterviewLinkedEvidence,
+  LawyerInterviewNode,
+  LawyerInterviewPhase,
+  LawyerInterviewPinShortcut,
+  LawyerInterviewTopicId,
+} from './case001/lawyerInterview.ts';
+export {
   createInitialCaseProgress,
   evaluateCaseReport,
   evaluateCaseTrigger,

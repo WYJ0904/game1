@@ -10,10 +10,12 @@ export {
   getVisibleEvidenceItems,
   getVisibleEvidencePackages,
   getVisibleItemAttachments,
+  getVisibleLawyerInterviewNodes,
   getVisiblePartnerInterviewNodes,
   getVisibleStages,
   isAlexAlternatePortraitUnlocked,
   isItemUnlocked,
+  isLawyerInterviewNodeUnlocked,
   isPartnerInterviewNodeUnlocked,
   isRobinAlternatePortraitUnlocked,
   isVersionUnlocked,
@@ -41,6 +43,7 @@ export {
   selectCharacter,
   selectEvidenceItem,
   selectEvidenceVersion,
+  selectLawyerInterviewTopic,
   selectPartnerInterviewTopic,
   setCategoryFilter,
   setCompareVersion,
@@ -55,6 +58,7 @@ export {
 } from './state';
 export type {
   InvestigationWorkbenchState,
+  LawyerInterviewUiState,
   PartnerInterviewUiState,
   PartnerPortraitVariant,
   PinActionResult,

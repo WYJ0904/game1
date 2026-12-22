@@ -43,6 +43,7 @@ interface ComparisonRailProps {
   readonly onClear: () => void;
   readonly onSubmit: () => void;
   readonly onOpenAlexProfile?: () => void;
+  readonly onOpenElliotProfile?: () => void;
 }
 
 export function ComparisonRail({
@@ -59,6 +60,7 @@ export function ComparisonRail({
   onClear,
   onSubmit,
   onOpenAlexProfile,
+  onOpenElliotProfile,
 }: ComparisonRailProps) {
   const { messages, pick } = useI18n();
   const pinnedCount = resolvedPins.filter(Boolean).length;
@@ -224,6 +226,29 @@ export function ComparisonRail({
               >
                 {messages.deductionOpenDeathReviewAction} →
               </button>
+            </div>
+          ) : null}
+
+          {feedback.triggerId === 'T06' ? (
+            <div className="feedback-follow-action">
+              <button
+                type="button"
+                className="btn-text is-bright feedback-jump-link"
+                onClick={() => onLocate({ itemId: 'E07-B', versionId: 'v2' })}
+                data-testid="t06-open-lawyer-disclosure-btn"
+              >
+                {messages.deductionOpenLawyerDisclosureAction} →
+              </button>
+              {onOpenElliotProfile ? (
+                <button
+                  type="button"
+                  className="btn-text is-bright feedback-jump-link"
+                  onClick={onOpenElliotProfile}
+                  data-testid="t06-open-elliot-profile-btn"
+                >
+                  {messages.deductionOpenElliotProfileAction} →
+                </button>
+              ) : null}
             </div>
           ) : null}
         </div>

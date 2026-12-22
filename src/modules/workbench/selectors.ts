@@ -1,4 +1,5 @@
 import {
+  CASE_001_LAWYER_INTERVIEW_NODES,
   CASE_001_PARTNER_INTERVIEW_NODES,
   getVisibleCharacterState,
   getVisibleVersions,
@@ -15,6 +16,8 @@ import type {
   EvidenceItemId,
   EvidencePackage,
   EvidenceVersionId,
+  LawyerInterviewNode,
+  LawyerInterviewTopicId,
   PartnerInterviewNode,
   PartnerInterviewTopicId,
   VisibleCharacterState,
@@ -328,6 +331,30 @@ export function getVisiblePartnerInterviewNodes(
   const askedSet = new Set(askedTopicIds);
   return CASE_001_PARTNER_INTERVIEW_NODES.filter((node) => {
     if (!isPartnerInterviewNodeUnlocked(progress, node)) return false;
+    if (node.parentTopicId && !askedSet.has(node.parentTopicId)) return false;
+    return true;
+  });
+}
+
+export function isLawyerInterviewNodeUnlocked(
+  progress: CaseProgressState,
+  node: LawyerInterviewNode,
+): boolean {
+  return isUnlockConditionSatisfied(node.unlockCondition, progress);
+}
+
+/**
+ * Returns only unlocked lawyer interview nodes whose prerequisite branch topic
+ * (if any) has been explored. Strictly prevents post-T06 past-case & leak
+ * disclosure nodes from leaking before formal T06 resolves.
+ */
+export function getVisibleLawyerInterviewNodes(
+  progress: CaseProgressState,
+  askedTopicIds: readonly LawyerInterviewTopicId[],
+): readonly LawyerInterviewNode[] {
+  const askedSet = new Set(askedTopicIds);
+  return CASE_001_LAWYER_INTERVIEW_NODES.filter((node) => {
+    if (!isLawyerInterviewNodeUnlocked(progress, node)) return false;
     if (node.parentTopicId && !askedSet.has(node.parentTopicId)) return false;
     return true;
   });

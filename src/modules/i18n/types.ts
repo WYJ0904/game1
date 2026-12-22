@@ -426,4 +426,80 @@ export interface MessageDictionary {
   readonly e02DeathReviewCompareAction: string;
   readonly e02DeathReviewOpenPartnerAction: string;
   readonly e02DeathReviewOpenTelemetryAction: string;
+
+  // Task 10 — E07-A Lawyer–CEO Contacts, E07-B Lawyer Interview, E08 Legal Rights & Draft Will
+  readonly deductionOpenLawyerDisclosureAction: string;
+  readonly deductionOpenElliotProfileAction: string;
+  readonly charactersOpenLawyerInterviewAction: string;
+
+  readonly e07ContactHeading: string;
+  readonly e07ContactSubtitle: string;
+  readonly e07ContactWindowTag: string;
+  readonly e07ContactFilterAll: string;
+  readonly e07ContactFilterCalls: string;
+  readonly e07ContactFilterMeetings: string;
+  readonly e07ContactOverlapHeading: string;
+  readonly e07ContactOverlapSummary: string;
+  readonly e07ContactDetailTimeLabel: string;
+  readonly e07ContactDetailChannelLabel: string;
+  readonly e07ContactDetailDurationLabel: string;
+  readonly e07ContactDetailLoggingLabel: string;
+  readonly e07ContactDetailMilestoneLabel: string;
+  readonly e07ContactDetailNotesLabel: string;
+  readonly e07ContactBoundaryNote: string;
+  readonly e07ContactPinAction: string;
+  readonly e07ContactPinnedTag: string;
+  readonly e07ContactOpenInterviewAction: string;
+  readonly e07ContactOpenDraftAction: string;
+
+  readonly lawyerInterviewHeading: string;
+  readonly lawyerInterviewSubtitle: string;
+  readonly lawyerInterviewPhaseInitial: string;
+  readonly lawyerInterviewPhaseT06: string;
+  readonly lawyerInterviewTopicsHeading: string;
+  readonly lawyerInterviewSpeakerElliot: string;
+  readonly lawyerInterviewPortraitTag: string;
+  readonly lawyerInterviewT06Banner: string;
+  readonly lawyerInterviewCompareV1V2Action: string;
+  readonly lawyerInterviewOpenElliotProfileAction: string;
+  readonly lawyerInterviewOpenDanielProfileAction: string;
+  readonly lawyerInterviewPinnedVersionTag: string;
+
+  readonly e08ActiveHeading: string;
+  readonly e08ActiveSubtitle: string;
+  readonly e08ActiveStatusTag: string;
+  readonly e08ActiveBannerTitle: string;
+  readonly e08ActiveBannerBody: string;
+  readonly e08ActiveClausesLabel: string;
+  readonly e08ActiveImpactHeading: string;
+  readonly e08ActiveImpactActiveLabel: string;
+  readonly e08ActiveImpactActiveBody: string;
+  readonly e08ActiveImpactExitLabel: string;
+  readonly e08ActiveImpactExitBody: string;
+  readonly e08ActiveBoundaryNote: string;
+  readonly e08ActiveOpenDraftAction: string;
+  readonly e08ActiveOpenDanielProfileAction: string;
+
+  readonly e08DraftHeading: string;
+  readonly e08DraftSubtitle: string;
+  readonly e08DraftStatusTag: string;
+  readonly e08DraftBannerTitle: string;
+  readonly e08DraftBannerBody: string;
+  readonly e08DraftExecutionHeading: string;
+  readonly e08DraftCounselLabel: string;
+  readonly e08DraftClientSigLabel: string;
+  readonly e08DraftClientSigValue: string;
+  readonly e08DraftNotaryLabel: string;
+  readonly e08DraftNotaryValue: string;
+  readonly e08DraftLegalForceLabel: string;
+  readonly e08DraftLegalForceValue: string;
+  readonly e08DraftWhyMattersHeading: string;
+  readonly e08DraftWhyIneffectiveLabel: string;
+  readonly e08DraftWhyIneffectiveBody: string;
+  readonly e08DraftWhyLeakMattersLabel: string;
+  readonly e08DraftWhyLeakMattersBody: string;
+  readonly e08DraftBoundaryNote: string;
+  readonly e08DraftOpenActiveAction: string;
+  readonly e08DraftOpenContactsAction: string;
+  readonly e08DraftOpenInterviewAction: string;
 }

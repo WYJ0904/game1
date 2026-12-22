@@ -17,6 +17,7 @@ import {
   getVisibleEvidenceItemDetail,
   getVisibleEvidencePackages,
   getVisibleItemAttachments,
+  getVisibleLawyerInterviewNodes,
   getVisiblePartnerInterviewNodes,
   isAlexAlternatePortraitUnlocked,
   isRobinAlternatePortraitUnlocked,
@@ -33,6 +34,7 @@ import {
   selectCharacter,
   selectEvidenceItem,
   selectEvidenceVersion,
+  selectLawyerInterviewTopic,
   selectPartnerInterviewTopic,
   setCategoryFilter,
   setCompareVersion,
@@ -270,9 +272,17 @@ export function InvestigationWorkbench({
     [state.progress, state.partnerInterview.askedTopicIds],
   );
 
+  const visibleLawyerInterviewNodes = useMemo(
+    () =>
+      getVisibleLawyerInterviewNodes(state.progress, state.lawyerInterview.askedTopicIds),
+    [state.progress, state.lawyerInterview.askedTopicIds],
+  );
+
   const hasT01Hypothesis = state.progress.resolvedTriggerIds.includes('T01');
   const hasT02Reversal = state.progress.resolvedTriggerIds.includes('T02');
   const hasT05FinalStatement = state.progress.resolvedTriggerIds.includes('T05');
+  const hasT06Disclosure = state.progress.resolvedTriggerIds.includes('T06');
+  const hasE07BUnlocked = state.progress.unlockedItemIds.includes('E07-B');
   const canShowRobinAlternatePortrait = isRobinAlternatePortraitUnlocked(state.progress);
   const canShowAlexAlternatePortrait = isAlexAlternatePortraitUnlocked(state.progress);
   const hasE05Unlocked = state.progress.unlockedItemIds.includes('E05-A');
@@ -300,8 +310,27 @@ export function InvestigationWorkbench({
     updateState((prev) => selectCharacter(prev, 'CHAR-ROBIN'));
   }, [updateState]);
 
+  const handleOpenElliotProfile = useCallback(() => {
+    updateState((prev) => selectCharacter(prev, 'CHAR-ELLIOT'));
+  }, [updateState]);
+
+  const handleOpenDanielProfile = useCallback(() => {
+    updateState((prev) => selectCharacter(prev, 'CHAR-DANIEL'));
+  }, [updateState]);
+
   const handleOpenPartnerInterview = useCallback(() => {
     updateState((prev) => selectEvidenceItem(pack, prev, 'E04-B'));
+  }, [pack, updateState]);
+
+  const handleOpenLawyerInterview = useCallback(() => {
+    updateState((prev) => selectEvidenceItem(pack, prev, 'E07-B'));
+  }, [pack, updateState]);
+
+  const handleCompareE07V1V2 = useCallback(() => {
+    updateState((prev) => {
+      const withV2 = selectEvidenceVersion(pack, prev, 'E07-B', 'v2');
+      return setCompareVersion(pack, withV2, 'E07-B', 'v1');
+    });
   }, [pack, updateState]);
 
   const handleCompareE04V1V2 = useCallback(() => {
@@ -446,6 +475,9 @@ export function InvestigationWorkbench({
                 updateState((prev) => selectCharacter(prev, charId))
               }
               onOpenPartnerInterview={handleOpenPartnerInterview}
+              onOpenLawyerInterview={
+                hasE07BUnlocked ? handleOpenLawyerInterview : undefined
+              }
               onBackToReader={() => updateState((prev) => setViewMode(prev, 'evidence'))}
             />
           ) : (
@@ -484,6 +516,18 @@ export function InvestigationWorkbench({
                 deathTimingReviewRequested: state.deathTimingReviewRequested,
                 onRequestDeathTimingReview: handleRequestDeathTimingReview,
                 onCompareE02Versions: handleCompareE02Versions,
+              }}
+              lawyerMotive={{
+                visibleNodes: visibleLawyerInterviewNodes,
+                activeTopicId: state.lawyerInterview.activeTopicId,
+                askedTopicIds: state.lawyerInterview.askedTopicIds,
+                hasT06Disclosure,
+                unlockedItemIds: state.progress.unlockedItemIds,
+                onSelectTopic: (topicId) =>
+                  updateState((prev) => selectLawyerInterviewTopic(prev, topicId)),
+                onCompareV1AndV2: handleCompareE07V1V2,
+                onOpenElliotProfile: handleOpenElliotProfile,
+                onOpenDanielProfile: handleOpenDanielProfile,
               }}
               attachments={activeAttachments}
               pinnedItems={state.pinnedItems}
@@ -549,6 +593,7 @@ export function InvestigationWorkbench({
                 : runFormalDeduction
             }
             onOpenAlexProfile={handleOpenVictimProfile}
+            onOpenElliotProfile={handleOpenElliotProfile}
           />
         </div>
       </section>

@@ -84,6 +84,15 @@ export const MEDIA_ROBIN_PUBLIC_THUMB: RecordMediaAsset = {
   isAtmospheric: false,
 };
 
+export const MEDIA_ELLIOT_THUMB: RecordMediaAsset = {
+  src: '/assets/characters/elliot_shaw.jpg',
+  alt: {
+    'zh-CN': 'Elliot Shaw 正式人物肖像',
+    'en-US': 'Elliot Shaw official portrait',
+  },
+  isAtmospheric: false,
+};
+
 const RECORD_MEDIA_MAP: Readonly<Record<string, RecordMediaAsset>> = {
   // Formal Case 001 packages (E01–E10)
   E01: SCENE_FLOORPLAN_MEDIA,
@@ -107,6 +116,7 @@ const RECORD_MEDIA_MAP: Readonly<Record<string, RecordMediaAsset>> = {
   'E03-C': MEDIA_STREET,
   'E04-A': MEDIA_STREET,
   'E04-B': MEDIA_ROBIN_PUBLIC_THUMB,
+  'E07-B': MEDIA_ELLIOT_THUMB,
 
   // Task 01 synthetic fixtures (retained solely for legacy unit tests)
   'DEMO-01': MEDIA_CORRIDOR,
