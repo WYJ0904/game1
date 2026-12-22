@@ -39,8 +39,20 @@ export const MAX_PINNED_EVIDENCE = 2;
 function createInitialPartnerInterviewState(
   progress: CaseProgressState,
 ): PartnerInterviewUiState {
+  const hasT05 = progress.resolvedTriggerIds.includes('T05');
   const hasT02 = progress.resolvedTriggerIds.includes('T02');
   const hasPrivatePortrait = isRobinAlternatePortraitUnlocked(progress);
+  if (hasT05) {
+    return {
+      activeTopicId: 'PI-T05-DRUG-CONFESSION',
+      askedTopicIds: [
+        INITIAL_PARTNER_INTERVIEW_TOPIC_ID,
+        'PI-T02-VISIT',
+        'PI-T05-DRUG-CONFESSION',
+      ],
+      portraitVariant: hasPrivatePortrait ? 'private' : 'public',
+    };
+  }
   if (hasT02) {
     return {
       activeTopicId: 'PI-T02-VISIT',
@@ -90,6 +102,7 @@ export function createInitialWorkbenchState(
     openingDismissed: progress.resolvedTriggerIds.length > 0,
     openingBeat: 0,
     partnerInterview: createInitialPartnerInterviewState(progress),
+    deathTimingReviewRequested: false,
   };
 }
 
@@ -526,6 +539,30 @@ export function setPartnerPortraitVariant(
 }
 
 /**
+ * Player-initiated supplemental death-timing forensic review request on E02-A.
+ * Strictly gated on T05 resolution and E02-A@v2 unlock; selects E02-A@v2 and
+ * enables side-by-side comparison with the preliminary v1 summary.
+ */
+export function requestDeathTimingReview(
+  pack: CaseContentPack,
+  state: InvestigationWorkbenchState,
+): InvestigationWorkbenchState {
+  if (
+    !state.progress.resolvedTriggerIds.includes('T05') ||
+    !isVersionUnlocked(pack, state.progress, 'E02-A', 'v2')
+  ) {
+    return state;
+  }
+
+  const withItem = selectEvidenceItem(pack, state, 'E02-A', 'v2');
+  const withCompare = setCompareVersion(pack, withItem, 'E02-A', 'v1');
+  return {
+    ...withCompare,
+    deathTimingReviewRequested: true,
+  };
+}
+
+/**
  * Atomic, pure state transition for Task 05+ when formal trigger evaluations unlock
  * new stages, evidence items, versions, hidden facts, relationships, or portraits.
  *
@@ -617,6 +654,9 @@ export function applyCaseProgressUpdate(
   const t02NewlyResolved =
     !state.progress.resolvedTriggerIds.includes('T02') &&
     nextProgress.resolvedTriggerIds.includes('T02');
+  const t05NewlyResolved =
+    !state.progress.resolvedTriggerIds.includes('T05') &&
+    nextProgress.resolvedTriggerIds.includes('T05');
   const nextHasPrivatePortrait = isRobinAlternatePortraitUnlocked(nextProgress);
 
   let nextActiveTopicId = state.partnerInterview.activeTopicId;
@@ -624,7 +664,15 @@ export function applyCaseProgressUpdate(
     ? state.partnerInterview.portraitVariant
     : 'public';
 
-  if (t02NewlyResolved) {
+  if (t05NewlyResolved) {
+    nextActiveTopicId = 'PI-T05-DRUG-CONFESSION';
+    if (!baseAskedTopics.includes('PI-T05-DRUG-CONFESSION')) {
+      baseAskedTopics.push('PI-T05-DRUG-CONFESSION');
+    }
+    if (nextHasPrivatePortrait) {
+      nextPortraitVariant = 'private';
+    }
+  } else if (t02NewlyResolved) {
     nextActiveTopicId = 'PI-T02-VISIT';
     if (!baseAskedTopics.includes('PI-T02-VISIT')) {
       baseAskedTopics.push('PI-T02-VISIT');
@@ -638,6 +686,11 @@ export function applyCaseProgressUpdate(
       nextActiveTopicId = nextVisible[0]?.id ?? INITIAL_PARTNER_INTERVIEW_TOPIC_ID;
     }
   }
+
+  const retainDeathTimingRequest =
+    state.deathTimingReviewRequested &&
+    nextProgress.resolvedTriggerIds.includes('T05') &&
+    isVersionUnlocked(pack, nextProgress, 'E02-A', 'v2');
 
   return {
     ...state,
@@ -654,6 +707,7 @@ export function applyCaseProgressUpdate(
       askedTopicIds: baseAskedTopics,
       portraitVariant: nextPortraitVariant,
     },
+    deathTimingReviewRequested: retainDeathTimingRequest,
     pinNotice: null,
   };
 }

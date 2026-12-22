@@ -78,17 +78,18 @@ export const CASE_001_STAGES: readonly CaseStage[] = [
       {
         id: 'OBJ-S2-1',
         text: {
-          'zh-CN': '用 E03 到访时间与 E04 原始证词核验位置矛盾。',
-          'en-US': 'Compare E03 arrival timestamps with E04 original statement.',
+          'zh-CN': '核验伴侣当晚实际行踪与原始证词之间是否存在矛盾。',
+          'en-US':
+            'Verify whether objective evening records contradict the partner’s original statement.',
         },
         completionTriggers: ['T02'],
       },
       {
         id: 'OBJ-S2-2',
         text: {
-          'zh-CN': '查阅已授权的技术档案 E05 与未解释征象 E02。',
+          'zh-CN': '查阅已开放的办公区监测记录，追查尚未解释的生理与检验征象。',
           'en-US':
-            'Inspect authorized telemetry E05 alongside unexplained findings in E02.',
+            'Inspect newly opened office telemetry and investigate unexplained physiological and lab findings.',
         },
         completionTriggers: ['T03'],
       },
@@ -127,17 +128,18 @@ export const CASE_001_STAGES: readonly CaseStage[] = [
       {
         id: 'OBJ-S3-1',
         text: {
-          'zh-CN': '确认研究档案与 E02 检查征象的一致性。',
-          'en-US': 'Confirm consistency between research records and E02 findings.',
+          'zh-CN': '核查秘密研究档案中的机制法则，并与既有法医检查记录交叉对照。',
+          'en-US':
+            'Examine the rules in the secret research archive against existing forensic findings.',
         },
         completionTriggers: ['T04'],
       },
       {
         id: 'OBJ-S3-2',
         text: {
-          'zh-CN': '追问死后效应与现场行为，申请死亡时间补充鉴定。',
+          'zh-CN': '追查死后外观变化的真实经过，并核实独立死亡时间复核记录。',
           'en-US':
-            'Question post-mortem effects and request supplemental death-timing forensics.',
+            'Investigate how post-mortem appearance changed and verify the independent death-timing review.',
         },
         completionTriggers: ['T05'],
       },

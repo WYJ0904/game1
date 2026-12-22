@@ -25,7 +25,10 @@ import {
 } from './labels';
 import { CrimeSceneFloorPlan } from './CrimeSceneFloorPlan';
 import { CctvPlayerPanel } from './CctvPlayerPanel';
+import { ForensicReviewPanel } from './ForensicReviewPanel';
 import { PartnerInterviewPanel } from './PartnerInterviewPanel';
+import { ResearchDossierPanel } from './ResearchDossierPanel';
+import { TelemetryArchivePanel } from './TelemetryArchivePanel';
 import { isCctvFeedItemId } from '@/app/cctvMedia';
 
 export interface PartnerInterviewReaderContext {
@@ -34,13 +37,33 @@ export interface PartnerInterviewReaderContext {
   readonly askedTopicIds: readonly PartnerInterviewTopicId[];
   readonly hasT01Hypothesis: boolean;
   readonly hasT02Reversal: boolean;
+  readonly hasT05FinalStatement: boolean;
   readonly canShowAlternatePortrait: boolean;
   readonly portraitVariant: PartnerPortraitVariant;
   readonly unlockedItemIds: readonly EvidenceItemId[];
   readonly onSelectTopic: (topicId: PartnerInterviewTopicId) => void;
   readonly onSelectPortraitVariant: (variant: PartnerPortraitVariant) => void;
   readonly onCompareV1AndV2: () => void;
+  readonly onCompareV2AndV3: () => void;
+  readonly onOpenDeathTimingReview: () => void;
   readonly onOpenRobinProfile: () => void;
+}
+
+export interface MedicalResearchReaderContext {
+  readonly unlockedItemIds: readonly EvidenceItemId[];
+  readonly hasE05Unlocked: boolean;
+  readonly hasE06Unlocked: boolean;
+  readonly hasE06CUnlocked: boolean;
+  readonly hasE02BV2Unlocked: boolean;
+  readonly hasT05DeathReviewOpen: boolean;
+  readonly hasAlexAlternatePortrait: boolean;
+  readonly deathTimingReviewRequested: boolean;
+  readonly onRequestDeathTimingReview: () => void;
+  readonly onCompareE02Versions: (
+    itemId: 'E02-A' | 'E02-B',
+    primaryVersionId: 'v2',
+    referenceVersionId: 'v1',
+  ) => void;
 }
 
 interface EvidenceReaderProps {
@@ -54,6 +77,7 @@ interface EvidenceReaderProps {
     readonly versionB: EvidenceVersion | null;
   };
   readonly partnerInterview?: PartnerInterviewReaderContext;
+  readonly medicalResearch?: MedicalResearchReaderContext;
   readonly attachments: readonly VisibleAttachmentView[];
   readonly pinnedItems: readonly PinnedEvidenceItem[];
   readonly pinNotice: PinNoticeState | null;
@@ -81,6 +105,7 @@ export function EvidenceReader({
   compareVersion,
   cctvPair,
   partnerInterview,
+  medicalResearch,
   attachments,
   pinnedItems,
   pinNotice,
@@ -334,6 +359,7 @@ export function EvidenceReader({
               askedTopicIds={partnerInterview.askedTopicIds}
               hasT01Hypothesis={partnerInterview.hasT01Hypothesis}
               hasT02Reversal={partnerInterview.hasT02Reversal}
+              hasT05FinalStatement={partnerInterview.hasT05FinalStatement}
               canShowAlternatePortrait={partnerInterview.canShowAlternatePortrait}
               portraitVariant={partnerInterview.portraitVariant}
               pinnedItems={pinnedItems}
@@ -351,6 +377,8 @@ export function EvidenceReader({
                 }
               }}
               onCompareV1AndV2={partnerInterview.onCompareV1AndV2}
+              onCompareV2AndV3={partnerInterview.onCompareV2AndV3}
+              onOpenDeathTimingReview={partnerInterview.onOpenDeathTimingReview}
               onOpenRobinProfile={partnerInterview.onOpenRobinProfile}
             />
           ) : null}
@@ -506,57 +534,50 @@ export function EvidenceReader({
           ) : null}
 
           {item.id === 'E02-A' || item.id === 'E02-B' ? (
-            <section
-              className="forensic-scope-note"
-              aria-labelledby="e02-scope-heading"
-              data-testid="e02-scope-note"
-            >
-              <h4 id="e02-scope-heading" className="reader-sub-heading">
-                {messages.e02NoticeHeading}
-              </h4>
-              <p className="forensic-scope-line">
-                {item.id === 'E02-A'
-                  ? messages.e02TimeWindowNote
-                  : messages.e02AnomalyNote}
-              </p>
-              <p className="forensic-scope-disclaimer">{messages.e02FictionNote}</p>
-              <div
-                className="chapter-inline-nav"
-                aria-label={messages.e02CrossCheckLinksLabel}
-              >
-                <button
-                  type="button"
-                  className="btn-text is-bright"
-                  onClick={() => onSelectItem(item.id === 'E02-A' ? 'E02-B' : 'E02-A')}
-                >
-                  {item.id === 'E02-A'
-                    ? messages.e02OpenOtherItemB
-                    : messages.e02OpenOtherItemA}{' '}
-                  →
-                </button>
-                <button
-                  type="button"
-                  className="btn-text is-bright"
-                  onClick={onOpenVictimProfile}
-                >
-                  {messages.e01OpenVictimAction} →
-                </button>
-                <button
-                  type="button"
-                  className="btn-text"
-                  onClick={() => onSelectItem('E01-B')}
-                >
-                  {messages.e01OpenFloorPlanAction} →
-                </button>
-                <button
-                  type="button"
-                  className="btn-text"
-                  onClick={() => onSelectItem('E03-A')}
-                >
-                  {messages.e01OpenCctvAction} →
-                </button>
-              </div>
-            </section>
+            <ForensicReviewPanel
+              itemId={item.id}
+              activeVersionId={activeVersion.versionId}
+              hasE05Unlocked={medicalResearch?.hasE05Unlocked ?? false}
+              hasE06Unlocked={medicalResearch?.hasE06Unlocked ?? false}
+              hasE06CUnlocked={medicalResearch?.hasE06CUnlocked ?? false}
+              hasE02BV2Unlocked={medicalResearch?.hasE02BV2Unlocked ?? false}
+              hasT05DeathReviewOpen={medicalResearch?.hasT05DeathReviewOpen ?? false}
+              deathTimingReviewRequested={
+                medicalResearch?.deathTimingReviewRequested ?? false
+              }
+              onRequestDeathTimingReview={
+                medicalResearch?.onRequestDeathTimingReview ?? (() => {})
+              }
+              onCompareE02Versions={medicalResearch?.onCompareE02Versions ?? (() => {})}
+              onOpenEvidence={(targetItemId, targetVersionId) =>
+                onSelectItem(targetItemId, targetVersionId)
+              }
+              onOpenVictimProfile={onOpenVictimProfile}
+            />
+          ) : null}
+
+          {item.id === 'E05-A' || item.id === 'E05-B' ? (
+            <TelemetryArchivePanel
+              itemId={item.id}
+              unlockedItemIds={medicalResearch?.unlockedItemIds ?? []}
+              onOpenEvidence={(targetItemId, targetVersionId) =>
+                onSelectItem(targetItemId, targetVersionId)
+              }
+            />
+          ) : null}
+
+          {item.id === 'E06-A' || item.id === 'E06-B' || item.id === 'E06-C' ? (
+            <ResearchDossierPanel
+              itemId={item.id}
+              unlockedItemIds={medicalResearch?.unlockedItemIds ?? []}
+              hasAlexAlternatePortrait={
+                medicalResearch?.hasAlexAlternatePortrait ?? false
+              }
+              onOpenEvidence={(targetItemId, targetVersionId) =>
+                onSelectItem(targetItemId, targetVersionId)
+              }
+              onOpenAlexProfile={onOpenVictimProfile}
+            />
           ) : null}
 
           {item.id === 'E03-A' || item.id === 'E03-B' || item.id === 'E03-C' ? (

@@ -3705,7 +3705,8 @@ button {
   color: var(--color-ink-tertiary);
 }
 
-.interview-phase-group.is-t02_reversal .interview-phase-group-label {
+.interview-phase-group.is-t02_reversal .interview-phase-group-label,
+.interview-phase-group.is-t05_final_statement .interview-phase-group-label {
   color: var(--color-ink-primary);
 }
 
@@ -3859,6 +3860,9 @@ button {
   margin-top: 10px;
   padding-top: 8px;
   border-top: 1px solid var(--color-border-hairline);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
 }
 
 @media (max-width: 720px) {
@@ -3897,5 +3901,512 @@ button {
   .interview-portrait-img,
   .interview-dialogue-beat {
     animation: none;
+  }
+}
+
+/* ===========================
+ * Task 09 — E05 Telemetry & Environment Archive, E06 Research Dossier,
+ * E02 Autopsy/Research Cross-Link & Death-Timing Review Request
+ * Strictly Runway × Ferrari: 0px radius, zero shadow, zero pills, zero card stacking.
+ * =========================== */
+.archival-module {
+  margin: var(--space-4) 0 var(--space-5);
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--color-border-hairline);
+  border-bottom: 1px solid var(--color-border-hairline);
+  display: grid;
+  gap: var(--space-4);
+}
+
+.archival-module-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--color-border-hairline);
+}
+
+.archival-module-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-ink-primary);
+}
+
+.archival-module-subtitle {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--color-ink-secondary);
+}
+
+.archival-clock-tag {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.telemetry-signal-warning,
+.research-fiction-banner {
+  margin: 0;
+  padding: 6px 0 6px 14px;
+  border-left: 2px solid var(--color-rule-active);
+  display: grid;
+  gap: 4px;
+}
+
+.telemetry-signal-warning-title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--color-ink-primary);
+}
+
+.telemetry-signal-warning-body,
+.research-fiction-banner {
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--color-ink-muted);
+}
+
+.telemetry-signal-warning-body {
+  margin: 0;
+}
+
+.telemetry-trace-plate {
+  border: 1px solid var(--color-border-hairline);
+  background-color: #050505;
+  padding: var(--space-3);
+  display: grid;
+  gap: 12px;
+}
+
+.telemetry-trace-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.telemetry-legend-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border-hairline);
+  font-size: 11px;
+  color: var(--color-ink-secondary);
+}
+
+.telemetry-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.telemetry-legend-line {
+  display: inline-block;
+  width: 18px;
+  height: 2px;
+}
+
+.telemetry-legend-line.is-hr {
+  background-color: var(--color-ink-primary);
+}
+
+.telemetry-legend-line.is-persp {
+  background-color: var(--color-ink-secondary);
+}
+
+.telemetry-legend-line.is-dropout {
+  border-top: 1px dashed var(--color-ink-muted);
+  height: 0;
+}
+
+.telemetry-checkpoint-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--color-border-hairline);
+}
+
+.telemetry-checkpoint-btn {
+  position: relative;
+  min-height: 36px;
+  padding: 4px 0;
+  font-size: 12px;
+  font-weight: 450;
+  letter-spacing: 0.04em;
+  color: var(--color-ink-secondary);
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  transition: color var(--duration-fast) var(--ease-cinema);
+}
+
+.telemetry-checkpoint-btn::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -9px;
+  height: 1px;
+  background-color: var(--color-ink-primary);
+  transform: scaleX(0);
+  transition: transform var(--duration-fast) var(--ease-cinema);
+}
+
+.telemetry-checkpoint-btn.is-anomaly::after {
+  background-color: var(--color-accent-red);
+}
+
+.telemetry-checkpoint-btn:hover,
+.telemetry-checkpoint-btn.active {
+  color: var(--color-ink-primary);
+}
+
+.telemetry-checkpoint-btn.active {
+  font-weight: 600;
+}
+
+.telemetry-checkpoint-btn.active::after {
+  transform: scaleX(1);
+}
+
+.telemetry-checkpoint-btn.is-anomaly.active {
+  color: var(--color-ink-primary);
+}
+
+.telemetry-readout-block {
+  padding: 4px 0 4px 14px;
+  border-left: 2px solid var(--color-border-hairline);
+  display: grid;
+  gap: 12px;
+}
+
+.telemetry-readout-block.is-anomaly {
+  border-left-color: var(--color-accent-red);
+}
+
+.archival-kv-grid {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 24px;
+}
+
+.archival-kv-row {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.archival-kv-row.is-wide {
+  grid-column: 1 / -1;
+}
+
+.archival-kv-row dt {
+  font-size: 11px;
+  font-weight: 450;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-ink-secondary);
+}
+
+.archival-kv-row dd {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-ink-primary);
+  overflow-wrap: break-word;
+}
+
+.archival-filter-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--color-border-hairline);
+}
+
+.archival-filter-tab {
+  position: relative;
+  min-height: 36px;
+  padding: 4px 0;
+  font-size: 12px;
+  font-weight: 450;
+  letter-spacing: 0.04em;
+  color: var(--color-ink-secondary);
+  cursor: pointer;
+  transition: color var(--duration-fast) var(--ease-cinema);
+}
+
+.archival-filter-tab::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -9px;
+  height: 1px;
+  background-color: var(--color-ink-primary);
+  transform: scaleX(0);
+  transition: transform var(--duration-fast) var(--ease-cinema);
+}
+
+.archival-filter-tab:hover,
+.archival-filter-tab.active {
+  color: var(--color-ink-primary);
+}
+
+.archival-filter-tab.active {
+  font-weight: 600;
+}
+
+.archival-filter-tab.active::after {
+  transform: scaleX(1);
+}
+
+.env-event-sequence {
+  display: grid;
+  border-top: 1px solid var(--color-border-hairline);
+}
+
+.env-event-row {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 0 12px 12px;
+  border-left: 1px solid var(--color-border-hairline);
+  border-bottom: 1px solid var(--color-border-hairline);
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease-cinema);
+}
+
+.env-event-row:hover {
+  border-left-color: var(--color-rule-active);
+}
+
+.env-event-row.active {
+  border-left: 2px solid var(--color-ink-primary);
+  padding-left: 11px;
+}
+
+.env-event-row.is-alarm.active {
+  border-left-color: var(--color-accent-red);
+}
+
+.env-event-time {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--color-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.env-event-row.active .env-event-time {
+  color: var(--color-ink-primary);
+}
+
+.env-event-row.is-alarm .env-event-time {
+  color: var(--color-accent-red);
+}
+
+.env-event-body {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.env-event-title {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--color-ink-muted);
+}
+
+.env-event-row.active .env-event-title,
+.env-event-row:hover .env-event-title {
+  color: var(--color-ink-primary);
+}
+
+.env-event-meta {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--color-ink-secondary);
+}
+
+.env-detail-copy {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--color-ink-primary);
+}
+
+.archival-boundary-note,
+.research-sealed-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--color-ink-secondary);
+}
+
+.research-rules-ledger,
+.research-split-section {
+  display: grid;
+  gap: 12px;
+}
+
+.research-rules-ledger .reader-sub-heading,
+.research-split-section .reader-sub-heading {
+  margin: 0;
+}
+
+.research-rule-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--color-border-hairline);
+}
+
+.research-rule-item {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--color-border-hairline);
+  align-items: baseline;
+}
+
+.research-rule-item.is-sealed {
+  opacity: 0.68;
+}
+
+.research-rule-index {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  color: var(--color-ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.research-rule-item.is-unlocked .research-rule-index {
+  color: var(--color-accent-red);
+}
+
+.research-rule-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.research-rule-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-ink-primary);
+}
+
+.research-rule-body {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--color-ink-muted);
+}
+
+.research-inline-link {
+  justify-self: start;
+  margin-top: 4px;
+}
+
+/* E02 Autopsy/Research Cross-Link & Death-Timing Review Entry */
+.forensic-review-entry {
+  margin: var(--space-3) 0;
+  padding: 12px 0 12px 14px;
+  border-top: 1px solid var(--color-border-hairline);
+  border-bottom: 1px solid var(--color-border-hairline);
+  border-left: 2px solid var(--color-border-hairline);
+  display: grid;
+  gap: 8px;
+}
+
+.forensic-review-entry.is-open {
+  border-left-color: var(--color-accent-red);
+}
+
+.forensic-review-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+}
+
+.forensic-review-title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-ink-primary);
+}
+
+.forensic-review-status {
+  font-size: 11px;
+  font-weight: 450;
+  letter-spacing: 0.06em;
+  color: var(--color-ink-muted);
+}
+
+.forensic-review-entry.is-open .forensic-review-status {
+  color: var(--color-ink-primary);
+}
+
+.forensic-review-body {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--color-ink-primary);
+}
+
+.forensic-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding-top: 4px;
+}
+
+.forensic-review-cta {
+  width: auto;
+  min-height: 40px;
+  padding: 10px 20px;
+}
+
+@media (max-width: 720px) {
+  .archival-kv-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .forensic-review-cta,
+  .forensic-review-actions .btn-outline {
+    width: 100%;
+    text-align: center;
+  }
+
+  .env-event-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
   }
 }

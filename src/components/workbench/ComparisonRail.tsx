@@ -42,6 +42,7 @@ interface ComparisonRailProps {
   readonly onRemove: (citation: EvidenceCitation) => void;
   readonly onClear: () => void;
   readonly onSubmit: () => void;
+  readonly onOpenAlexProfile?: () => void;
 }
 
 export function ComparisonRail({
@@ -57,6 +58,7 @@ export function ComparisonRail({
   onRemove,
   onClear,
   onSubmit,
+  onOpenAlexProfile,
 }: ComparisonRailProps) {
   const { messages, pick } = useI18n();
   const pinnedCount = resolvedPins.filter(Boolean).length;
@@ -187,6 +189,40 @@ export function ComparisonRail({
                 data-testid="t01-open-partner-interview-btn"
               >
                 {messages.deductionOpenPartnerSupplementalAction} →
+              </button>
+            </div>
+          ) : null}
+
+          {feedback.triggerId === 'T04' && onOpenAlexProfile ? (
+            <div className="feedback-follow-action">
+              <button
+                type="button"
+                className="btn-text is-bright feedback-jump-link"
+                onClick={onOpenAlexProfile}
+                data-testid="t04-open-alex-profile-btn"
+              >
+                {messages.deductionOpenAlexProfileAction} →
+              </button>
+            </div>
+          ) : null}
+
+          {feedback.triggerId === 'T05' ? (
+            <div className="feedback-follow-action">
+              <button
+                type="button"
+                className="btn-text is-bright feedback-jump-link"
+                onClick={() => onLocate({ itemId: 'E04-B', versionId: 'v3' })}
+                data-testid="t05-open-partner-final-btn"
+              >
+                {messages.deductionOpenPartnerFinalAction} →
+              </button>
+              <button
+                type="button"
+                className="btn-text is-bright feedback-jump-link"
+                onClick={() => onLocate({ itemId: 'E02-A', versionId: 'v2' })}
+                data-testid="t05-open-death-review-btn"
+              >
+                {messages.deductionOpenDeathReviewAction} →
               </button>
             </div>
           ) : null}

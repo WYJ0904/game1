@@ -16,6 +16,7 @@ interface PartnerInterviewPanelProps {
   readonly askedTopicIds: readonly PartnerInterviewTopicId[];
   readonly hasT01Hypothesis: boolean;
   readonly hasT02Reversal: boolean;
+  readonly hasT05FinalStatement: boolean;
   readonly canShowAlternatePortrait: boolean;
   readonly portraitVariant: PartnerPortraitVariant;
   readonly pinnedItems: readonly PinnedEvidenceItem[];
@@ -26,12 +27,15 @@ interface PartnerInterviewPanelProps {
     itemId: EvidenceItemId,
     versionId?: EvidenceVersionId,
   ) => void;
-  readonly onPinStatementVersion: (versionId: 'v1' | 'v2') => void;
+  readonly onPinStatementVersion: (versionId: 'v1' | 'v2' | 'v3') => void;
   readonly onCompareV1AndV2: () => void;
+  readonly onCompareV2AndV3: () => void;
+  readonly onOpenDeathTimingReview: () => void;
   readonly onOpenRobinProfile: () => void;
 }
 
 const PHASE_ORDER: readonly PartnerInterviewPhase[] = [
+  't05_final_statement',
   't02_reversal',
   't01_hypothesis',
   'initial',
@@ -43,6 +47,7 @@ export function PartnerInterviewPanel({
   askedTopicIds,
   hasT01Hypothesis,
   hasT02Reversal,
+  hasT05FinalStatement,
   canShowAlternatePortrait,
   portraitVariant,
   pinnedItems,
@@ -52,6 +57,8 @@ export function PartnerInterviewPanel({
   onOpenEvidence,
   onPinStatementVersion,
   onCompareV1AndV2,
+  onCompareV2AndV3,
+  onOpenDeathTimingReview,
   onOpenRobinProfile,
 }: PartnerInterviewPanelProps) {
   const { messages, pick } = useI18n();
@@ -72,6 +79,8 @@ export function PartnerInterviewPanel({
 
   const phaseLabel = (phase: PartnerInterviewPhase): string => {
     switch (phase) {
+      case 't05_final_statement':
+        return messages.partnerInterviewPhaseT05;
       case 't02_reversal':
         return messages.partnerInterviewPhaseT02;
       case 't01_hypothesis':
@@ -102,6 +111,7 @@ export function PartnerInterviewPanel({
       data-testid="partner-interview-panel"
       data-t01={hasT01Hypothesis ? 'resolved' : 'pending'}
       data-t02={hasT02Reversal ? 'resolved' : 'pending'}
+      data-t05={hasT05FinalStatement ? 'resolved' : 'pending'}
       data-portrait-variant={effectiveVariant}
     >
       <div className="interview-stage-head">
@@ -112,15 +122,51 @@ export function PartnerInterviewPanel({
           <p className="interview-stage-subtitle">{messages.partnerInterviewSubtitle}</p>
         </div>
         <span className="interview-phase-indicator" data-testid="interview-phase-label">
-          {hasT02Reversal
-            ? messages.partnerInterviewPhaseT02
-            : hasT01Hypothesis
-              ? messages.partnerInterviewPhaseT01
-              : messages.partnerInterviewPhaseInitial}
+          {hasT05FinalStatement
+            ? messages.partnerInterviewPhaseT05
+            : hasT02Reversal
+              ? messages.partnerInterviewPhaseT02
+              : hasT01Hypothesis
+                ? messages.partnerInterviewPhaseT01
+                : messages.partnerInterviewPhaseInitial}
         </span>
       </div>
 
-      {hasT02Reversal ? (
+      {hasT05FinalStatement ? (
+        <div
+          className="interview-status-banner is-reversal"
+          role="status"
+          data-testid="interview-t05-banner"
+        >
+          <p>{messages.partnerInterviewT05Banner}</p>
+          <div className="interview-banner-actions">
+            <button
+              type="button"
+              className="btn-text is-bright"
+              onClick={onCompareV2AndV3}
+              data-testid="interview-compare-v2-v3-btn"
+            >
+              {messages.partnerInterviewCompareV2V3Action} →
+            </button>
+            <button
+              type="button"
+              className="btn-text"
+              onClick={onCompareV1AndV2}
+              data-testid="interview-compare-v1-v2-btn"
+            >
+              {messages.partnerInterviewCompareVersionsAction} →
+            </button>
+            <button
+              type="button"
+              className="btn-text is-bright"
+              onClick={onOpenDeathTimingReview}
+              data-testid="interview-open-death-review-btn"
+            >
+              {messages.partnerInterviewOpenDeathReviewAction} →
+            </button>
+          </div>
+        </div>
+      ) : hasT02Reversal ? (
         <div
           className="interview-status-banner is-reversal"
           role="status"

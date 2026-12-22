@@ -169,12 +169,22 @@ export function CharacterArchivePanel({
                               }
                             >
                               {portrait.variant === 'private'
-                                ? messages.partnerInterviewPortraitPrivateTab
+                                ? activeCharacter.id === 'CHAR-ALEX'
+                                  ? messages.characterAlexPortraitPrivateTab
+                                  : messages.partnerInterviewPortraitPrivateTab
                                 : messages.partnerInterviewPortraitPublicTab}
                             </button>
                           );
                         })}
                       </div>
+                    ) : null}
+                    {activeCharacter.id === 'CHAR-ALEX' && visiblePortraits.length > 1 ? (
+                      <p
+                        className="interview-portrait-unlock-note"
+                        data-testid="character-alex-portrait-unlock-note"
+                      >
+                        {messages.characterAlexPortraitUnlockedNote}
+                      </p>
                     ) : null}
                   </div>
                 ) : null}

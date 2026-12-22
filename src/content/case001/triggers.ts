@@ -31,9 +31,9 @@ export const CASE_001_TRIGGERS: readonly CaseTrigger[] = [
     },
     successFeedback: {
       'zh-CN':
-        '已记录身份联系假说：请结合电梯精确时间日志（E03-C）与伴侣原始证词（E04-B）进一步核验。',
+        '已记录身份联系待验证假说：已开放伴侣补充询问，单凭单一习惯动作不足以确认身份，请结合客观记录继续核验。',
       'en-US':
-        'Identity-link hypothesis recorded. Corroborate it using calibrated elevator timestamps (E03-C) and the partner’s original statement (E04-B).',
+        'Identity-link hypothesis recorded. Supplemental partner inquiry is now open; a single habit cannot confirm identity alone—keep corroborating against objective records.',
     },
     insufficientHint: {
       'zh-CN': '这两条记录不足以建立行为比对假说，请留意监控中的重复肢体习惯。',
@@ -194,9 +194,9 @@ export const CASE_001_TRIGGERS: readonly CaseTrigger[] = [
     },
     successFeedback: {
       'zh-CN':
-        '已解锁秘密研究档案 E06（CF-RX-07 机制法则与不可逆生育影响条目），请继续交叉印证。',
+        '已建立药物影响待验证假说，并开放秘密研究档案 E06（CF-RX-07 机制法则与不可逆生育影响条目）。请独立查阅并继续交叉印证。',
       'en-US':
-        'Unlocked research archive E06 (CF-RX-07 rules and irreversible fertility record). Continue cross-checking.',
+        'Working hypothesis on an undisclosed research agent recorded; unlocked E06 (CF-RX-07 rules and irreversible fertility record). Review independently and keep cross-checking.',
     },
     insufficientHint: {
       'zh-CN': '仅看外部装扮无法解释内在数据异常，请结合生理监测与实验室异常征象。',
@@ -268,9 +268,9 @@ export const CASE_001_TRIGGERS: readonly CaseTrigger[] = [
     },
     successFeedback: {
       'zh-CN':
-        '研究关联已确认：死后效应条目（E06-C）与 E02-B v2 已解锁。请留意其对现场发现过程的意义。',
+        '研究关联已确认：特殊条项（E06-C）、检验印证（E02-B v2）及 Alex 另一身体状态肖像已解锁。药物本身仍非本案直接死因。',
       'en-US':
-        'Research link confirmed: post-mortem clause (E06-C) and E02-B v2 are now open. Review how this bears on the discovery sequence.',
+        'Research link confirmed: post-mortem clause (E06-C), lab cross-check (E02-B v2), and Alex’s alternate physical-state portrait are now open. The agent itself is not the direct cause of death.',
     },
     insufficientHint: {
       'zh-CN': '必须使用记载“不可逆生育影响”的具体附表与法医检验结果相互印证。',
@@ -341,9 +341,9 @@ export const CASE_001_TRIGGERS: readonly CaseTrigger[] = [
     },
     successFeedback: {
       'zh-CN':
-        '已取得伴侣最终供述（E04-B v3），并完成独立死亡时间复核申请（E02-A v2 已归档）。请核实死亡是否早于到访。',
+        '已取得伴侣最终补充供述（E04-B v3），并开放独立死亡时间复核入口（E02-A v2）。伴侣自述不能替代客观法医核查。',
       'en-US':
-        'Final partner statement (E04-B v3) recorded, and supplemental death-timing forensics (E02-A v2) issued. Verify whether death preceded arrival.',
+        'Final partner statement (E04-B v3) recorded, and the independent death-timing review entry (E02-A v2) is now open. Witness self-report cannot substitute for objective forensics.',
     },
     insufficientHint: {
       'zh-CN':
@@ -711,9 +711,9 @@ export const CASE_001_TRIGGERS: readonly CaseTrigger[] = [
         'Establishes the complete independent accident chain as final equipment evidence, fully decoupled from R-8841.',
     },
     successFeedback: {
-      'zh-CN': '独立事故链已建立：请再确认法医死亡区间与伴侣到访时间线（T11）是否完整。',
+      'zh-CN': '独立事故链已建立：请继续确认法医死亡区间与伴侣到访时间线是否已完整核验。',
       'en-US':
-        'Independent accident chain established. Confirm the forensic death window versus partner arrival timeline (T11) to complete your review.',
+        'Independent accident chain established. Confirm that the forensic death window and partner arrival timeline have also been fully reconciled.',
     },
     insufficientHint: {
       'zh-CN':

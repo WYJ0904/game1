@@ -117,9 +117,9 @@ export const CASE_001_ITEMS_PART2: readonly EvidenceItem[] = [
         },
         body: {
           'zh-CN':
-            '虚构研究代号 CF-RX-07（不代表现实医学可行性）：1) 改变人体身体性征，转换状态持续至再次使用；2) 反复使用无法逆转既有生育能力损失；3) 活体使用可能引发生理监测异常及大量出汗；4) 其本身不是本案直接致死物，但其引发的异常反应属于独立环境事件链的前置波动。',
+            '虚构研究代号 CF-RX-07（纯虚构世界观设定，不代表现实医学可行性，亦不涉及任何现实药物配方或操作方法）：1) 改变人体身体性征，转换状态持续至再次使用；2) 反复使用无法逆转既有生育能力损失；3) 活体使用可能引发生理监测异常及大量出汗；4) 药物自身不是本案直接死因，其活体生理反应须与后续环境事件及死亡原因分别独立核查。',
           'en-US':
-            'Fictional project code CF-RX-07 (strictly sci-fi): 1) alters physical sex characteristics persistently until reuse; 2) repeated use cannot reverse prior fertility loss; 3) living use can cause monitoring anomalies and heavy perspiration; 4) the agent itself is not the direct cause of death, though its side effects precede the environmental trigger.',
+            'Fictional project code CF-RX-07 (strictly sci-fi worldbuilding—contains no real-world medical formulas or procedures): 1) alters physical sex characteristics persistently until reuse; 2) repeated use cannot reverse prior fertility loss; 3) living use can cause physiological monitoring anomalies and heavy perspiration; 4) the agent itself is not the direct cause of death, and its live physiological reactions must be examined separately from subsequent events and cause of death.',
         },
         keyFields: [
           {
@@ -168,15 +168,15 @@ export const CASE_001_ITEMS_PART2: readonly EvidenceItem[] = [
         unlockCondition: { triggersResolved: ['T03'] },
         summary: {
           'zh-CN':
-            '档案明确记录：反复使用药物无法逆转已发生的生育能力损失，须与 E02-B 检验结果互证。',
+            '档案明确记录：反复使用药物无法逆转已发生的生育能力损失，且仅凭外部体貌无法判断是否发生此类影响。',
           'en-US':
-            'Documents that repeated use cannot reverse prior fertility loss; must be cross-checked with E02-B lab results.',
+            'Documents that repeated use cannot reverse prior fertility loss; external appearance alone cannot indicate whether this effect occurred.',
         },
         body: {
           'zh-CN':
-            '研究备忘指出，长期或反复使用 CF-RX-07 导致的生育能力损失不可逆，即使再次转换回原身体性征也不会恢复。该记录解释了 E02-B 中的未解释生殖系统征象，且说明判断必须依赖研究与检验的共同印证。',
+            '研究备忘指出，长期或反复使用 CF-RX-07 导致的生育能力损失不可逆，即使再次转换回原身体性征也不会恢复。档案同时注明：此类不可逆生理影响不能单凭外观或表面印象推断，必须结合客观医学检验记录相互印证。',
           'en-US':
-            'Research notes confirm fertility loss from prolonged or repeated CF-RX-07 use is irreversible even after shifting back. This entry explains the unusual reproductive findings in E02-B through mutual corroboration rather than surface assumption.',
+            'Research notes confirm fertility loss from prolonged or repeated CF-RX-07 use is irreversible even after shifting back. The file stresses that such irreversible findings cannot be inferred from external appearance alone and require corroboration with objective medical examination records.',
         },
         keyFields: [
           {
@@ -184,8 +184,11 @@ export const CASE_001_ITEMS_PART2: readonly EvidenceItem[] = [
             value: { 'zh-CN': '不可逆', 'en-US': 'Irreversible' },
           },
           {
-            label: { 'zh-CN': '对应检查项', 'en-US': 'Linked Lab Item' },
-            value: { 'zh-CN': 'E02-B', 'en-US': 'E02-B' },
+            label: { 'zh-CN': '核验原则', 'en-US': 'Verification Rule' },
+            value: {
+              'zh-CN': '须与客观医学检查记录互证',
+              'en-US': 'Requires medical exam corroboration',
+            },
           },
         ],
       },

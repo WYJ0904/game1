@@ -317,7 +317,7 @@ export const enUS: MessageDictionary = {
   partnerInterviewSubtitle:
     'Branching structured interview · all prior testimony versions preserved',
   partnerInterviewPhaseInitial: 'Initial Inquiry',
-  partnerInterviewPhaseT01: 'Supplemental · T01 Hypothesis',
+  partnerInterviewPhaseT01: 'Supplemental · Identity Hypothesis',
   partnerInterviewPhaseT02: 'Post-Confrontation · Reversal',
   partnerInterviewSpeakerInvestigator: 'Investigator',
   partnerInterviewSpeakerRobin: 'Robin Hale',
@@ -332,9 +332,9 @@ export const enUS: MessageDictionary = {
   partnerInterviewPortraitUnlockedNote:
     'Alternate-appearance official portrait unlocked after confrontation',
   partnerInterviewT01Banner:
-    'T01 identity hypothesis is active: you can question the shared wrist gesture, but formal confrontation still requires calibrated timestamps and the original statement.',
+    'Identity-link working hypothesis is active: you may question the shared wrist gesture, though a single habit cannot confirm identity without independent objective records.',
   partnerInterviewT02Banner:
-    'T02 confrontation verified: Robin admits being the first finder and concealing the visit. Original statement v1 remains preserved alongside v2.',
+    'Arrival contradiction verified: Robin admits being the first finder and concealing the visit. Original statement v1 remains preserved alongside v2.',
   partnerInterviewCompareVersionsAction: 'Compare v1 vs. v2 Statements',
   partnerInterviewPinnedVersionTag: 'Pinned in Tray',
   partnerInterviewOpenProfileAction: 'Open Robin Hale Dossier',
@@ -353,4 +353,131 @@ export const enUS: MessageDictionary = {
   charactersOpenPartnerInterviewAction: 'Open Partner Interview & Statements (E04-B)',
   deductionUnlockedPortraitsLabel: 'Unlocked Portraits',
   deductionOpenPartnerSupplementalAction: 'Open Partner Supplemental Inquiry (E04-B)',
+
+  // Task 09
+  partnerInterviewPhaseT05: 'Final Statement · Agent & Scene Conduct',
+  partnerInterviewT05Banner:
+    'Final supplemental statement (v3) archived: Robin admits concealing the agent and altering the body’s physical appearance upon discovery; v1 and v2 remain intact. Witness self-report alone cannot clear causation—verify via the independent death-timing review.',
+  partnerInterviewCompareV2V3Action: 'Compare v2 vs. v3 Statements',
+  partnerInterviewOpenDeathReviewAction: 'Open Death-Timing Review (E02-A)',
+  characterAlexPortraitPrivateTab: 'Alternate Physical State',
+  characterAlexPortraitUnlockedNote:
+    'Official alternate physical-state portrait unlocked via research cross-check',
+  deductionOpenAlexProfileAction: 'Open Alex Morgan Dossier',
+  deductionOpenDeathReviewAction: 'Open Death-Timing Review Entry (E02-A)',
+  deductionOpenPartnerFinalAction: 'Open Partner Final Statement (E04-B v3)',
+
+  e05TelemetryHeading: 'Physiological Telemetry Trace Archive',
+  e05TelemetrySubtitle:
+    'Office health telemetry cache · calibrated local clock · objective sensor feed',
+  e05TelemetryClockTag: 'Calibrated Clock · 20:40–20:54',
+  e05TelemetrySignalWarningTitle: 'Evidentiary Boundary: Signal Loss ≠ Death',
+  e05TelemetrySignalWarningBody:
+    'Telemetry signal dropout after 20:52 records sensor disconnection only and is never proof of medical time of death. Time of death must be expressed via independent forensic interval.',
+  e05TelemetryAxisStart: '20:40 Baseline',
+  e05TelemetryAxisMid: '20:43 Steady',
+  e05TelemetryAxisSpike: '20:47 Abrupt Spike',
+  e05TelemetryAxisDropout: '20:52+ Signal Lost',
+  e05TelemetryLegendHr: 'Heart-Rate Index (Solid)',
+  e05TelemetryLegendPerspiration: 'Perspiration Index (Muted)',
+  e05TelemetryLegendDropout: 'Sensor Disconnection (Dashed · Not Death)',
+  e05TelemetryCheckpointsLabel: 'Select timestamp checkpoint to inspect raw readout',
+  e05TelemetryReadoutTimeLabel: 'Timestamp',
+  e05TelemetryReadoutSourceLabel: 'Record Source',
+  e05TelemetryReadoutChannelLabel: 'Sensor Channel',
+  e05TelemetryReadoutHrLabel: 'Heart-Rate Reading',
+  e05TelemetryReadoutPerspirationLabel: 'Perspiration Index',
+  e05TelemetryReadoutStatusLabel: 'Objective Status',
+  e05TelemetryOpenEnvLogAction: 'Switch to Environmental Event Log (E05-B)',
+  e05TelemetryOpenForensicsAction: 'Review Forensic Records (E02)',
+
+  e05EnvHeading: 'Local Environmental Controller Event Archive',
+  e05EnvSubtitle:
+    'Local smart-environment controller export · preserves raw timestamps and states',
+  e05EnvFilterAll: 'All Events',
+  e05EnvFilterSensor: 'Env Sensor',
+  e05EnvFilterController: 'Local Controller',
+  e05EnvDetailSourceLabel: 'Record Source',
+  e05EnvDetailStatusLabel: 'Logged State',
+  e05EnvDetailScopeLabel: 'Archival Note',
+  e05EnvBoundaryNote:
+    'Preserves raw local sensor and controller timestamps, sources, and exclusive-control state for subsequent system auditing without prematurely determining final accident causation.',
+  e05EnvOpenTelemetryAction: 'Switch to Physiological Telemetry (E05-A)',
+
+  e06DossierHeading: 'Secret Research Dossier · CF-RX-07',
+  e06DossierClassification: 'Alex Morgan Private R&D Archive · Staged Access',
+  e06DossierFictionBanner:
+    'Fictional Worldbuilding Notice: All CF-RX-07 rules are strictly fictional sci-fi mechanics and provide no real-world pharmaceutical formulas or procedures.',
+  e06IndexLabel: 'Dossier Index (Unlocked Sections Only)',
+  e06IndexRulesTab: 'E06-A · Rules & Live Reactions',
+  e06IndexFertilityTab: 'E06-B · Irreversible Fertility Annex',
+  e06IndexPostMortemTab: 'E06-C · Post-Mortem Clause',
+  e06IndexSealedClauseNote:
+    '1 additional special clause remains sealed pending archival cross-verification with existing medical findings.',
+  e06RulesHeading: 'CF-RX-07 Formal Fictional Rules',
+  e06Rule1Title: 'Rule 01 · Persistent Physical Conversion',
+  e06Rule1Body:
+    'Alters physical sex characteristics; the converted physical state persists continuously until the agent is used again.',
+  e06Rule2Title: 'Rule 02 · Irreversible Fertility Loss',
+  e06Rule2Body:
+    'Repeated use cannot reverse prior fertility loss, even after shifting back to the original physical state.',
+  e06Rule3Title: 'Rule 03 · Live Physiological Side Effects',
+  e06Rule3Body:
+    'Living use can trigger abrupt heart-rate anomalies, physiological telemetry spikes, and heavy perspiration.',
+  e06Rule4SealedTitle: 'Rule 04 · Special Clause (Sealed Pending Verification)',
+  e06Rule4SealedBody:
+    'This clause remains restricted until existing research annexes are corroborated against objective medical records.',
+  e06Rule4UnlockedTitle: 'Rule 04 · Post-Mortem Effect (Unlocked · See E06-C)',
+  e06Rule4UnlockedBody:
+    'Within a brief post-mortem window, use can still alter certain physical sex characteristics, without revival or living physiological reactions.',
+  e06Rule5Title: 'Rule 05 · Non-Fatal Boundary',
+  e06Rule5Body:
+    'CF-RX-07 itself is not the direct cause of death; its side-effect fluctuations must be assessed separately from actual cause of death.',
+  e06FertilityHeading: 'Irreversible Fertility Impact · Verification Points',
+  e06FertilityCycleLabel: 'Repeated Conversion Cycles',
+  e06FertilityCycleBody:
+    'Across repeated applications, external physical sex characteristics shift persistently with each use.',
+  e06FertilityIrreversibleLabel: 'Irreversible Biological Marker',
+  e06FertilityIrreversibleBody:
+    'Fertility loss already incurred never reverses; this cannot be inferred from attire or external appearance alone and requires corroboration with objective medical records.',
+  e06FertilityBoundaryNote:
+    'Scope note: fertility loss documents a long-term side effect of the fictional agent only and never establishes cause of death or criminal guilt.',
+  e06PostMortemHeading: 'Post-Mortem Effect Clause · Scope vs. Limits',
+  e06PostMortemChangesLabel: 'What Can Shift Post-Mortem',
+  e06PostMortemChangesBody:
+    'Applying CF-RX-07 within a brief post-mortem window can alter certain physical sex characteristics, leaving the body in a different physical state than at the moment of death.',
+  e06PostMortemNoLiveLabel: 'What Never Occurs',
+  e06PostMortemNoLiveBody:
+    'It never revives the deceased and produces zero living physiological responses (no heart-rate spike or perspiration); it cannot explain living telemetry anomalies.',
+  e06PostMortemBoundaryNote:
+    'Investigative scope: fairly discloses post-mortem physical alteration while requiring separate verification of first-finder conduct and independent death timing.',
+  e06OpenLabRecordAction: 'Cross-Check Forensic Lab Addendum (E02-B)',
+  e06OpenPartnerInterviewAction: 'Open Partner Interview & Statements (E04-B)',
+  e06OpenAlexProfileAction: 'Open Alex Morgan Dossier',
+
+  e02ResearchLinkHeading: 'Research Archive Cross-Link',
+  e02ResearchLinkPendingBody:
+    'Partial sections of the secret research archive (E06) are now accessible; review these unexplained reproductive findings alongside the research records.',
+  e02ResearchLinkConfirmedHeading: 'Corroborated Against CF-RX-07 Research Archive',
+  e02ResearchLinkConfirmedBody:
+    'Observed reproductive lab findings align with CF-RX-07’s irreversible fertility loss (see v2). The agent itself is not the direct cause of death, and Alex Morgan’s alternate physical-state portrait is now archived.',
+  e02ResearchCompareV1V2Action: 'Compare E02-B v1 vs. v2',
+  e02OpenResearchArchiveAction: 'Open Secret Research Dossier (E06)',
+  e02OpenPostMortemClauseAction: 'Open Post-Mortem Clause (E06-C)',
+  e02DeathReviewHeading: 'Independent Death-Timing Review Request',
+  e02DeathReviewPendingStatus: 'Awaiting Verification Basis',
+  e02DeathReviewPendingBody:
+    'This entry requests an independent forensic review of whether death occurred prior to post-incident visitor arrival. It opens once a concrete gap regarding post-incident scene changes is established.',
+  e02DeathReviewReadyStatus: 'Review Basis Met · Ready to Request',
+  e02DeathReviewReadyBody:
+    'The partner’s final statement involves post-discovery conduct at the scene, yet witness self-report alone can never rule out causation. Submit below to open the independent death-timing forensic review (E02-A v2).',
+  e02DeathReviewRequestAction: 'Request & Open Independent Death-Timing Review',
+  e02DeathReviewArchivedStatus: 'Independent Death-Timing Review Archived (v2)',
+  e02DeathReviewArchivedSummary:
+    'Independent physical and forensic review places death within 20:52–21:00—objectively preceding the ~21:10 elevator arrival rather than relying on witness claim; preliminary summary v1 remains intact for comparison.',
+  e02DeathReviewBoundaryNote:
+    'Review scope: addresses whether death preceded partner arrival without preempting full technical auditing of equipment logs and final accident causation.',
+  e02DeathReviewCompareAction: 'Compare v1 vs. v2 Forensics',
+  e02DeathReviewOpenPartnerAction: 'Inspect Partner Statement Archive (E04-B)',
+  e02DeathReviewOpenTelemetryAction: 'Inspect Physiological Telemetry (E05-A)',
 };
