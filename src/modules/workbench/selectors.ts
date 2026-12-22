@@ -305,6 +305,10 @@ export function isRobinAlternatePortraitUnlocked(progress: CaseProgressState): b
   return progress.unlockedPortraitAssetIds.includes('ASSET-CHAR-ROBIN-PRIVATE');
 }
 
+export function isAlexAlternatePortraitUnlocked(progress: CaseProgressState): boolean {
+  return progress.unlockedPortraitAssetIds.includes('ASSET-CHAR-ALEX-PRIVATE');
+}
+
 export function isPartnerInterviewNodeUnlocked(
   progress: CaseProgressState,
   node: PartnerInterviewNode,

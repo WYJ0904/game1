@@ -800,9 +800,9 @@ export const CASE_001_ITEMS_PART1: readonly EvidenceItem[] = [
       'en-US': '20:40–20:47 Physiological Telemetry Anomaly',
     },
     requestGuide: {
-      'zh-CN': '已随授权技术档案开放；可与 E02-B 交叉印证以请求研究档案（E06）。',
+      'zh-CN': '已随授权技术档案开放；保存案发当晚办公区校对后的原始生理监测曲线。',
       'en-US':
-        'Open under technical archive access; cross-check with E02-B to request research records (E06).',
+        'Open under technical archive access; preserves calibrated office physiological telemetry from incident night.',
     },
     tags: [
       { 'zh-CN': '客观事实', 'en-US': 'Objective Fact' },
@@ -861,9 +861,10 @@ export const CASE_001_ITEMS_PART1: readonly EvidenceItem[] = [
       'en-US': '20:49 Automated Task Start & Alarm',
     },
     requestGuide: {
-      'zh-CN': '可与管理端审计记录（E10）对照核验时间先后。',
+      'zh-CN':
+        '保存本地环境控制器的原始任务启动、独占状态与告警时序记录，可供后续系统审计核查。',
       'en-US':
-        'Can be cross-checked against management audit logs (E10) to verify event timing.',
+        'Preserves raw local controller task-start, exclusive-control, and alarm timestamps for subsequent system auditing.',
     },
     tags: [
       { 'zh-CN': '客观事实', 'en-US': 'Objective Fact' },
@@ -886,9 +887,9 @@ export const CASE_001_ITEMS_PART1: readonly EvidenceItem[] = [
         },
         body: {
           'zh-CN':
-            '本地校对时钟显示：20:49，因办公区环境指标波动，系统自动任务启动并锁定该区域虚构智能玻璃组件的“独占控制”状态。20:52，正在运行的自动环境任务本身触发事故告警。此运行链起点明确早于 20:50 的管理端查看及 20:51 的外部请求。',
+            '本地校对时钟记录：20:49，办公区环境指标出现明显波动后，本地智能环境控制系统自动启动环境调节任务，并取得该区域虚构智能玻璃组件的“独占控制”状态。20:52，运行中的自动环境任务上报安全事故告警。记录完整保留原始设备时钟、来源与任务状态，具体事故成因须另行结合工程与审计记录核实。',
           'en-US':
-            'Calibrated local logs show an automated task launched at 20:49 in response to fluctuating office conditions, acquiring exclusive control over the fictional smart-glass assembly. At 20:52, that active automated task raised the accident alarm. Its start strictly precedes the 20:50 management lookup and 20:51 external request.',
+            'Calibrated local controller logs record an automated environmental task launching at 20:49 following abrupt office condition fluctuations, acquiring “Exclusive Control” over the fictional smart-glass assembly. At 20:52, that active automated task raised a safety fault alarm. Raw timestamps, source identifiers, and states are preserved for independent engineering and system review.',
         },
         keyFields: [
           {

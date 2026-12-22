@@ -296,7 +296,7 @@ export const zhCN: MessageDictionary = {
   partnerInterviewHeading: '伴侣访谈室 · Robin Hale',
   partnerInterviewSubtitle: '分支式固定问询记录 · 每次核实保留历史证词版本',
   partnerInterviewPhaseInitial: '初次询问',
-  partnerInterviewPhaseT01: '补充询问 · T01 身份假说',
+  partnerInterviewPhaseT01: '补充询问 · 身份联系假说',
   partnerInterviewPhaseT02: '质证后补充 · 身份与到访',
   partnerInterviewSpeakerInvestigator: '调查顾问',
   partnerInterviewSpeakerRobin: 'Robin Hale',
@@ -310,9 +310,9 @@ export const zhCN: MessageDictionary = {
   partnerInterviewPortraitPrivateTab: '另一外观肖像',
   partnerInterviewPortraitUnlockedNote: '已按质证结论解锁另一外观正式肖像',
   partnerInterviewT01Banner:
-    '已接入 T01 身份联系假说：可向伴侣追问腕部习惯，但仍须结合客观时间日志与原始证词正式质证。',
+    '已建立身份联系待验证假说：可向伴侣追问腕部习惯；单凭单一动作不足以确认身份，仍须结合独立客观记录核验。',
   partnerInterviewT02Banner:
-    'T02 质证成立：Robin 已承认第一发现人身份与隐瞒到访经过。原始证词 v1 完整保留，补充证词 v2 已归档。',
+    '到访矛盾已获质证：Robin 已承认第一发现人身份与隐瞒到访经过。原始证词 v1 完整保留，补充证词 v2 已归档。',
   partnerInterviewCompareVersionsAction: '对照查看 v1 与 v2 证词',
   partnerInterviewPinnedVersionTag: '已固定至比对栏',
   partnerInterviewOpenProfileAction: '查看 Robin Hale 人物档案',
@@ -330,4 +330,126 @@ export const zhCN: MessageDictionary = {
   charactersOpenPartnerInterviewAction: '前往伴侣访谈与证词档案（E04-B）',
   deductionUnlockedPortraitsLabel: '解锁人物肖像',
   deductionOpenPartnerSupplementalAction: '前往伴侣补充询问（E04-B）',
+
+  // Task 09
+  partnerInterviewPhaseT05: '最终补充供述 · 药物与现场行为',
+  partnerInterviewT05Banner:
+    '伴侣最终补充供述（v3）已归档：Robin 承认隐瞒药物及发现死者后改变现场外观，v1 与 v2 原始笔录完整保留。注意：单凭伴侣自述不能认定其未造成死亡，须结合独立死亡时间复核查证。',
+  partnerInterviewCompareV2V3Action: '对照查看 v2 与 v3 证词',
+  partnerInterviewOpenDeathReviewAction: '前往独立死亡时间复核（E02-A）',
+  characterAlexPortraitPrivateTab: '另一身体状态肖像',
+  characterAlexPortraitUnlockedNote: '已按研究交叉印证结果解锁另一身体状态正式肖像',
+  deductionOpenAlexProfileAction: '查看 Alex Morgan 人物档案',
+  deductionOpenDeathReviewAction: '前往死亡时间复核入口（E02-A）',
+  deductionOpenPartnerFinalAction: '查阅伴侣最终补充供述（E04-B v3）',
+
+  e05TelemetryHeading: '生理监测原始曲线档案',
+  e05TelemetrySubtitle: '办公区健康监测缓存 · 经校对当地时间 · 客观传感器记录',
+  e05TelemetryClockTag: '校对时钟 · 20:40—20:54',
+  e05TelemetrySignalWarningTitle: '监测解读边界：信号缺失不等同于死亡',
+  e05TelemetrySignalWarningBody:
+    '20:52 之后的信号中断仅代表传感器连接丢失，绝不能直接视为医学死亡时刻；死亡时间须由法医独立区间鉴定确认。',
+  e05TelemetryAxisStart: '20:40 基线',
+  e05TelemetryAxisMid: '20:43 稳定',
+  e05TelemetryAxisSpike: '20:47 骤升异常',
+  e05TelemetryAxisDropout: '20:52+ 信号缺失',
+  e05TelemetryLegendHr: '心率波动指数（实线）',
+  e05TelemetryLegendPerspiration: '体表出汗指标（灰线）',
+  e05TelemetryLegendDropout: '传感器失联区段（虚线 · 非死亡证明）',
+  e05TelemetryCheckpointsLabel: '选择时间节点核查原始读数',
+  e05TelemetryReadoutTimeLabel: '记录时刻',
+  e05TelemetryReadoutSourceLabel: '数据来源',
+  e05TelemetryReadoutChannelLabel: '监测通道',
+  e05TelemetryReadoutHrLabel: '心率读数',
+  e05TelemetryReadoutPerspirationLabel: '出汗指标',
+  e05TelemetryReadoutStatusLabel: '客观状态说明',
+  e05TelemetryOpenEnvLogAction: '切换查看环境系统日志（E05-B）',
+  e05TelemetryOpenForensicsAction: '回看法医检验档案（E02）',
+
+  e05EnvHeading: '办公区环境控制原始事件日志',
+  e05EnvSubtitle: '本地智能环境控制系统导出 · 完整保留原始时序与设备状态',
+  e05EnvFilterAll: '全部事件',
+  e05EnvFilterSensor: '环境传感',
+  e05EnvFilterController: '本地控制器',
+  e05EnvDetailSourceLabel: '记录来源',
+  e05EnvDetailStatusLabel: '原始状态',
+  e05EnvDetailScopeLabel: '归档说明',
+  e05EnvBoundaryNote:
+    '本日志仅保留本地环境传感器与控制器的原始时间、来源及独占控制状态，供后续系统审计使用；事故具体成因须另行核查。',
+  e05EnvOpenTelemetryAction: '切换查看生理监测曲线（E05-A）',
+
+  e06DossierHeading: '秘密研究档案 · CF-RX-07',
+  e06DossierClassification: 'Alex Morgan 未公开研发库 · 分阶段解锁档案',
+  e06DossierFictionBanner:
+    '虚构世界观声明：本档案全部药物法则均属科幻故事设定，不代表现实医学可行性，不提供任何现实药物配方或操作方法。',
+  e06IndexLabel: '档案目录（仅显示当前已开放条项）',
+  e06IndexRulesTab: 'E06-A · 机制法则与活体反应',
+  e06IndexFertilityTab: 'E06-B · 不可逆生育影响附表',
+  e06IndexPostMortemTab: 'E06-C · 死后效应特殊条项',
+  e06IndexSealedClauseNote:
+    '尚有 1 项特殊条项处于封存状态，须先完成研究记录与既有医学征象的交叉核验。',
+  e06RulesHeading: 'CF-RX-07 明确世界观法则',
+  e06Rule1Title: '法则 01 · 身体性征转换与持续性',
+  e06Rule1Body: '使用后可改变人体身体性征，转换后的身体状态将持续保持，直至再次使用。',
+  e06Rule2Title: '法则 02 · 不可逆生育能力损失',
+  e06Rule2Body:
+    '反复使用无法逆转已经发生的生育能力损失，即使再次转换回原身体性征也不会恢复。',
+  e06Rule3Title: '法则 03 · 活体生理反应',
+  e06Rule3Body: '活体使用可能引发突发心率波动、生理监测异常及大量出汗。',
+  e06Rule4SealedTitle: '法则 04 · 特殊条项（待交叉核验开放）',
+  e06Rule4SealedBody:
+    '本条项当前尚未满足查阅条件，请先完成已有研究附表与客观医学记录的印证。',
+  e06Rule4UnlockedTitle: '法则 04 · 死后效应（已解锁，详见 E06-C）',
+  e06Rule4UnlockedBody:
+    '在短时间死后窗口内使用仍可改变部分身体性征，但绝不会使死者复活，也不产生与活体相同的生理反应。',
+  e06Rule5Title: '法则 05 · 非直接死因边界',
+  e06Rule5Body:
+    'CF-RX-07 自身并非本案的直接死因；其副作用引发的监测波动须与死亡原因分别核查。',
+  e06FertilityHeading: '不可逆生育能力影响 · 核验要点',
+  e06FertilityCycleLabel: '反复转换周期',
+  e06FertilityCycleBody:
+    '长期或反复使用药物进行身体状态转换时，外部身体性征可随再次使用而变化。',
+  e06FertilityIrreversibleLabel: '不可逆生理印记',
+  e06FertilityIrreversibleBody:
+    '已经发生的生育能力损失不可逆转；此特征无法仅凭外部穿着或体貌判断，须与客观医学检验记录相互印证。',
+  e06FertilityBoundaryNote:
+    '档案记录边界：生育能力损失仅说明长期使用该研究药物的生理影响，不直接等同于本案死因或任何罪责推断。',
+  e06PostMortemHeading: '死后效应特殊条项 · 效应与限度对照',
+  e06PostMortemChangesLabel: '死后可发生的变化',
+  e06PostMortemChangesBody:
+    '在短时间死后窗口内使用 CF-RX-07，仍可改变部分外部与身体性征，使死者呈现与死亡瞬间不同的身体外观。',
+  e06PostMortemNoLiveLabel: '绝不会产生的结果',
+  e06PostMortemNoLiveBody:
+    '绝不会使死者复活，也不会诱发心率骤升、大量出汗等活体生理反应；死后用药不构成活体生理监测异常的原因。',
+  e06PostMortemBoundaryNote:
+    '调查意义：该条项公平披露了死后外观变化的可能性，但仍须结合第一发现经过与独立法医死亡时间复核分别查证。',
+  e06OpenLabRecordAction: '对照查阅法医检验附件（E02-B）',
+  e06OpenPartnerInterviewAction: '前往伴侣访谈与证词（E04-B）',
+  e06OpenAlexProfileAction: '查阅 Alex Morgan 人物档案',
+
+  e02ResearchLinkHeading: '研究档案联动状态',
+  e02ResearchLinkPendingBody:
+    '秘密研究档案（E06）已开放部分条目；可将本项未解释的生殖系统征象与研究记录对照核验。',
+  e02ResearchLinkConfirmedHeading: '已与 CF-RX-07 研究档案完成交叉印证',
+  e02ResearchLinkConfirmedBody:
+    '实验室观察到的生殖系统征象与 CF-RX-07 不可逆生育影响记录一致（详见 v2）。药物自身仍非直接死因，且 Alex Morgan 另一身体状态肖像已同步归档。',
+  e02ResearchCompareV1V2Action: '对照查看 E02-B v1 与 v2',
+  e02OpenResearchArchiveAction: '查阅秘密研究档案（E06）',
+  e02OpenPostMortemClauseAction: '查阅死后效应特殊条项（E06-C）',
+  e02DeathReviewHeading: '死亡时间独立复核申请入口',
+  e02DeathReviewPendingStatus: '等待复核依据',
+  e02DeathReviewPendingBody:
+    '本入口用于针对“死亡是否早于案发后访客到场”申请独立法医复核。在查明现场外观变化与到访证词的关键缺口前，暂无法提交正式复核申请。',
+  e02DeathReviewReadyStatus: '复核条件已具备 · 可提交申请',
+  e02DeathReviewReadyBody:
+    '伴侣最终供述涉及发现死者后的现场操作，但单凭证人自述绝不能认定未造成死亡。请通过下方入口调阅基于物理与法医证据的独立死亡时间复核（E02-A v2）。',
+  e02DeathReviewRequestAction: '提交并调阅独立死亡时间复核',
+  e02DeathReviewArchivedStatus: '独立死亡时间复核已归档（v2）',
+  e02DeathReviewArchivedSummary:
+    '独立法医复核确认死亡落于 20:52—21:00 区间，客观早于约 21:10 的电梯到访记录，非仅凭任何证人主观陈述；v1 初始摘要完整保留可供对照。',
+  e02DeathReviewBoundaryNote:
+    '核验边界：本复核回答死亡区间与伴侣到访的先后关系，但不提前替代后续设备运行与最终事故因果链的完整审计。',
+  e02DeathReviewCompareAction: '对照查看 v1 与 v2 鉴定',
+  e02DeathReviewOpenPartnerAction: '对照查阅伴侣证词档案（E04-B）',
+  e02DeathReviewOpenTelemetryAction: '对照查阅生理监测档案（E05-A）',
 };

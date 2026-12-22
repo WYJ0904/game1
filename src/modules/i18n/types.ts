@@ -322,4 +322,108 @@ export interface MessageDictionary {
   readonly charactersOpenPartnerInterviewAction: string;
   readonly deductionUnlockedPortraitsLabel: string;
   readonly deductionOpenPartnerSupplementalAction: string;
+
+  // Task 09 — E05 Telemetry & Environment, E06 Research Dossier, E04 v3 Final Statement, E02 Autopsy Review & Alex Portrait
+  readonly partnerInterviewPhaseT05: string;
+  readonly partnerInterviewT05Banner: string;
+  readonly partnerInterviewCompareV2V3Action: string;
+  readonly partnerInterviewOpenDeathReviewAction: string;
+  readonly characterAlexPortraitPrivateTab: string;
+  readonly characterAlexPortraitUnlockedNote: string;
+  readonly deductionOpenAlexProfileAction: string;
+  readonly deductionOpenDeathReviewAction: string;
+  readonly deductionOpenPartnerFinalAction: string;
+
+  // E05 — Telemetry & Environmental Archive
+  readonly e05TelemetryHeading: string;
+  readonly e05TelemetrySubtitle: string;
+  readonly e05TelemetryClockTag: string;
+  readonly e05TelemetrySignalWarningTitle: string;
+  readonly e05TelemetrySignalWarningBody: string;
+  readonly e05TelemetryAxisStart: string;
+  readonly e05TelemetryAxisMid: string;
+  readonly e05TelemetryAxisSpike: string;
+  readonly e05TelemetryAxisDropout: string;
+  readonly e05TelemetryLegendHr: string;
+  readonly e05TelemetryLegendPerspiration: string;
+  readonly e05TelemetryLegendDropout: string;
+  readonly e05TelemetryCheckpointsLabel: string;
+  readonly e05TelemetryReadoutTimeLabel: string;
+  readonly e05TelemetryReadoutSourceLabel: string;
+  readonly e05TelemetryReadoutChannelLabel: string;
+  readonly e05TelemetryReadoutHrLabel: string;
+  readonly e05TelemetryReadoutPerspirationLabel: string;
+  readonly e05TelemetryReadoutStatusLabel: string;
+  readonly e05TelemetryOpenEnvLogAction: string;
+  readonly e05TelemetryOpenForensicsAction: string;
+
+  readonly e05EnvHeading: string;
+  readonly e05EnvSubtitle: string;
+  readonly e05EnvFilterAll: string;
+  readonly e05EnvFilterSensor: string;
+  readonly e05EnvFilterController: string;
+  readonly e05EnvDetailSourceLabel: string;
+  readonly e05EnvDetailStatusLabel: string;
+  readonly e05EnvDetailScopeLabel: string;
+  readonly e05EnvBoundaryNote: string;
+  readonly e05EnvOpenTelemetryAction: string;
+
+  // E06 — Secret Research Dossier
+  readonly e06DossierHeading: string;
+  readonly e06DossierClassification: string;
+  readonly e06DossierFictionBanner: string;
+  readonly e06IndexLabel: string;
+  readonly e06IndexRulesTab: string;
+  readonly e06IndexFertilityTab: string;
+  readonly e06IndexPostMortemTab: string;
+  readonly e06IndexSealedClauseNote: string;
+  readonly e06RulesHeading: string;
+  readonly e06Rule1Title: string;
+  readonly e06Rule1Body: string;
+  readonly e06Rule2Title: string;
+  readonly e06Rule2Body: string;
+  readonly e06Rule3Title: string;
+  readonly e06Rule3Body: string;
+  readonly e06Rule4SealedTitle: string;
+  readonly e06Rule4SealedBody: string;
+  readonly e06Rule4UnlockedTitle: string;
+  readonly e06Rule4UnlockedBody: string;
+  readonly e06Rule5Title: string;
+  readonly e06Rule5Body: string;
+  readonly e06FertilityHeading: string;
+  readonly e06FertilityCycleLabel: string;
+  readonly e06FertilityCycleBody: string;
+  readonly e06FertilityIrreversibleLabel: string;
+  readonly e06FertilityIrreversibleBody: string;
+  readonly e06FertilityBoundaryNote: string;
+  readonly e06PostMortemHeading: string;
+  readonly e06PostMortemChangesLabel: string;
+  readonly e06PostMortemChangesBody: string;
+  readonly e06PostMortemNoLiveLabel: string;
+  readonly e06PostMortemNoLiveBody: string;
+  readonly e06PostMortemBoundaryNote: string;
+  readonly e06OpenLabRecordAction: string;
+  readonly e06OpenPartnerInterviewAction: string;
+  readonly e06OpenAlexProfileAction: string;
+
+  // E02 — Autopsy & Research Cross-Link + Death-Timing Supplemental Review Entry
+  readonly e02ResearchLinkHeading: string;
+  readonly e02ResearchLinkPendingBody: string;
+  readonly e02ResearchLinkConfirmedHeading: string;
+  readonly e02ResearchLinkConfirmedBody: string;
+  readonly e02ResearchCompareV1V2Action: string;
+  readonly e02OpenResearchArchiveAction: string;
+  readonly e02OpenPostMortemClauseAction: string;
+  readonly e02DeathReviewHeading: string;
+  readonly e02DeathReviewPendingStatus: string;
+  readonly e02DeathReviewPendingBody: string;
+  readonly e02DeathReviewReadyStatus: string;
+  readonly e02DeathReviewReadyBody: string;
+  readonly e02DeathReviewRequestAction: string;
+  readonly e02DeathReviewArchivedStatus: string;
+  readonly e02DeathReviewArchivedSummary: string;
+  readonly e02DeathReviewBoundaryNote: string;
+  readonly e02DeathReviewCompareAction: string;
+  readonly e02DeathReviewOpenPartnerAction: string;
+  readonly e02DeathReviewOpenTelemetryAction: string;
 }

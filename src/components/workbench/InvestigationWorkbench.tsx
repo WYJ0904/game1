@@ -18,11 +18,14 @@ import {
   getVisibleEvidencePackages,
   getVisibleItemAttachments,
   getVisiblePartnerInterviewNodes,
+  isAlexAlternatePortraitUnlocked,
   isRobinAlternatePortraitUnlocked,
+  isVersionUnlocked,
   locatePinnedEvidence,
   removePinnedEvidence,
   replayOpening,
   replacePinnedVersion,
+  requestDeathTimingReview,
   resetArchiveFilters,
   resolvePinnedItemView,
   returnToArchiveList,
@@ -269,7 +272,15 @@ export function InvestigationWorkbench({
 
   const hasT01Hypothesis = state.progress.resolvedTriggerIds.includes('T01');
   const hasT02Reversal = state.progress.resolvedTriggerIds.includes('T02');
+  const hasT05FinalStatement = state.progress.resolvedTriggerIds.includes('T05');
   const canShowRobinAlternatePortrait = isRobinAlternatePortraitUnlocked(state.progress);
+  const canShowAlexAlternatePortrait = isAlexAlternatePortraitUnlocked(state.progress);
+  const hasE05Unlocked = state.progress.unlockedItemIds.includes('E05-A');
+  const hasE06Unlocked = state.progress.unlockedItemIds.includes('E06-A');
+  const hasE06CUnlocked = state.progress.unlockedItemIds.includes('E06-C');
+  const hasE02BV2Unlocked = isVersionUnlocked(pack, state.progress, 'E02-B', 'v2');
+  const hasT05DeathReviewOpen =
+    hasT05FinalStatement && isVersionUnlocked(pack, state.progress, 'E02-A', 'v2');
 
   const caseTitle = pick(pack.metadata.publicTitle) || messages.workbenchTitleFallback;
 
@@ -298,6 +309,31 @@ export function InvestigationWorkbench({
       const withV2 = selectEvidenceVersion(pack, prev, 'E04-B', 'v2');
       return setCompareVersion(pack, withV2, 'E04-B', 'v1');
     });
+  }, [pack, updateState]);
+
+  const handleCompareE04V2V3 = useCallback(() => {
+    updateState((prev) => {
+      const withV3 = selectEvidenceVersion(pack, prev, 'E04-B', 'v3');
+      return setCompareVersion(pack, withV3, 'E04-B', 'v2');
+    });
+  }, [pack, updateState]);
+
+  const handleCompareE02Versions = useCallback(
+    (itemId: 'E02-A' | 'E02-B', primaryVersionId: 'v2', referenceVersionId: 'v1') => {
+      updateState((prev) => {
+        const withPrimary = selectEvidenceItem(pack, prev, itemId, primaryVersionId);
+        return setCompareVersion(pack, withPrimary, itemId, referenceVersionId);
+      });
+    },
+    [pack, updateState],
+  );
+
+  const handleOpenDeathTimingReview = useCallback(() => {
+    updateState((prev) => selectEvidenceItem(pack, prev, 'E02-A'));
+  }, [pack, updateState]);
+
+  const handleRequestDeathTimingReview = useCallback(() => {
+    updateState((prev) => requestDeathTimingReview(pack, prev));
   }, [pack, updateState]);
 
   const handleCompleteOpening = useCallback(() => {
@@ -424,6 +460,7 @@ export function InvestigationWorkbench({
                 askedTopicIds: state.partnerInterview.askedTopicIds,
                 hasT01Hypothesis,
                 hasT02Reversal,
+                hasT05FinalStatement,
                 canShowAlternatePortrait: canShowRobinAlternatePortrait,
                 portraitVariant: state.partnerInterview.portraitVariant,
                 unlockedItemIds: state.progress.unlockedItemIds,
@@ -432,7 +469,21 @@ export function InvestigationWorkbench({
                 onSelectPortraitVariant: (variant) =>
                   updateState((prev) => setPartnerPortraitVariant(prev, variant)),
                 onCompareV1AndV2: handleCompareE04V1V2,
+                onCompareV2AndV3: handleCompareE04V2V3,
+                onOpenDeathTimingReview: handleOpenDeathTimingReview,
                 onOpenRobinProfile: handleOpenRobinProfile,
+              }}
+              medicalResearch={{
+                unlockedItemIds: state.progress.unlockedItemIds,
+                hasE05Unlocked,
+                hasE06Unlocked,
+                hasE06CUnlocked,
+                hasE02BV2Unlocked,
+                hasT05DeathReviewOpen,
+                hasAlexAlternatePortrait: canShowAlexAlternatePortrait,
+                deathTimingReviewRequested: state.deathTimingReviewRequested,
+                onRequestDeathTimingReview: handleRequestDeathTimingReview,
+                onCompareE02Versions: handleCompareE02Versions,
               }}
               attachments={activeAttachments}
               pinnedItems={state.pinnedItems}
@@ -497,6 +548,7 @@ export function InvestigationWorkbench({
                 ? () => onSubmitDeduction(task05Bridge)
                 : runFormalDeduction
             }
+            onOpenAlexProfile={handleOpenVictimProfile}
           />
         </div>
       </section>

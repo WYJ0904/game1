@@ -88,6 +88,7 @@ describe('Case 001 formal content model & validator', () => {
     expect(charAssets).toHaveLength(14);
     const mountedPortraitIds = new Set([
       'ASSET-CHAR-ALEX-PUBLIC',
+      'ASSET-CHAR-ALEX-PRIVATE',
       'ASSET-CHAR-ROBIN-PUBLIC',
       'ASSET-CHAR-ROBIN-PRIVATE',
       'ASSET-CHAR-DANIEL',

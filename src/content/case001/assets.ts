@@ -3,11 +3,16 @@ import type { MediaAssetEntry } from '../caseSchema.ts';
 export const DRIVE_CHARACTER_FOLDER_URL =
   'https://drive.google.com/drive/folders/1GthYsmgYik3emofNgcFavOdCFXss1xLk';
 
-const VERIFIED_LOCAL_PORTRAIT_META = (filename: string, sha256: string, bytes: number) =>
+const VERIFIED_LOCAL_PORTRAIT_META = (
+  filename: string,
+  sha256: string,
+  bytes: number,
+  mountTask: 'Task 08' | 'Task 09' = 'Task 08',
+) =>
   ({
     planRecorded: true,
     physicallyInspectedThisSession: true,
-    planSourceRef: 'Game1_裂痕档案_V1.0正式开发计划书.txt §3 / Task 08',
+    planSourceRef: `Game1_裂痕档案_V1.0正式开发计划书.txt §3 / ${mountTask}`,
     lastCheckOutcome: {
       'zh-CN': `已从官方人物素材归档核验并挂载至 public/assets/characters/${filename}（895×1120 JPEG，${bytes} bytes，SHA-256 ${sha256}），原件保留于 Google Drive「素材／游戏素材／人物」，不展示任何幕后设定参考表。`,
       'en-US': `Verified from official character asset archive and mounted at public/assets/characters/${filename} (895×1120 JPEG, ${bytes} bytes, SHA-256 ${sha256}). Original retained in Google Drive; no reference sheets mounted.`,
@@ -21,18 +26,6 @@ const MOUNTED_PORTRAIT_NOTE = {
     'Physically verified official character portrait (895×1120 JPEG, ~4:5 semi-realistic digital painting) sourced from Google Drive "Assets / Game Assets / Characters", displayed strictly under unlock conditions.',
 } as const;
 
-const HISTORICAL_PORTRAIT_META = {
-  planRecorded: true,
-  physicallyInspectedThisSession: false,
-  planSourceRef: 'Game1_裂痕档案_V1.0正式开发计划书.txt §3',
-  lastCheckOutcome: {
-    'zh-CN':
-      '历史核验：计划书第3节记录已存于 Drive 且为 895×1120 JPEG；本次 Task 02 实物核验：gdrive CLI 令牌服务超时，未重新下载或逐张检查原图。',
-    'en-US':
-      'Historical record: plan Section 3 notes 895×1120 JPEG files present on Drive; Task 02 physical check: gdrive CLI token service timed out, so originals were not re-downloaded or visually inspected.',
-  },
-} as const;
-
 const HISTORICAL_SHEET_META = {
   planRecorded: true,
   physicallyInspectedThisSession: false,
@@ -43,13 +36,6 @@ const HISTORICAL_SHEET_META = {
     'en-US':
       'Historical record: plan Section 3 lists filenames present (behind-the-scenes reference sheets); not downloaded or reviewed individually in Task 02, scheduled for Task 18 review.',
   },
-} as const;
-
-const VERIFIED_PORTRAIT_NOTE = {
-  'zh-CN':
-    '引用自正式开发计划书（第3节）的历史清单记录：Google Drive「素材／游戏素材／人物」目录，895×1120 JPEG，约4:5 半写实数字绘画风格；本次 Task 02 会话未逐张实物核验，不得擅自重新生成或覆盖原件。',
-  'en-US':
-    'Mapped from historical inventory in plan Section 3: Google Drive "Assets / Game Assets / Characters", 895×1120 JPEG (~4:5) semi-realistic digital painting. Not physically re-inspected during Task 02; do not regenerate or overwrite.',
 } as const;
 
 const VERIFIED_SHEET_NOTE = {
@@ -116,20 +102,25 @@ export const CASE_001_ASSETS: readonly MediaAssetEntry[] = [
     id: 'ASSET-CHAR-ALEX-PRIVATE',
     filename: 'alex_private.jpg',
     kind: 'character_portrait',
-    status: 'plan_recorded_drive_original',
+    status: 'physically_verified_local',
     format: 'JPEG',
     dimensions: { width: 895, height: 1120 },
     aspectRatio: '4:5',
     driveFolderUrl: DRIVE_CHARACTER_FOLDER_URL,
-    verificationMeta: HISTORICAL_PORTRAIT_META,
-    verificationNote: VERIFIED_PORTRAIT_NOTE,
+    verificationMeta: VERIFIED_LOCAL_PORTRAIT_META(
+      'alex_private.jpg',
+      'EB3B185C583C9805B80D8A086E5B1D9B4AFD3E13797C96D8A35FF79F377D8DC7',
+      563386,
+      'Task 09',
+    ),
+    verificationNote: MOUNTED_PORTRAIT_NOTE,
     characterId: 'CHAR-ALEX',
     variant: 'private',
     runtimeVisible: true,
     referenceOnly: false,
     visibility: 'conditional',
     unlockCondition: { triggersResolved: ['T04'] },
-    sourceTask: 'Pre-existing Drive baseline / Task 18 optimization',
+    sourceTask: 'Pre-existing Drive baseline / Task 09 mount / Task 18 optimization',
     alt: {
       'zh-CN': 'Alex Morgan 另一身体状态肖像（解锁后可见）',
       'en-US': 'Alex Morgan alternate physical-state portrait (unlocked after discovery)',

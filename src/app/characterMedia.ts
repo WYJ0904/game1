@@ -5,9 +5,10 @@ import type { LocalizedText } from '@/modules/i18n/types';
  * Runtime character portrait media registry for physically verified official Drive originals
  * mounted under public/assets/characters/.
  *
- * Strictly excludes all behind-the-scenes reference sheets (*_sheet.jpg) and unmounted
- * Task 09 private portraits (ASSET-CHAR-ALEX-PRIVATE).
- * Unlock gating is enforced upstream by getVisibleCharacterState() / CaseProgressState.
+ * Strictly excludes all behind-the-scenes reference sheets (*_sheet.jpg).
+ * All 7 official runtime portraits (including conditional alternate-state portraits)
+ * are mounted locally; unlock gating is enforced upstream by getVisibleCharacterState()
+ * and CaseProgressState.
  */
 export interface CharacterPortraitMedia {
   readonly assetId: AssetId;
@@ -31,6 +32,20 @@ export const CHARACTER_PORTRAIT_MEDIA: Readonly<
     alt: {
       'zh-CN': 'Alex Morgan 正式人物肖像（公开身份）',
       'en-US': 'Official portrait of Alex Morgan (public identity)',
+    },
+  },
+  'ASSET-CHAR-ALEX-PRIVATE': {
+    assetId: 'ASSET-CHAR-ALEX-PRIVATE',
+    src: '/assets/characters/alex_private.jpg',
+    variant: 'private',
+    variantLabel: {
+      'zh-CN': '另一身体状态肖像（研究核验解锁）',
+      'en-US': 'Alternate Physical State (Unlocked)',
+    },
+    alt: {
+      'zh-CN': 'Alex Morgan 正式人物肖像（另一身体状态，核验解锁后可见）',
+      'en-US':
+        'Official portrait of Alex Morgan (alternate physical state, unlocked after verification)',
     },
   },
   'ASSET-CHAR-ROBIN-PUBLIC': {

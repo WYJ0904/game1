@@ -5,7 +5,8 @@ import type {
 } from '../caseSchema.ts';
 import type { LocalizedText } from '../../modules/i18n/types.ts';
 
-export type PartnerInterviewPhase = 'initial' | 't01_hypothesis' | 't02_reversal';
+export type PartnerInterviewPhase =
+  'initial' | 't01_hypothesis' | 't02_reversal' | 't05_final_statement';
 
 export type PartnerInterviewTopicId =
   | 'PI-DINNER'
@@ -18,7 +19,10 @@ export type PartnerInterviewTopicId =
   | 'PI-T02-VISIT'
   | 'PI-T02-IDENTITY'
   | 'PI-T02-APPEARANCE'
-  | 'PI-T02-UNRESOLVED';
+  | 'PI-T02-UNRESOLVED'
+  | 'PI-T05-DRUG-CONFESSION'
+  | 'PI-T05-PRESSURE'
+  | 'PI-T05-CAUSATION-BOUNDARY';
 
 export interface PartnerInterviewLinkedEvidence {
   readonly itemId: EvidenceItemId;
@@ -28,7 +32,7 @@ export interface PartnerInterviewLinkedEvidence {
 
 export interface PartnerInterviewPinShortcut {
   readonly itemId: 'E04-B';
-  readonly versionId: 'v1' | 'v2';
+  readonly versionId: 'v1' | 'v2' | 'v3';
   readonly label: LocalizedText;
 }
 
@@ -37,7 +41,7 @@ export interface PartnerInterviewNode {
   readonly phase: PartnerInterviewPhase;
   readonly parentTopicId?: PartnerInterviewTopicId;
   readonly unlockCondition?: UnlockCondition;
-  readonly statementVersionRef: 'v1' | 'v2';
+  readonly statementVersionRef: 'v1' | 'v2' | 'v3';
   readonly topicLabel: LocalizedText;
   readonly playerQuestion: LocalizedText;
   readonly partnerReply: LocalizedText;
@@ -275,9 +279,9 @@ export const CASE_001_PARTNER_INTERVIEW_NODES: readonly PartnerInterviewNode[] =
     },
     investigatorNote: {
       'zh-CN':
-        'T01 仅建立了待验证的身份假说。单凭无意识动作不能确认身份，必须结合校对后的到访时间记录与原始证词进行正式质证。',
+        '当前仅建立了待验证的身份联系假说。单凭无意识习惯动作不能直接确认身份，仍须核查能够独立反映当晚行踪的客观记录。',
       'en-US':
-        'T01 establishes a working hypothesis only. A habit alone cannot confirm identity; corroborate it with calibrated arrival timestamps and the original statement.',
+        'This establishes a working identity-link hypothesis only. A single unconscious gesture cannot confirm identity without independent objective records of the evening.',
     },
     linkedEvidence: {
       itemId: 'E03-C',
@@ -325,9 +329,9 @@ export const CASE_001_PARTNER_INTERVIEW_NODES: readonly PartnerInterviewNode[] =
     },
     investigatorNote: {
       'zh-CN':
-        '提示方向：将电梯精确到访时间日志（E03-C）与伴侣原始证词（E04-B v1）固定到右侧比对栏，选择相应矛盾判断提交质证。',
+        '伴侣仍坚持当晚未曾离开住所；须核查能够独立证明当晚实际行踪与时间的客观记录，并在比对工作区中检验陈述矛盾。',
       'en-US':
-        'Next step: pin the calibrated elevator log (E03-C) and original statement (E04-B v1) in the comparison rail, select the contradiction claim, and submit.',
+        'Robin still maintains never leaving home that evening. Review objective records that independently verify actual movement and timing to test the statement in the comparison rail.',
     },
     linkedEvidence: {
       itemId: 'E03-C',
@@ -502,6 +506,134 @@ export const CASE_001_PARTNER_INTERVIEW_NODES: readonly PartnerInterviewNode[] =
       label: {
         'zh-CN': '查阅办公区生理监测记录（E05-A）',
         'en-US': 'Inspect Office Telemetry (E05-A)',
+      },
+    },
+  },
+
+  // --- Phase 4: Final Supplemental Statement unlocked ONLY after T05 (E04-B@v3) ---
+  {
+    id: 'PI-T05-DRUG-CONFESSION',
+    phase: 't05_final_statement',
+    unlockCondition: { triggersResolved: ['T05'] },
+    statementVersionRef: 'v3',
+    topicLabel: {
+      'zh-CN': '最终补充询问：承认隐瞒药物与发现时的真实状态',
+      'en-US': 'Final Inquiry: Admitting the concealed agent & state upon discovery',
+    },
+    playerQuestion: {
+      'zh-CN':
+        '研究档案记录了 CF-RX-07 的死后性征转换效应。你在之前的证词中把一切归因于装扮，现在请你如实说明 21:12 进入办公室时究竟看到了什么、做过什么。',
+      'en-US':
+        'The research archive documents CF-RX-07’s post-mortem somatic effect. Your previous statement attributed everything to attire—tell me truthfully what you found and did inside the office after 21:12.',
+    },
+    partnerReply: {
+      'zh-CN':
+        '“……好，我全部承认。我 21:12 推开门时，Alex 倒在碎玻璃旁边已经没有呼吸，当时处于女性身体状态。我们一直共同保密并使用 CF-RX-07。极度恐慌下，我用了药物把 Alex 的身体外观恢复回公开身份的状态，然后匆忙离开，在约 21:20 匿名报了警。”',
+      'en-US':
+        '“…Fine, I’ll admit everything. When I opened the door at 21:12, Alex was already unresponsive amid the glass, in a female physical state. We had secretly shared CF-RX-07. In sheer panic, I used it to restore Alex’s public physical appearance, rushed out, and placed the anonymous call around 21:20.”',
+    },
+    demeanorNote: {
+      'zh-CN':
+        '声音彻底发颤，不再回避细节；本段最终供述已独立归档为 E04-B v3，v1 与 v2 历史笔录完整保留。',
+      'en-US':
+        'Voice breaks, composure fully gone; logged independently as E04-B v3 while preserving v1 and v2 intact.',
+    },
+    investigatorNote: {
+      'zh-CN':
+        '人物供述（非已证实死因）：Robin 承认隐瞒用药、改变死者身体外观及匿名报警，上述隐瞒与改变现场属不当行为（不作美化）。其“到场时 Alex 已去世”仅为单方自述，绝不能仅凭自述认定未造成死亡，须以独立法医死亡时间复核查证。',
+      'en-US':
+        'Witness testimony (NOT proven causation): Robin admits concealing drug use, altering the body’s physical appearance, and calling anonymously—improper scene conduct. The claim that Alex was already deceased upon arrival is self-reported only and must be verified through independent death-timing forensics.',
+    },
+    linkedEvidence: {
+      itemId: 'E02-A',
+      versionId: 'v2',
+      label: {
+        'zh-CN': '前往独立死亡时间复核（E02-A）',
+        'en-US': 'Open Independent Death-Timing Review (E02-A)',
+      },
+    },
+    pinShortcut: {
+      itemId: 'E04-B',
+      versionId: 'v3',
+      label: {
+        'zh-CN': '固定最终补充供述（v3）',
+        'en-US': 'Pin Final Statement (v3)',
+      },
+    },
+  },
+  {
+    id: 'PI-T05-PRESSURE',
+    phase: 't05_final_statement',
+    parentTopicId: 'PI-T05-DRUG-CONFESSION',
+    unlockCondition: { triggersResolved: ['T05'] },
+    statementVersionRef: 'v3',
+    topicLabel: {
+      'zh-CN': '延伸追问：为何冒险改变现场而不直接报警',
+      'en-US': 'Follow-up: Why alter the scene instead of calling immediately?',
+    },
+    playerQuestion: {
+      'zh-CN':
+        '如果发现 Alex 时已经没有反应，为什么不立即亮明身份求助，反而动用未公开药物改变现场状态？',
+      'en-US':
+        'If Alex was already unresponsive when you arrived, why alter the scene with an undisclosed agent instead of calling for help openly?',
+    },
+    partnerReply: {
+      'zh-CN':
+        '“因为我彻底怕了。我出身的家族一直给我极大的继承与生育压力，我们共同使用药物、承担不可逆生育影响的事一旦曝光，不只是我和 Alex 的隐私会被撕碎，整个家族都会把我当成丑闻和罪人。我当时只想着替 Alex 守住最后的秘密……我知道隐瞒和改变现场都是错的。”',
+      'en-US':
+        '“Because I was terrified. My family has placed relentless inheritance and fertility pressure on me for years. If our shared drug use and irreversible fertility loss came out, both our private lives would be torn apart and turned into a scandal. All I could think of was protecting Alex’s secret… I know hiding my visit and altering the scene was wrong.”',
+    },
+    demeanorNote: {
+      'zh-CN': '双手紧握，明确承认隐瞒与改变现场的错误，未替自身行为辩护为正当处置。',
+      'en-US':
+        'Hands clenched tightly; explicitly acknowledges that concealing the visit and altering the scene was wrong rather than defensible conduct.',
+    },
+    investigatorNote: {
+      'zh-CN':
+        '核验边界：恐惧、隐私顾虑与家庭继承/生育压力可解释其隐瞒与恐慌动机，但不将改变现场美化为正当处置；同时，性别认同与私人秘密绝不直接等同于犯罪嫌疑。',
+      'en-US':
+        'Verification boundary: fear, privacy concerns, and family inheritance/fertility pressure explain panic and concealment without excusing scene alteration; meanwhile, gender identity and personal secrets never equal suspicion of homicide.',
+    },
+  },
+  {
+    id: 'PI-T05-CAUSATION-BOUNDARY',
+    phase: 't05_final_statement',
+    parentTopicId: 'PI-T05-DRUG-CONFESSION',
+    unlockCondition: { triggersResolved: ['T05'] },
+    statementVersionRef: 'v3',
+    topicLabel: {
+      'zh-CN': '核查边界：单凭自述能否证明未造成死亡',
+      'en-US': 'Verification Boundary: Can self-report alone rule out causation?',
+    },
+    playerQuestion: {
+      'zh-CN':
+        '你之前两度隐瞒了关键事实。现在你说自己到达时 Alex 已经去世，除了你自己的说法，有什么客观依据可供核查？',
+      'en-US':
+        'You withheld key facts twice before. Now you say Alex was already dead when you arrived—beyond your own word, what objective basis can be verified?',
+    },
+    partnerReply: {
+      'zh-CN':
+        '“我知道我撒过两次谎，你们不可能只听我一面之词。去查法医的独立死亡时间复核，去对照电梯进出时间——我真的没有伤害 Alex，我赶到的时候一切已经发生了。”',
+      'en-US':
+        '“I know I lied twice and you can’t just take my word for it. Check the independent forensic death-time review against the calibrated elevator logs—I didn’t hurt Alex. Everything had already happened before I got there.”',
+    },
+    demeanorNote: {
+      'zh-CN': '主动要求以法医复核和客观时间记录查证，态度与此前回避截然不同。',
+      'en-US':
+        'Directly points to independent forensic and timestamp verification, a sharp departure from earlier evasion.',
+    },
+    investigatorNote: {
+      'zh-CN':
+        '三类问题必须严格分别查证：1) 身份与用药事实（已由研究档案与检验互证）；2) 隐瞒到访与改变现场（已由供述与监控核实）；3) 实际死亡时刻与真正死因（严禁仅凭伴侣自述下结论，须通过独立法医死亡时间复核及后续客观记录交叉印证）。',
+      'en-US':
+        'Three issues must be verified separately: (1) identity and drug use (corroborated across research and lab files); (2) concealing the visit and altering the scene (admitted and logged); (3) actual time and cause of death (must rest on independent forensic death-timing review and objective records, never witness self-report alone).',
+    },
+    linkedEvidence: {
+      itemId: 'E02-A',
+      versionId: 'v2',
+      label: {
+        'zh-CN': '前往死亡时间复核入口（E02-A）',
+        'en-US': 'Open Death-Timing Review Entry (E02-A)',
       },
     },
   },

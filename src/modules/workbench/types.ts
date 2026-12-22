@@ -69,6 +69,7 @@ export interface InvestigationWorkbenchState {
   readonly openingDismissed: boolean;
   readonly openingBeat: number;
   readonly partnerInterview: PartnerInterviewUiState;
+  readonly deathTimingReviewRequested: boolean;
 }
 
 export interface VisibleEvidencePackageView {
