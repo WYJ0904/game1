@@ -140,15 +140,15 @@ describe('Task 06 Chapter 1 opening, crime scene schematic, E02, and victim doss
     await user.click(screen.getByTestId('e01-open-e03-btn'));
 
     expect(
-      screen.getByRole('heading', { name: '案发当晚到访片段（腕部动作）' }),
+      screen.getByRole('heading', { name: '案发当晚电梯监控片段' }),
     ).toBeInTheDocument();
+    expect(screen.getByTestId('cctv-player-panel')).toBeInTheDocument();
+    expect(screen.getByTestId('cctv-video-E03-A')).toBeInTheDocument();
     expect(screen.getByTestId('e03-archive-notice')).toHaveTextContent(
-      '不以模拟画面代替正式录像',
+      '短片播放时长仅代表截取片段',
     );
-    expect(document.querySelector('video')).not.toBeInTheDocument();
-
-    // Ensure mood plate is clearly labeled and not passed off as real CCTV footage
-    expect(document.body.textContent ?? '').toContain('氛围画面 · 非实际案发现场或影像');
+    // Transcript stays collapsed by default so players observe the clip first
+    expect(screen.queryByTestId('cctv-transcript-body-E03-A')).not.toBeInTheDocument();
   });
 
   it('skips opening when entering directly from a homepage preview plate', async () => {

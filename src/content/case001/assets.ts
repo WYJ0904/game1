@@ -27,16 +27,6 @@ const HISTORICAL_SHEET_META = {
   },
 } as const;
 
-const PLANNED_MEDIA_META = {
-  planRecorded: true,
-  physicallyInspectedThisSession: false,
-  planSourceRef: 'Game1_裂痕档案_V1.0正式开发计划书.txt §11 (Task 06/07/18)',
-  lastCheckOutcome: {
-    'zh-CN': '尚未制作，仅作占位清单登记，不宣称已交付。',
-    'en-US': 'Not yet produced; registered as planned placeholder only.',
-  },
-} as const;
-
 const VERIFIED_PORTRAIT_NOTE = {
   'zh-CN':
     '引用自正式开发计划书（第3节）的历史清单记录：Google Drive「素材／游戏素材／人物」目录，895×1120 JPEG，约4:5 半写实数字绘画风格；本次 Task 02 会话未逐张实物核验，不得擅自重新生成或覆盖原件。',
@@ -403,47 +393,72 @@ export const CASE_001_ASSETS: readonly MediaAssetEntry[] = [
   },
   {
     id: 'ASSET-CCTV-INCIDENT-CLIP',
-    filename: 'cctv_elevator_incident.placeholder.mp4',
+    filename: 'cctv/e03a-incident.mp4',
     kind: 'cctv_clip',
-    status: 'planned_placeholder',
+    status: 'physically_verified_local',
     format: 'MP4',
-    verificationMeta: PLANNED_MEDIA_META,
+    dimensions: { width: 1280, height: 720 },
+    aspectRatio: '16:9',
+    verificationMeta: {
+      planRecorded: true,
+      physicallyInspectedThisSession: true,
+      planSourceRef: 'Game1_裂痕档案_V1.0正式开发计划书.txt §11 (Task 07 / Task 18)',
+      lastCheckOutcome: {
+        'zh-CN':
+          '已接入经项目所有者验收的正式 A 段连续监控录像（public/assets/cctv/e03a-incident.mp4，1280×720 16:9 H.264 High yuv420p 24fps 192帧 8.0s 无音轨，609847 bytes，SHA-256 CB535FA821FE56F4D630DBBEBC8D4B527FE6EA9624AE51C33E1325000D776E8A）及同步抽取的 4 张关键帧（e03a-frame-01~04.jpg）。',
+        'en-US':
+          'Mounted owner-accepted formal A continuous CCTV video (public/assets/cctv/e03a-incident.mp4, 1280×720 16:9 H.264 High yuv420p 24fps 192 frames 8.0s, no audio, 609847 bytes, SHA-256 CB535FA821FE56F4D630DBBEBC8D4B527FE6EA9624AE51C33E1325000D776E8A) plus 4 synced keyframes (e03a-frame-01..04.jpg).',
+      },
+    },
     verificationNote: {
       'zh-CN':
-        '待制作：案发当晚电梯监控片段（依据 Robin 另一状态官方参考制作），归属 Task 07 / Task 18。',
+        '案发当晚电梯连续监控录像（public/assets/cctv/e03a-incident.mp4）及 4 张同步关键帧（e03a-frame-01~04.jpg）。',
       'en-US':
-        'Planned placeholder: incident-night elevator CCTV clip based on official Robin alternate-state reference; Task 07 / Task 18.',
+        'Incident-night elevator continuous CCTV video (public/assets/cctv/e03a-incident.mp4) and 4 synced keyframes (e03a-frame-01..04.jpg).',
     },
     runtimeVisible: true,
     referenceOnly: false,
     visibility: 'initial',
     sourceTask: 'Task 07 / Task 18',
     alt: {
-      'zh-CN': '案发当晚电梯监控影像（待制作，含等效文字描述）',
-      'en-US': 'Incident-night elevator CCTV footage (planned, with text equivalent)',
+      'zh-CN': '案发当晚电梯连续监控录像（含同步关键帧与等效文字记录）',
+      'en-US':
+        'Incident-night elevator continuous CCTV video (with synced keyframes and text equivalent)',
     },
   },
   {
     id: 'ASSET-CCTV-REFERENCE-CLIP',
-    filename: 'cctv_elevator_reference.placeholder.mp4',
+    filename: 'cctv/e03b-frame-01.jpg..e03b-frame-04.jpg',
     kind: 'cctv_clip',
-    status: 'planned_placeholder',
-    format: 'MP4',
-    verificationMeta: PLANNED_MEDIA_META,
+    status: 'physically_verified_local',
+    format: 'JPEG',
+    dimensions: { width: 1280, height: 720 },
+    aspectRatio: '16:9',
+    verificationMeta: {
+      planRecorded: true,
+      physicallyInspectedThisSession: true,
+      planSourceRef: 'Game1_裂痕档案_V1.0正式开发计划书.txt §11 (Task 07 / Task 18)',
+      lastCheckOutcome: {
+        'zh-CN':
+          '经项目所有者确认，E03-B 采用“历史监控关键帧查阅模式”，接入 4 张已验收正式原图（源自 1344×756 核定原图等比缩放至 1280×720：e03b-frame-01~04.jpg），支持逐帧切换、手动放大查看与双监控对照。界面明确标示为关键帧序列，不伪造连续录像或精确时刻。',
+        'en-US':
+          'Per owner decision, E03-B uses Historical Keyframe Review Mode with 4 accepted official frames (scaled cleanly from 1344×756 originals to 1280×720: e03b-frame-01..04.jpg), supporting step switching, manual zoom inspection, and dual comparison. Clearly labeled as a keyframe sequence—no forged continuous video or timestamp.',
+      },
+    },
     verificationNote: {
       'zh-CN':
-        '待制作：历史电梯监控参照片段（依据 Robin 公开状态官方参考制作），归属 Task 07 / Task 18。',
+        '历史电梯监控 4 张已验收关键帧（public/assets/cctv/e03b-frame-01~04.jpg），无连续录像，未记录精确时刻。',
       'en-US':
-        'Planned placeholder: historical reference elevator CCTV clip based on official Robin public reference; Task 07 / Task 18.',
+        'Four accepted historical elevator CCTV keyframes (public/assets/cctv/e03b-frame-01..04.jpg); no continuous video or recorded exact timestamp.',
     },
     runtimeVisible: true,
     referenceOnly: false,
     visibility: 'initial',
     sourceTask: 'Task 07 / Task 18',
     alt: {
-      'zh-CN': '历史电梯监控参考影像（待制作，含等效文字描述）',
+      'zh-CN': '历史电梯监控关键帧序列（共 4 帧，支持逐帧切换与放大查看）',
       'en-US':
-        'Historical reference elevator CCTV footage (planned, with text equivalent)',
+        'Historical elevator CCTV keyframe sequence (4 frames, step view and manual zoom)',
     },
   },
 ];

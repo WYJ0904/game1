@@ -57,6 +57,24 @@ export const MEDIA_STREET: RecordMediaAsset = {
   isAtmospheric: true,
 };
 
+export const MEDIA_CCTV_INCIDENT_THUMB: RecordMediaAsset = {
+  src: '/assets/cctv/e03a-frame-01.jpg',
+  alt: {
+    'zh-CN': '案发当晚电梯监控画面缩略图',
+    'en-US': 'Incident-night elevator CCTV thumbnail',
+  },
+  isAtmospheric: false,
+};
+
+export const MEDIA_CCTV_REFERENCE_THUMB: RecordMediaAsset = {
+  src: '/assets/cctv/e03b-frame-01.jpg',
+  alt: {
+    'zh-CN': '历史电梯监控关键帧缩略图',
+    'en-US': 'Historical elevator CCTV keyframe thumbnail',
+  },
+  isAtmospheric: false,
+};
+
 const RECORD_MEDIA_MAP: Readonly<Record<string, RecordMediaAsset>> = {
   // Formal Case 001 packages (E01–E10)
   E01: SCENE_FLOORPLAN_MEDIA,
@@ -75,8 +93,8 @@ const RECORD_MEDIA_MAP: Readonly<Record<string, RecordMediaAsset>> = {
   'E01-B': SCENE_FLOORPLAN_MEDIA,
   'E02-A': MEDIA_STREET,
   'E02-B': MEDIA_DESK,
-  'E03-A': MEDIA_CORRIDOR,
-  'E03-B': MEDIA_CORRIDOR,
+  'E03-A': MEDIA_CCTV_INCIDENT_THUMB,
+  'E03-B': MEDIA_CCTV_REFERENCE_THUMB,
   'E03-C': MEDIA_STREET,
   'E04-A': MEDIA_STREET,
   'E04-B': MEDIA_DESK,

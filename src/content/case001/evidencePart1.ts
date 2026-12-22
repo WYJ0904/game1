@@ -426,12 +426,12 @@ export const CASE_001_ITEMS_PART1: readonly EvidenceItem[] = [
       'en-US': 'Building Elevator CCTV Archive',
     },
     title: {
-      'zh-CN': '案发当晚到访片段（腕部动作）',
-      'en-US': 'Incident-Night Visitor Clip (Wrist Gesture)',
+      'zh-CN': '案发当晚电梯监控片段',
+      'en-US': 'Incident-Night Elevator CCTV Clip',
     },
     tags: [
       { 'zh-CN': '监控影像', 'en-US': 'CCTV' },
-      { 'zh-CN': '行为线索', 'en-US': 'Behavior Clue' },
+      { 'zh-CN': '案发当晚', 'en-US': 'Incident Night' },
     ],
     relatedCharacterIds: ['CHAR-ROBIN'],
     relatedAssetIds: ['ASSET-CCTV-INCIDENT-CLIP'],
@@ -466,8 +466,8 @@ export const CASE_001_ITEMS_PART1: readonly EvidenceItem[] = [
           {
             label: { 'zh-CN': '影像说明', 'en-US': 'Media Note' },
             value: {
-              'zh-CN': '含等效文字描述；视频待 Task 18',
-              'en-US': 'Text equivalent ready; video in Task 18',
+              'zh-CN': '含本地监控短片、关键帧与等效文字记录',
+              'en-US': 'Includes local CCTV clip, keyframes, and text equivalent',
             },
           },
         ],
@@ -485,12 +485,12 @@ export const CASE_001_ITEMS_PART1: readonly EvidenceItem[] = [
       'en-US': 'Building Historical CCTV Backup',
     },
     title: {
-      'zh-CN': '历史参照片段（相同习惯动作）',
-      'en-US': 'Historical Reference Clip (Matching Gesture)',
+      'zh-CN': '历史电梯监控参照片段',
+      'en-US': 'Historical Elevator CCTV Reference',
     },
     tags: [
       { 'zh-CN': '监控影像', 'en-US': 'CCTV' },
-      { 'zh-CN': '对照样本', 'en-US': 'Reference Sample' },
+      { 'zh-CN': '历史参照', 'en-US': 'Historical Ref' },
     ],
     relatedCharacterIds: ['CHAR-ROBIN'],
     relatedAssetIds: ['ASSET-CCTV-REFERENCE-CLIP'],
@@ -526,6 +526,13 @@ export const CASE_001_ITEMS_PART1: readonly EvidenceItem[] = [
             value: {
               'zh-CN': '轻触反戴手表内侧表盘',
               'en-US': 'Touches inward watch dial',
+            },
+          },
+          {
+            label: { 'zh-CN': '介质类型', 'en-US': 'Media Format' },
+            value: {
+              'zh-CN': '4 张历史监控关键帧（非连续录像）',
+              'en-US': '4 historical CCTV keyframes (still sequence)',
             },
           },
         ],

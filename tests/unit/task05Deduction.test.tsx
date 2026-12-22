@@ -582,11 +582,12 @@ describe('Task 05 strict versioned deduction engine & state machine', () => {
     expect(screen.queryByTestId('epistemic-board')).not.toBeInTheDocument();
     expect(document.body.textContent ?? '').not.toContain('/11');
 
-    // Pin E03-A@v1 and E03-B@v1
-    await user.click(screen.getByRole('button', { name: /E03-A/ }));
-    await user.click(screen.getByRole('button', { name: '固定此版本至比对栏' }));
-    await user.click(screen.getByRole('button', { name: /E03-B/ }));
-    await user.click(screen.getByRole('button', { name: '固定此版本至比对栏' }));
+    // Pin E03-A@v1 and E03-B@v1 from the archive rail
+    const archive = screen.getByLabelText('已开放证据档案');
+    await user.click(within(archive).getByRole('button', { name: /E03-A/ }));
+    await user.click(screen.getByTestId('cctv-pin-E03-A'));
+    await user.click(within(archive).getByRole('button', { name: /E03-B/ }));
+    await user.click(screen.getByTestId('cctv-pin-E03-B'));
 
     // Submit wrong proposition first -> fails cleanly without leaking answer
     await user.click(screen.getByTestId('proposition-motive_or_contact'));

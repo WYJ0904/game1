@@ -268,6 +268,48 @@ export const enUS: MessageDictionary = {
 
   e03ArchiveNoticeHeading: 'CCTV Archive Note',
   e03ArchiveNoticeBody:
-    'Calibrated timestamp logs and gesture descriptions are available now for pinning and formal comparison. The footage player will open in a subsequent archive update; no simulated video substitutes for formal footage.',
+    'E03-A is a continuous incident-night video clip, while E03-B preserves 4 historical keyframes (not continuous video). Both come from the same fixed camera and can be pinned independently alongside the calibrated clock log (E03-C). Short clip length does not equal total visit duration.',
   e03OpenSceneAction: 'Return to Crime Scene (E01)',
+
+  cctvOpenCompareAction: 'Compare Feeds (E03-A / E03-B)',
+  cctvExitCompareAction: 'Single Feed View',
+  cctvCompareSwitchToA: 'E03-A Video',
+  cctvCompareSwitchToB: 'E03-B Frames',
+  cctvOpenLogAction: 'View Calibrated Clock Log (E03-C)',
+  cctvReturnToPlayerAction: 'Back to CCTV Comparison (E03-A / E03-B)',
+  cctvPlayAction: 'Play',
+  cctvPauseAction: 'Pause',
+  cctvReplayAction: 'Replay',
+  cctvSeekLabel: 'Scrub clip playback position',
+  cctvClipDurationLabel: 'Clip',
+  cctvKeyframesHeading: 'Keyframes',
+  cctvKeyframePrefix: 'Frame',
+  cctvTranscriptShowAction: 'Show Text Equivalent (Accessibility)',
+  cctvTranscriptHideAction: 'Hide Text Equivalent',
+  cctvTranscriptNotice:
+    'Archived written description provided strictly as an optional reading and accessibility equivalent.',
+  cctvFallbackNotice:
+    'Video playback is unavailable. Switched to sequential keyframes and text equivalent so investigation can continue.',
+  cctvKeyframeErrorNotice:
+    'Keyframe image failed to load. Expanded text equivalent so investigation can continue.',
+  cctvModeVideoLabel: 'Continuous Video',
+  cctvModeKeyframesLabel: 'Historical Keyframes',
+  cctvPrevFrameAction: 'Prev Frame',
+  cctvNextFrameAction: 'Next Frame',
+  cctvZoomInAction: 'Zoom In',
+  cctvZoomOutAction: 'Zoom Out',
+  cctvZoomResetAction: 'Reset',
+  cctvZoomHint: 'Drag or scroll when zoomed to inspect details.',
+  cctvExitZoomInspectAction: 'Back to Video',
+  cctvFrameCounterLabel: 'Keyframe',
+  cctvDurationDisclaimerIncident:
+    'Short entry excerpt around ~21:10. Clip duration does not equal total stay (see E03-C for 21:10–21:17).',
+  cctvDurationDisclaimerHistorical:
+    'Archive retains 4 historical keyframes only—not continuous video, with no exact recorded timestamp.',
+  cctvFeedLabelIncident: 'Incident-Night Feed',
+  cctvFeedLabelHistorical: 'Historical Reference Feed',
+  cctvTimestampIncident: 'Incident Day · ~21:10',
+  cctvTimestampHistorical: 'Two Weeks Prior · Time Unrecorded',
+  cctvPinFeedAction: 'Pin This Clip',
+  cctvUnpinFeedAction: 'Pinned (Remove)',
 };
