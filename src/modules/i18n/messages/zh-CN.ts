@@ -250,13 +250,13 @@ export const zhCN: MessageDictionary = {
 
   e03ArchiveNoticeHeading: '监控档案查阅说明',
   e03ArchiveNoticeBody:
-    '两段电梯监控影像来自不同日期的同一固定机位。可将任意片段固定至比对栏并结合校对时间日志（E03-C）自行查证；短片播放时长仅代表截取片段，不等于访客实际停留时长。',
+    'E03-A 为案发当晚连续监控录像，E03-B 为历史备份留存的 4 张关键帧序列（非连续录像）。两份记录来自同一固定机位，可结合校对时间日志（E03-C）独立固定并比对；短片播放时长仅代表截取片段，不等于访客实际停留时长。',
   e03OpenSceneAction: '返回案发现场（E01）',
 
   cctvOpenCompareAction: '双监控对照（E03-A / E03-B）',
   cctvExitCompareAction: '返回单段查看',
-  cctvCompareSwitchToA: 'E03-A 案发当晚',
-  cctvCompareSwitchToB: 'E03-B 历史参照',
+  cctvCompareSwitchToA: 'E03-A 录像',
+  cctvCompareSwitchToB: 'E03-B 关键帧',
   cctvOpenLogAction: '查看校对时间日志（E03-C）',
   cctvReturnToPlayerAction: '返回监控影像对照（E03-A / E03-B）',
   cctvPlayAction: '播放',
@@ -271,12 +271,21 @@ export const zhCN: MessageDictionary = {
   cctvTranscriptNotice: '以下为存档记录的文字描述，仅作辅助阅读与无障碍等效替代。',
   cctvFallbackNotice:
     '视频播放不可用，已切换至关键帧序列与等效文字记录，可继续完成调查。',
-  cctvPendingRegenNotice:
-    '该段历史影像正在归档更新中，当前展示同机位空电梯背景与等效文字记录，可继续完成比对与调查。',
+  cctvKeyframeErrorNotice: '关键帧图像加载失败，已展开等效文字记录以便继续调查。',
+  cctvModeVideoLabel: '连续监控录像',
+  cctvModeKeyframesLabel: '历史监控关键帧',
+  cctvPrevFrameAction: '上一帧',
+  cctvNextFrameAction: '下一帧',
+  cctvZoomInAction: '放大',
+  cctvZoomOutAction: '缩小',
+  cctvZoomResetAction: '复位',
+  cctvZoomHint: '放大后可拖拽或滚动画面查看局部细节。',
+  cctvExitZoomInspectAction: '返回录像播放',
+  cctvFrameCounterLabel: '关键帧',
   cctvDurationDisclaimerIncident:
     '入梯短片截取自约 21:10；短片时长不代表访客全程停留时间（21:10—21:17 见 E03-C）。',
   cctvDurationDisclaimerHistorical:
-    '历史备份未记录精确时刻，仅标示日期范围；短片时长不代表访客全程停留时间。',
+    '归档仅留存 4 张历史关键帧，非连续录像，未记录精确时刻。',
   cctvFeedLabelIncident: '案发当晚监控',
   cctvFeedLabelHistorical: '历史监控参照',
   cctvTimestampIncident: '案发当日 · 约 21:10',

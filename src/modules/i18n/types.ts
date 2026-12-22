@@ -268,7 +268,17 @@ export interface MessageDictionary {
   readonly cctvTranscriptHideAction: string;
   readonly cctvTranscriptNotice: string;
   readonly cctvFallbackNotice: string;
-  readonly cctvPendingRegenNotice: string;
+  readonly cctvKeyframeErrorNotice: string;
+  readonly cctvModeVideoLabel: string;
+  readonly cctvModeKeyframesLabel: string;
+  readonly cctvPrevFrameAction: string;
+  readonly cctvNextFrameAction: string;
+  readonly cctvZoomInAction: string;
+  readonly cctvZoomOutAction: string;
+  readonly cctvZoomResetAction: string;
+  readonly cctvZoomHint: string;
+  readonly cctvExitZoomInspectAction: string;
+  readonly cctvFrameCounterLabel: string;
   readonly cctvDurationDisclaimerIncident: string;
   readonly cctvDurationDisclaimerHistorical: string;
   readonly cctvFeedLabelIncident: string;

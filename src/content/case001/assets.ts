@@ -405,58 +405,60 @@ export const CASE_001_ASSETS: readonly MediaAssetEntry[] = [
       planSourceRef: 'Game1_裂痕档案_V1.0正式开发计划书.txt §11 (Task 07 / Task 18)',
       lastCheckOutcome: {
         'zh-CN':
-          '已依据正式 robin_private.jpg / robin_private_sheet.jpg 完成制作并逐帧放大核验（public/assets/cctv/e03a-incident.mp4，H.264 yuv420p 1280×720 8.0s 15fps，252927 bytes）：固定机位无漂移、帽檐遮面无法直接识别、左腕无表无表带、右手轻触左腕内侧、无错误手指或剧透标记。',
+          '已接入经项目所有者验收的正式 A 段连续监控录像（public/assets/cctv/e03a-incident.mp4，1280×720 16:9 H.264 High yuv420p 24fps 192帧 8.0s 无音轨，609847 bytes，SHA-256 CB535FA821FE56F4D630DBBEBC8D4B527FE6EA9624AE51C33E1325000D776E8A）及同步抽取的 4 张关键帧（e03a-frame-01~04.jpg）。',
         'en-US':
-          'Produced from official robin_private.jpg / robin_private_sheet.jpg and zoom-audited frame by frame (public/assets/cctv/e03a-incident.mp4, H.264 yuv420p 1280×720 8.0s 15fps, 252927 bytes): locked camera, face obscured by cap brim, bare left wrist with no watch, right fingertips touching inner left wrist, clean hand anatomy, zero spoiler overlays.',
+          'Mounted owner-accepted formal A continuous CCTV video (public/assets/cctv/e03a-incident.mp4, 1280×720 16:9 H.264 High yuv420p 24fps 192 frames 8.0s, no audio, 609847 bytes, SHA-256 CB535FA821FE56F4D630DBBEBC8D4B527FE6EA9624AE51C33E1325000D776E8A) plus 4 synced keyframes (e03a-frame-01..04.jpg).',
       },
     },
     verificationNote: {
       'zh-CN':
-        '案发当晚电梯监控本地原创短片（public/assets/cctv/e03a-incident.mp4）及 4 张关键帧（e03a-frame-01~04.jpg），来源与核验记录已留存。',
+        '案发当晚电梯连续监控录像（public/assets/cctv/e03a-incident.mp4）及 4 张同步关键帧（e03a-frame-01~04.jpg）。',
       'en-US':
-        'Original local incident-night elevator CCTV clip (public/assets/cctv/e03a-incident.mp4) and 4 keyframes (e03a-frame-01..04.jpg) with provenance and frame audit recorded.',
+        'Incident-night elevator continuous CCTV video (public/assets/cctv/e03a-incident.mp4) and 4 synced keyframes (e03a-frame-01..04.jpg).',
     },
     runtimeVisible: true,
     referenceOnly: false,
     visibility: 'initial',
     sourceTask: 'Task 07 / Task 18',
     alt: {
-      'zh-CN': '案发当晚电梯监控影像（含本地关键帧与等效文字记录）',
+      'zh-CN': '案发当晚电梯连续监控录像（含同步关键帧与等效文字记录）',
       'en-US':
-        'Incident-night elevator CCTV footage (with local keyframes and text equivalent)',
+        'Incident-night elevator continuous CCTV video (with synced keyframes and text equivalent)',
     },
   },
   {
     id: 'ASSET-CCTV-REFERENCE-CLIP',
-    filename: 'cctv/e03b-reference.placeholder.mp4',
+    filename: 'cctv/e03b-frame-01.jpg..e03b-frame-04.jpg',
     kind: 'cctv_clip',
-    status: 'planned_placeholder',
-    format: 'MP4',
+    status: 'physically_verified_local',
+    format: 'JPEG',
+    dimensions: { width: 1280, height: 720 },
+    aspectRatio: '16:9',
     verificationMeta: {
       planRecorded: true,
-      physicallyInspectedThisSession: false,
+      physicallyInspectedThisSession: true,
       planSourceRef: 'Game1_裂痕档案_V1.0正式开发计划书.txt §11 (Task 07 / Task 18)',
       lastCheckOutcome: {
         'zh-CN':
-          '待补齐：已基于 robin_public.jpg / robin_public_sheet.jpg 试制 v1，但逐帧放大核验发现手表表盘朝向外侧（不符合“反戴朝内”设定）已退回；后续重制触发图像生成模型额度上限（HTTP 429，约 2 小时后重置）。本次不上线错误画面，运行期安全降级为同机位空电梯背景与等效文字记录。',
+          '经项目所有者确认，E03-B 采用“历史监控关键帧查阅模式”，接入 4 张已验收正式原图（源自 1344×756 核定原图等比缩放至 1280×720：e03b-frame-01~04.jpg），支持逐帧切换、手动放大查看与双监控对照。界面明确标示为关键帧序列，不伪造连续录像或精确时刻。',
         'en-US':
-          'Pending regeneration: v1 draft from robin_public.jpg / robin_public_sheet.jpg was rejected during zoom frame audit because the watch dial faced outward rather than inward; subsequent regeneration hit image-generation quota limit (HTTP 429, resets in ~2h). Defective frame withheld; runtime cleanly falls back to the locked empty elevator plate plus text equivalent.',
+          'Per owner decision, E03-B uses Historical Keyframe Review Mode with 4 accepted official frames (scaled cleanly from 1344×756 originals to 1280×720: e03b-frame-01..04.jpg), supporting step switching, manual zoom inspection, and dual comparison. Clearly labeled as a keyframe sequence—no forged continuous video or timestamp.',
       },
     },
     verificationNote: {
       'zh-CN':
-        '待补齐：历史电梯监控参照片段（待额度恢复后依据 robin_public.jpg / robin_public_sheet.jpg 重制并逐帧核验表盘朝内）。',
+        '历史电梯监控 4 张已验收关键帧（public/assets/cctv/e03b-frame-01~04.jpg），无连续录像，未记录精确时刻。',
       'en-US':
-        'Pending regeneration: historical reference elevator CCTV clip from robin_public.jpg / robin_public_sheet.jpg with verified inward-facing watch dial.',
+        'Four accepted historical elevator CCTV keyframes (public/assets/cctv/e03b-frame-01..04.jpg); no continuous video or recorded exact timestamp.',
     },
     runtimeVisible: true,
     referenceOnly: false,
     visibility: 'initial',
     sourceTask: 'Task 07 / Task 18',
     alt: {
-      'zh-CN': '历史电梯监控参考影像（影像待归档，含等效文字记录）',
+      'zh-CN': '历史电梯监控关键帧序列（共 4 帧，支持逐帧切换与放大查看）',
       'en-US':
-        'Historical reference elevator CCTV footage (pending archive, with text equivalent)',
+        'Historical elevator CCTV keyframe sequence (4 frames, step view and manual zoom)',
     },
   },
 ];

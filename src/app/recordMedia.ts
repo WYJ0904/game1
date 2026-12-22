@@ -66,11 +66,11 @@ export const MEDIA_CCTV_INCIDENT_THUMB: RecordMediaAsset = {
   isAtmospheric: false,
 };
 
-export const MEDIA_CCTV_EMPTY_BASE: RecordMediaAsset = {
-  src: '/assets/cctv/elevator-empty-base.jpg',
+export const MEDIA_CCTV_REFERENCE_THUMB: RecordMediaAsset = {
+  src: '/assets/cctv/e03b-frame-01.jpg',
   alt: {
-    'zh-CN': '固定机位电梯空景参考画面',
-    'en-US': 'Fixed-camera empty elevator reference plate',
+    'zh-CN': '历史电梯监控关键帧缩略图',
+    'en-US': 'Historical elevator CCTV keyframe thumbnail',
   },
   isAtmospheric: false,
 };
@@ -94,7 +94,7 @@ const RECORD_MEDIA_MAP: Readonly<Record<string, RecordMediaAsset>> = {
   'E02-A': MEDIA_STREET,
   'E02-B': MEDIA_DESK,
   'E03-A': MEDIA_CCTV_INCIDENT_THUMB,
-  'E03-B': MEDIA_CCTV_EMPTY_BASE,
+  'E03-B': MEDIA_CCTV_REFERENCE_THUMB,
   'E03-C': MEDIA_STREET,
   'E04-A': MEDIA_STREET,
   'E04-B': MEDIA_DESK,

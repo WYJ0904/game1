@@ -9,6 +9,9 @@ import {
 } from '@/modules/workbench';
 import { getEpistemicClass, getEpistemicLabel } from './labels';
 
+const ZOOM_STEPS = [1, 2, 3] as const;
+type ZoomLevel = (typeof ZOOM_STEPS)[number];
+
 interface CctvFeedPlayerProps {
   readonly feedId: CctvFeedItemId;
   readonly detail: VisibleEvidenceItemView;
@@ -23,6 +26,24 @@ function formatClipTime(seconds: number): string {
   const mins = Math.floor(clamped / 60);
   const secs = clamped % 60;
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+function findClosestKeyframeIndex(
+  keyframes: readonly { readonly timeSeconds: number | null }[],
+  timeSeconds: number,
+): number {
+  let closest = 0;
+  let minDiff = Infinity;
+  for (let i = 0; i < keyframes.length; i++) {
+    const t = keyframes[i]?.timeSeconds;
+    if (t === null || t === undefined) continue;
+    const diff = Math.abs(timeSeconds - t);
+    if (diff < minDiff) {
+      minDiff = diff;
+      closest = i;
+    }
+  }
+  return closest;
 }
 
 function PlayIcon() {
@@ -55,21 +76,93 @@ function ReplayIcon() {
   );
 }
 
-function findClosestKeyframeIndex(
-  keyframes: readonly { readonly timeSeconds: number }[],
-  timeSeconds: number,
-): number {
-  let closest = 0;
-  let minDiff = Infinity;
-  for (let i = 0; i < keyframes.length; i++) {
-    const kf = keyframes[i]!;
-    const diff = Math.abs(timeSeconds - kf.timeSeconds);
-    if (diff < minDiff) {
-      minDiff = diff;
-      closest = i;
+interface ZoomableFrameProps {
+  readonly src: string;
+  readonly alt: string;
+  readonly zoomLevel: ZoomLevel;
+  readonly testId: string;
+  readonly onError: () => void;
+}
+
+function ZoomableFrame({ src, alt, zoomLevel, testId, onError }: ZoomableFrameProps) {
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const lastZoomRef = useRef<ZoomLevel>(1);
+  const dragRef = useRef<{
+    active: boolean;
+    startX: number;
+    startY: number;
+    scrollLeft: number;
+    scrollTop: number;
+  }>({ active: false, startX: 0, startY: 0, scrollLeft: 0, scrollTop: 0 });
+
+  const centerIfZoomChanged = (el: HTMLDivElement | null) => {
+    if (!el || lastZoomRef.current === zoomLevel) return;
+    lastZoomRef.current = zoomLevel;
+    if (zoomLevel > 1) {
+      el.scrollLeft = Math.max(0, (el.scrollWidth - el.clientWidth) / 2);
+      el.scrollTop = Math.max(0, (el.scrollHeight - el.clientHeight) / 2);
     }
-  }
-  return closest;
+  };
+
+  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (zoomLevel <= 1) return;
+    const el = scrollRef.current;
+    if (!el) return;
+    dragRef.current = {
+      active: true,
+      startX: event.clientX,
+      startY: event.clientY,
+      scrollLeft: el.scrollLeft,
+      scrollTop: el.scrollTop,
+    };
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+  };
+
+  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragRef.current.active || zoomLevel <= 1) return;
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollLeft = dragRef.current.scrollLeft - (event.clientX - dragRef.current.startX);
+    el.scrollTop = dragRef.current.scrollTop - (event.clientY - dragRef.current.startY);
+  };
+
+  const handlePointerUp = () => {
+    dragRef.current.active = false;
+  };
+
+  return (
+    <div
+      ref={(node) => {
+        scrollRef.current = node;
+        centerIfZoomChanged(node);
+      }}
+      className={`cctv-zoom-scroll${zoomLevel > 1 ? ' is-zoomed' : ''}`}
+      data-zoom={zoomLevel}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerUp}
+    >
+      <img
+        src={src}
+        alt={alt}
+        draggable={false}
+        className="cctv-zoom-img"
+        style={
+          zoomLevel > 1 ? { width: `${zoomLevel * 100}%`, height: 'auto' } : undefined
+        }
+        data-testid={testId}
+        onLoad={() => {
+          const el = scrollRef.current;
+          if (el && zoomLevel > 1) {
+            el.scrollLeft = Math.max(0, (el.scrollWidth - el.clientWidth) / 2);
+            el.scrollTop = Math.max(0, (el.scrollHeight - el.clientHeight) / 2);
+          }
+        }}
+        onError={onError}
+      />
+    </div>
+  );
 }
 
 function CctvFeedPlayer({
@@ -82,17 +175,23 @@ function CctvFeedPlayer({
 }: CctvFeedPlayerProps) {
   const { messages, pick } = useI18n();
   const spec = CCTV_CLIP_SPECS[feedId];
+  const isVideoMode = spec.mode === 'video';
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(spec.durationSeconds);
-  const [mediaError, setMediaError] = useState(!spec.mediaAvailable);
-  const [transcriptOpen, setTranscriptOpen] = useState(!spec.mediaAvailable);
+  const [duration, setDuration] = useState(spec.durationSeconds ?? 0);
+  const [manualFrameIdx, setManualFrameIdx] = useState(0);
+  const [zoomLevel, setZoomLevel] = useState<ZoomLevel>(1);
+  const [mediaError, setMediaError] = useState(false);
+  const [transcriptOpen, setTranscriptOpen] = useState(false);
 
   const feedLabel = spec.isHistorical
     ? messages.cctvFeedLabelHistorical
     : messages.cctvFeedLabelIncident;
+  const modeLabel = isVideoMode
+    ? messages.cctvModeVideoLabel
+    : messages.cctvModeKeyframesLabel;
   const timestampLabel = spec.isHistorical
     ? messages.cctvTimestampHistorical
     : messages.cctvTimestampIncident;
@@ -100,17 +199,20 @@ function CctvFeedPlayer({
     ? messages.cctvDurationDisclaimerHistorical
     : messages.cctvDurationDisclaimerIncident;
 
-  const selectedFrameIdx = findClosestKeyframeIndex(spec.keyframes, currentTime);
+  const selectedFrameIdx =
+    isVideoMode && !mediaError && zoomLevel === 1
+      ? findClosestKeyframeIndex(spec.keyframes, currentTime)
+      : manualFrameIdx;
   const activeFrame = spec.keyframes[selectedFrameIdx] ?? spec.keyframes[0]!;
+  const showingZoomedImage = !isVideoMode || mediaError || zoomLevel > 1;
 
   const handleTogglePlay = useCallback(() => {
-    const video = videoRef.current;
-    if (mediaError || !video) {
-      const nextIdx = (selectedFrameIdx + 1) % spec.keyframes.length;
-      const nextKf = spec.keyframes[nextIdx];
-      if (nextKf) setCurrentTime(nextKf.timeSeconds);
-      return;
+    if (!isVideoMode || mediaError) return;
+    if (zoomLevel > 1) {
+      setZoomLevel(1);
     }
+    const video = videoRef.current;
+    if (!video) return;
     if (video.paused || video.ended) {
       if (video.ended) {
         video.currentTime = 0;
@@ -127,12 +229,15 @@ function CctvFeedPlayer({
     } else {
       video.pause();
     }
-  }, [mediaError, selectedFrameIdx, spec.keyframes]);
+  }, [isVideoMode, mediaError, zoomLevel]);
 
   const handleReplay = useCallback(() => {
-    const video = videoRef.current;
+    if (!isVideoMode || mediaError) return;
+    setZoomLevel(1);
     setCurrentTime(0);
-    if (mediaError || !video) return;
+    setManualFrameIdx(0);
+    const video = videoRef.current;
+    if (!video) return;
     video.currentTime = 0;
     const playPromise = video.play();
     if (playPromise && typeof playPromise.catch === 'function') {
@@ -142,12 +247,14 @@ function CctvFeedPlayer({
         setTranscriptOpen(true);
       });
     }
-  }, [mediaError]);
+  }, [isVideoMode, mediaError]);
 
   const handleSeek = useCallback(
     (nextSeconds: number) => {
+      if (!isVideoMode) return;
       const bounded = Math.max(0, Math.min(duration, nextSeconds));
       setCurrentTime(bounded);
+      setManualFrameIdx(findClosestKeyframeIndex(spec.keyframes, bounded));
       const video = videoRef.current;
       if (video && !mediaError) {
         try {
@@ -157,27 +264,59 @@ function CctvFeedPlayer({
         }
       }
     },
-    [duration, mediaError],
+    [duration, isVideoMode, mediaError, spec.keyframes],
   );
 
   const handleSelectKeyframe = useCallback(
     (idx: number) => {
-      const kf = spec.keyframes[idx];
+      const clamped = Math.max(0, Math.min(spec.keyframes.length - 1, idx));
+      const kf = spec.keyframes[clamped];
       if (!kf) return;
-      setCurrentTime(kf.timeSeconds);
-      const video = videoRef.current;
-      if (video && !mediaError) {
-        video.pause();
-        setIsPlaying(false);
-        try {
-          video.currentTime = kf.timeSeconds;
-        } catch {
-          // Ignore seek errors if metadata has not loaded yet.
+      setManualFrameIdx(clamped);
+      if (isVideoMode && kf.timeSeconds !== null) {
+        setCurrentTime(kf.timeSeconds);
+        const video = videoRef.current;
+        if (video && !mediaError) {
+          video.pause();
+          setIsPlaying(false);
+          try {
+            video.currentTime = kf.timeSeconds;
+          } catch {
+            // Ignore seek errors if metadata has not loaded yet.
+          }
         }
       }
     },
-    [mediaError, spec.keyframes],
+    [isVideoMode, mediaError, spec.keyframes],
   );
+
+  const handleZoomIn = useCallback(() => {
+    if (isVideoMode) {
+      const video = videoRef.current;
+      if (video && !video.paused) {
+        video.pause();
+        setIsPlaying(false);
+      }
+      if (zoomLevel === 1) {
+        setManualFrameIdx(findClosestKeyframeIndex(spec.keyframes, currentTime));
+      }
+    }
+    setZoomLevel((prev) => {
+      const idx = ZOOM_STEPS.indexOf(prev);
+      return ZOOM_STEPS[Math.min(ZOOM_STEPS.length - 1, idx + 1)] ?? 3;
+    });
+  }, [currentTime, isVideoMode, spec.keyframes, zoomLevel]);
+
+  const handleZoomOut = useCallback(() => {
+    setZoomLevel((prev) => {
+      const idx = ZOOM_STEPS.indexOf(prev);
+      return ZOOM_STEPS[Math.max(0, idx - 1)] ?? 1;
+    });
+  }, []);
+
+  const handleZoomReset = useCallback(() => {
+    setZoomLevel(1);
+  }, []);
 
   const handleMediaError = useCallback(() => {
     setMediaError(true);
@@ -190,11 +329,15 @@ function CctvFeedPlayer({
       className={`cctv-feed${isCompact ? ' is-compact' : ''}${isPinned ? ' is-pinned' : ''}`}
       aria-label={`${detail.item.code} ${feedLabel}`}
       data-testid={`cctv-feed-${feedId}`}
+      data-mode={spec.mode}
     >
       <div className="cctv-feed-head">
         <div className="cctv-feed-id-row">
           <span className="cctv-feed-code">{detail.item.code}</span>
           <span className="cctv-feed-label">{feedLabel}</span>
+          <span className="cctv-mode-tag" data-testid={`cctv-mode-${feedId}`}>
+            {modeLabel}
+          </span>
           {isPinned ? (
             <span className="cctv-feed-pinned-tag">{messages.recordPinnedTag}</span>
           ) : null}
@@ -210,12 +353,15 @@ function CctvFeedPlayer({
       </div>
 
       <div className="cctv-viewport">
-        {mediaError ? (
-          <img
+        {showingZoomedImage ? (
+          <ZoomableFrame
             src={activeFrame.src}
             alt={pick(activeFrame.alt)}
-            className="cctv-media-el"
-            data-testid={`cctv-fallback-img-${feedId}`}
+            zoomLevel={zoomLevel}
+            testId={
+              mediaError ? `cctv-fallback-img-${feedId}` : `cctv-keyframe-img-${feedId}`
+            }
+            onError={handleMediaError}
           />
         ) : (
           <video
@@ -247,11 +393,14 @@ function CctvFeedPlayer({
 
         <div className="cctv-overlay-bottom" aria-hidden="true">
           <span className="cctv-clip-clock">
-            {messages.cctvClipDurationLabel} {formatClipTime(currentTime)} /{' '}
-            {formatClipTime(duration)}
+            {isVideoMode
+              ? `${messages.cctvClipDurationLabel} ${formatClipTime(currentTime)} / ${formatClipTime(duration)}`
+              : `${messages.cctvFrameCounterLabel} ${activeFrame.indexLabel} / ${String(spec.keyframes.length).padStart(2, '0')}`}
           </span>
           <span className="cctv-frame-tag">
-            {messages.cctvKeyframePrefix} {activeFrame.indexLabel}
+            {zoomLevel > 1
+              ? `${zoomLevel}×`
+              : `${messages.cctvKeyframePrefix} ${activeFrame.indexLabel}`}
           </span>
         </div>
       </div>
@@ -262,56 +411,176 @@ function CctvFeedPlayer({
           role="status"
           data-testid={`cctv-fallback-notice-${feedId}`}
         >
-          {spec.mediaAvailable
-            ? messages.cctvFallbackNotice
-            : messages.cctvPendingRegenNotice}
+          {isVideoMode ? messages.cctvFallbackNotice : messages.cctvKeyframeErrorNotice}
         </p>
       ) : null}
 
       <div className="cctv-controls">
-        <div className="cctv-control-buttons">
-          <button
-            type="button"
-            className="cctv-ctrl-btn"
-            onClick={handleTogglePlay}
-            aria-label={isPlaying ? messages.cctvPauseAction : messages.cctvPlayAction}
-            data-testid={`cctv-play-${feedId}`}
-          >
-            {isPlaying ? <PauseIcon /> : <PlayIcon />}
-            <span>{isPlaying ? messages.cctvPauseAction : messages.cctvPlayAction}</span>
-          </button>
+        {isVideoMode ? (
+          <>
+            <div className="cctv-control-row">
+              <div className="cctv-control-buttons">
+                <button
+                  type="button"
+                  className="cctv-ctrl-btn"
+                  onClick={handleTogglePlay}
+                  aria-label={
+                    isPlaying ? messages.cctvPauseAction : messages.cctvPlayAction
+                  }
+                  data-testid={`cctv-play-${feedId}`}
+                >
+                  {isPlaying ? <PauseIcon /> : <PlayIcon />}
+                  <span>
+                    {isPlaying ? messages.cctvPauseAction : messages.cctvPlayAction}
+                  </span>
+                </button>
 
-          <button
-            type="button"
-            className="cctv-ctrl-btn"
-            onClick={handleReplay}
-            aria-label={messages.cctvReplayAction}
-            data-testid={`cctv-replay-${feedId}`}
-          >
-            <ReplayIcon />
-            <span>{messages.cctvReplayAction}</span>
-          </button>
-        </div>
+                <button
+                  type="button"
+                  className="cctv-ctrl-btn"
+                  onClick={handleReplay}
+                  aria-label={messages.cctvReplayAction}
+                  data-testid={`cctv-replay-${feedId}`}
+                >
+                  <ReplayIcon />
+                  <span>{messages.cctvReplayAction}</span>
+                </button>
 
-        <div className="cctv-scrub-wrap">
-          <input
-            type="range"
-            min={0}
-            max={duration}
-            step={0.1}
-            value={Math.min(currentTime, duration)}
-            onChange={(event) => handleSeek(Number(event.target.value))}
-            aria-label={`${detail.item.code} ${messages.cctvSeekLabel}`}
-            className="cctv-scrub"
-            data-testid={`cctv-seek-${feedId}`}
-          />
-          <span className="cctv-scrub-time">
-            {formatClipTime(currentTime)} / {formatClipTime(duration)}
-          </span>
-        </div>
+                {zoomLevel > 1 && !mediaError ? (
+                  <button
+                    type="button"
+                    className="cctv-ctrl-btn"
+                    onClick={handleZoomReset}
+                    data-testid={`cctv-exit-zoom-${feedId}`}
+                  >
+                    {messages.cctvExitZoomInspectAction}
+                  </button>
+                ) : null}
+              </div>
+
+              <div className="cctv-zoom-controls">
+                <button
+                  type="button"
+                  className="cctv-ctrl-btn"
+                  onClick={handleZoomOut}
+                  disabled={zoomLevel <= 1}
+                  data-testid={`cctv-zoom-out-${feedId}`}
+                >
+                  {messages.cctvZoomOutAction}
+                </button>
+                <span
+                  className="cctv-zoom-value"
+                  data-testid={`cctv-zoom-value-${feedId}`}
+                >
+                  {zoomLevel}×
+                </span>
+                <button
+                  type="button"
+                  className="cctv-ctrl-btn"
+                  onClick={handleZoomIn}
+                  disabled={zoomLevel >= 3}
+                  data-testid={`cctv-zoom-in-${feedId}`}
+                >
+                  {messages.cctvZoomInAction}
+                </button>
+                {zoomLevel > 1 ? (
+                  <button
+                    type="button"
+                    className="cctv-ctrl-btn"
+                    onClick={handleZoomReset}
+                    data-testid={`cctv-zoom-reset-${feedId}`}
+                  >
+                    {messages.cctvZoomResetAction}
+                  </button>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="cctv-scrub-wrap">
+              <input
+                type="range"
+                min={0}
+                max={duration}
+                step={0.1}
+                value={Math.min(currentTime, duration)}
+                onChange={(event) => handleSeek(Number(event.target.value))}
+                aria-label={`${detail.item.code} ${messages.cctvSeekLabel}`}
+                className="cctv-scrub"
+                data-testid={`cctv-seek-${feedId}`}
+              />
+              <span className="cctv-scrub-time">
+                {formatClipTime(currentTime)} / {formatClipTime(duration)}
+              </span>
+            </div>
+          </>
+        ) : (
+          <div className="cctv-control-row">
+            <div className="cctv-control-buttons">
+              <button
+                type="button"
+                className="cctv-ctrl-btn"
+                onClick={() => handleSelectKeyframe(selectedFrameIdx - 1)}
+                disabled={selectedFrameIdx <= 0}
+                data-testid={`cctv-prev-${feedId}`}
+              >
+                ← {messages.cctvPrevFrameAction}
+              </button>
+              <span className="cctv-scrub-time" data-testid={`cctv-counter-${feedId}`}>
+                {messages.cctvKeyframePrefix} {activeFrame.indexLabel} /{' '}
+                {String(spec.keyframes.length).padStart(2, '0')}
+              </span>
+              <button
+                type="button"
+                className="cctv-ctrl-btn"
+                onClick={() => handleSelectKeyframe(selectedFrameIdx + 1)}
+                disabled={selectedFrameIdx >= spec.keyframes.length - 1}
+                data-testid={`cctv-next-${feedId}`}
+              >
+                {messages.cctvNextFrameAction} →
+              </button>
+            </div>
+
+            <div className="cctv-zoom-controls">
+              <button
+                type="button"
+                className="cctv-ctrl-btn"
+                onClick={handleZoomOut}
+                disabled={zoomLevel <= 1}
+                data-testid={`cctv-zoom-out-${feedId}`}
+              >
+                {messages.cctvZoomOutAction}
+              </button>
+              <span className="cctv-zoom-value" data-testid={`cctv-zoom-value-${feedId}`}>
+                {zoomLevel}×
+              </span>
+              <button
+                type="button"
+                className="cctv-ctrl-btn"
+                onClick={handleZoomIn}
+                disabled={zoomLevel >= 3}
+                data-testid={`cctv-zoom-in-${feedId}`}
+              >
+                {messages.cctvZoomInAction}
+              </button>
+              {zoomLevel > 1 ? (
+                <button
+                  type="button"
+                  className="cctv-ctrl-btn"
+                  onClick={handleZoomReset}
+                  data-testid={`cctv-zoom-reset-${feedId}`}
+                >
+                  {messages.cctvZoomResetAction}
+                </button>
+              ) : null}
+            </div>
+          </div>
+        )}
       </div>
 
-      <p className="cctv-duration-note">{durationDisclaimer}</p>
+      <p className="cctv-duration-note">
+        {durationDisclaimer}
+        {zoomLevel > 1 ? ` ${messages.cctvZoomHint}` : ''}
+      </p>
 
       <div className="cctv-keyframes" aria-label={messages.cctvKeyframesHeading}>
         <span className="cctv-kf-heading">{messages.cctvKeyframesHeading}</span>
@@ -329,8 +598,8 @@ function CctvFeedPlayer({
               >
                 <img src={kf.src} alt="" className="cctv-kf-thumb" />
                 <span className="cctv-kf-label">
-                  {messages.cctvKeyframePrefix} {kf.indexLabel} ·{' '}
-                  {formatClipTime(kf.timeSeconds)}
+                  {messages.cctvKeyframePrefix} {kf.indexLabel}
+                  {kf.timeSeconds !== null ? ` · ${formatClipTime(kf.timeSeconds)}` : ''}
                 </span>
               </button>
             );

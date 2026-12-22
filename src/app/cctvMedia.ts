@@ -6,18 +6,18 @@ export type CctvFeedItemId = 'E03-A' | 'E03-B';
 export interface CctvKeyframeEntry {
   readonly id: string;
   readonly indexLabel: string;
-  readonly timeSeconds: number;
+  readonly timeSeconds: number | null;
   readonly src: string;
   readonly alt: LocalizedText;
 }
 
 export interface CctvClipMediaSpec {
   readonly itemId: CctvFeedItemId;
+  readonly mode: 'video' | 'keyframes';
   readonly cameraCode: string;
-  readonly mediaAvailable: boolean;
-  readonly videoSrc: string;
+  readonly videoSrc?: string;
   readonly posterSrc: string;
-  readonly durationSeconds: number;
+  readonly durationSeconds: number | null;
   readonly isHistorical: boolean;
   readonly keyframes: readonly CctvKeyframeEntry[];
 }
@@ -25,8 +25,8 @@ export interface CctvClipMediaSpec {
 export const CCTV_CLIP_SPECS: Readonly<Record<CctvFeedItemId, CctvClipMediaSpec>> = {
   'E03-A': {
     itemId: 'E03-A',
+    mode: 'video',
     cameraCode: 'CAM-ELEV-01',
-    mediaAvailable: true,
     videoSrc: '/assets/cctv/e03a-incident.mp4',
     posterSrc: '/assets/cctv/e03a-poster.jpg',
     durationSeconds: 8,
@@ -35,63 +35,91 @@ export const CCTV_CLIP_SPECS: Readonly<Record<CctvFeedItemId, CctvClipMediaSpec>
       {
         id: 'e03a-f1',
         indexLabel: '01',
-        timeSeconds: 0.4,
+        timeSeconds: 0.6,
         src: '/assets/cctv/e03a-frame-01.jpg',
         alt: {
-          'zh-CN': '案发当晚电梯监控 · 帧 01',
-          'en-US': 'Incident-night elevator CCTV · Frame 01',
+          'zh-CN': '案发当晚电梯监控录像 · 关键帧 01',
+          'en-US': 'Incident-night elevator CCTV video · Frame 01',
         },
       },
       {
         id: 'e03a-f2',
         indexLabel: '02',
-        timeSeconds: 2.2,
+        timeSeconds: 3.0,
         src: '/assets/cctv/e03a-frame-02.jpg',
         alt: {
-          'zh-CN': '案发当晚电梯监控 · 帧 02',
-          'en-US': 'Incident-night elevator CCTV · Frame 02',
+          'zh-CN': '案发当晚电梯监控录像 · 关键帧 02',
+          'en-US': 'Incident-night elevator CCTV video · Frame 02',
         },
       },
       {
         id: 'e03a-f3',
         indexLabel: '03',
-        timeSeconds: 4.4,
+        timeSeconds: 5.0,
         src: '/assets/cctv/e03a-frame-03.jpg',
         alt: {
-          'zh-CN': '案发当晚电梯监控 · 帧 03',
-          'en-US': 'Incident-night elevator CCTV · Frame 03',
+          'zh-CN': '案发当晚电梯监控录像 · 关键帧 03',
+          'en-US': 'Incident-night elevator CCTV video · Frame 03',
         },
       },
       {
         id: 'e03a-f4',
         indexLabel: '04',
-        timeSeconds: 6.6,
+        timeSeconds: 7.4,
         src: '/assets/cctv/e03a-frame-04.jpg',
         alt: {
-          'zh-CN': '案发当晚电梯监控 · 帧 04',
-          'en-US': 'Incident-night elevator CCTV · Frame 04',
+          'zh-CN': '案发当晚电梯监控录像 · 关键帧 04',
+          'en-US': 'Incident-night elevator CCTV video · Frame 04',
         },
       },
     ],
   },
   'E03-B': {
     itemId: 'E03-B',
+    mode: 'keyframes',
     cameraCode: 'CAM-ELEV-01',
-    mediaAvailable: false,
-    videoSrc: '/assets/cctv/e03b-reference.mp4',
-    posterSrc: '/assets/cctv/elevator-empty-base.jpg',
-    durationSeconds: 8,
+    posterSrc: '/assets/cctv/e03b-frame-01.jpg',
+    durationSeconds: null,
     isHistorical: true,
     keyframes: [
       {
-        id: 'e03b-base',
+        id: 'e03b-f1',
         indexLabel: '01',
-        timeSeconds: 0,
-        src: '/assets/cctv/elevator-empty-base.jpg',
+        timeSeconds: null,
+        src: '/assets/cctv/e03b-frame-01.jpg',
         alt: {
-          'zh-CN': '固定机位电梯空景参考画面（历史监控人物影像待归档）',
-          'en-US':
-            'Fixed-camera empty elevator reference plate (historical subject clip pending archive)',
+          'zh-CN': '历史电梯监控关键帧 · 帧 01',
+          'en-US': 'Historical elevator CCTV keyframe · Frame 01',
+        },
+      },
+      {
+        id: 'e03b-f2',
+        indexLabel: '02',
+        timeSeconds: null,
+        src: '/assets/cctv/e03b-frame-02.jpg',
+        alt: {
+          'zh-CN': '历史电梯监控关键帧 · 帧 02',
+          'en-US': 'Historical elevator CCTV keyframe · Frame 02',
+        },
+      },
+      {
+        id: 'e03b-f3',
+        indexLabel: '03',
+        timeSeconds: null,
+        src: '/assets/cctv/e03b-frame-03.jpg',
+        alt: {
+          'zh-CN': '历史电梯监控关键帧 · 帧 03',
+          'en-US': 'Historical elevator CCTV keyframe · Frame 03',
+        },
+      },
+      {
+        id: 'e03b-f4',
+        indexLabel: '04',
+        timeSeconds: null,
+        src: '/assets/cctv/e03b-frame-04.jpg',
+        alt: {
+          'zh-CN': '历史电梯监控关键帧 · 帧 04',
+          'en-US': 'Historical elevator CCTV keyframe · Frame 04',
         },
       },
     ],

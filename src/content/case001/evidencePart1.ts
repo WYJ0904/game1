@@ -528,6 +528,13 @@ export const CASE_001_ITEMS_PART1: readonly EvidenceItem[] = [
               'en-US': 'Touches inward watch dial',
             },
           },
+          {
+            label: { 'zh-CN': '介质类型', 'en-US': 'Media Format' },
+            value: {
+              'zh-CN': '4 张历史监控关键帧（非连续录像）',
+              'en-US': '4 historical CCTV keyframes (still sequence)',
+            },
+          },
         ],
       },
     ],
