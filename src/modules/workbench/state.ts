@@ -1,5 +1,7 @@
 import {
+  CASE_001_LAWYER_INTERVIEW_NODES,
   CASE_001_PARTNER_INTERVIEW_NODES,
+  INITIAL_LAWYER_INTERVIEW_TOPIC_ID,
   INITIAL_PARTNER_INTERVIEW_TOPIC_ID,
   createInitialCaseProgress,
 } from '@/content';
@@ -10,6 +12,7 @@ import type {
   EvidenceCitation,
   EvidenceItemId,
   EvidenceVersionId,
+  LawyerInterviewTopicId,
   PartnerInterviewTopicId,
 } from '@/content';
 import type { CharacterId, EvidencePackageId } from '@/content/schema';
@@ -17,14 +20,17 @@ import { submitFormalDeduction } from '@/modules/deduction';
 import {
   getVisibleEvidenceItems,
   getVisibleEvidenceItemDetail,
+  getVisibleLawyerInterviewNodes,
   getVisiblePartnerInterviewNodes,
   isItemUnlocked,
+  isLawyerInterviewNodeUnlocked,
   isPartnerInterviewNodeUnlocked,
   isRobinAlternatePortraitUnlocked,
   isVersionUnlocked,
 } from './selectors';
 import type {
   InvestigationWorkbenchState,
+  LawyerInterviewUiState,
   PartnerInterviewUiState,
   PartnerPortraitVariant,
   PinActionResult,
@@ -67,6 +73,22 @@ function createInitialPartnerInterviewState(
   };
 }
 
+function createInitialLawyerInterviewState(
+  progress: CaseProgressState,
+): LawyerInterviewUiState {
+  const hasT06 = progress.resolvedTriggerIds.includes('T06');
+  if (hasT06) {
+    return {
+      activeTopicId: 'LI-T06-PAST-CASE',
+      askedTopicIds: [INITIAL_LAWYER_INTERVIEW_TOPIC_ID, 'LI-T06-PAST-CASE'],
+    };
+  }
+  return {
+    activeTopicId: INITIAL_LAWYER_INTERVIEW_TOPIC_ID,
+    askedTopicIds: [INITIAL_LAWYER_INTERVIEW_TOPIC_ID],
+  };
+}
+
 export function createInitialWorkbenchState(
   pack: CaseContentPack,
   initialProgress?: CaseProgressState,
@@ -102,6 +124,7 @@ export function createInitialWorkbenchState(
     openingDismissed: progress.resolvedTriggerIds.length > 0,
     openingBeat: 0,
     partnerInterview: createInitialPartnerInterviewState(progress),
+    lawyerInterview: createInitialLawyerInterviewState(progress),
     deathTimingReviewRequested: false,
   };
 }
@@ -515,6 +538,34 @@ export function selectPartnerInterviewTopic(
 }
 
 /**
+ * Selects a fixed-script branching topic in the E07-B Lawyer Interview (Elliot Shaw).
+ * Strictly ignores locked or unreachable topics.
+ */
+export function selectLawyerInterviewTopic(
+  state: InvestigationWorkbenchState,
+  topicId: LawyerInterviewTopicId,
+): InvestigationWorkbenchState {
+  const visibleNodes = getVisibleLawyerInterviewNodes(
+    state.progress,
+    state.lawyerInterview.askedTopicIds,
+  );
+  if (!visibleNodes.some((node) => node.id === topicId)) return state;
+
+  const alreadyAsked = state.lawyerInterview.askedTopicIds.includes(topicId);
+  const nextAsked = alreadyAsked
+    ? state.lawyerInterview.askedTopicIds
+    : [...state.lawyerInterview.askedTopicIds, topicId];
+
+  return {
+    ...state,
+    lawyerInterview: {
+      activeTopicId: topicId,
+      askedTopicIds: nextAsked,
+    },
+  };
+}
+
+/**
  * Toggles Robin Hale's displayed portrait in the E04 interview stage.
  * Strictly refuses 'private' before ASSET-CHAR-ROBIN-PRIVATE unlocks via T02.
  */
@@ -687,6 +738,41 @@ export function applyCaseProgressUpdate(
     }
   }
 
+  const lawyerNodeById = new Map(
+    CASE_001_LAWYER_INTERVIEW_NODES.map((node) => [node.id, node]),
+  );
+  const retainedLawyerAskedTopics = state.lawyerInterview.askedTopicIds.filter(
+    (topicId) => {
+      const node = lawyerNodeById.get(topicId);
+      return node !== undefined && isLawyerInterviewNodeUnlocked(nextProgress, node);
+    },
+  );
+  const baseLawyerAskedTopics: LawyerInterviewTopicId[] =
+    retainedLawyerAskedTopics.length > 0
+      ? [...retainedLawyerAskedTopics]
+      : [INITIAL_LAWYER_INTERVIEW_TOPIC_ID];
+
+  const t06NewlyResolved =
+    !state.progress.resolvedTriggerIds.includes('T06') &&
+    nextProgress.resolvedTriggerIds.includes('T06');
+
+  let nextLawyerActiveTopicId = state.lawyerInterview.activeTopicId;
+  if (t06NewlyResolved) {
+    nextLawyerActiveTopicId = 'LI-T06-PAST-CASE';
+    if (!baseLawyerAskedTopics.includes('LI-T06-PAST-CASE')) {
+      baseLawyerAskedTopics.push('LI-T06-PAST-CASE');
+    }
+  } else {
+    const nextLawyerVisible = getVisibleLawyerInterviewNodes(
+      nextProgress,
+      baseLawyerAskedTopics,
+    );
+    if (!nextLawyerVisible.some((node) => node.id === nextLawyerActiveTopicId)) {
+      nextLawyerActiveTopicId =
+        nextLawyerVisible[0]?.id ?? INITIAL_LAWYER_INTERVIEW_TOPIC_ID;
+    }
+  }
+
   const retainDeathTimingRequest =
     state.deathTimingReviewRequested &&
     nextProgress.resolvedTriggerIds.includes('T05') &&
@@ -706,6 +792,10 @@ export function applyCaseProgressUpdate(
       activeTopicId: nextActiveTopicId,
       askedTopicIds: baseAskedTopics,
       portraitVariant: nextPortraitVariant,
+    },
+    lawyerInterview: {
+      activeTopicId: nextLawyerActiveTopicId,
+      askedTopicIds: baseLawyerAskedTopics,
     },
     deathTimingReviewRequested: retainDeathTimingRequest,
     pinNotice: null,

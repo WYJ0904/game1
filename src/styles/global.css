@@ -4410,3 +4410,151 @@ button {
     gap: 4px;
   }
 }
+
+/* ===========================
+ * Task 10 — E07-A Contact Log, E07-B Lawyer Interview,
+ * E08-A Active Legal File vs. E08-B Unenacted Draft Visual Distinction
+ * Strictly Runway × Ferrari: 0px radius, zero shadow, zero pills, zero card stacking.
+ * =========================== */
+.contact-log-row {
+  grid-template-columns: 128px minmax(0, 1fr);
+}
+
+.contact-log-row.is-overlap.active {
+  border-left-color: var(--color-accent-red);
+}
+
+.contact-log-row.is-overlap .contact-log-date {
+  color: var(--color-ink-primary);
+}
+
+.contact-log-row.is-overlap.active .contact-log-date {
+  color: var(--color-accent-red);
+}
+
+.interview-phase-group.is-t06_disclosure .interview-phase-group-label {
+  color: var(--color-ink-primary);
+}
+
+/* E08-A (Enacted) vs E08-B (Unenacted Draft) distinct archival framing */
+.legal-dossier-panel.is-enacted {
+  padding-left: var(--space-4);
+  border-left: 2px solid var(--color-ink-primary);
+}
+
+.legal-dossier-panel.is-draft {
+  padding: var(--space-4);
+  border: 1px dashed var(--color-rule-active);
+  border-left: 2px solid var(--color-accent-red);
+  background-color: #050505;
+}
+
+.legal-status-stamp {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border: 1px solid var(--color-border-hairline);
+}
+
+.legal-status-stamp.is-enacted {
+  color: var(--color-ink-primary);
+  border-color: var(--color-ink-primary);
+}
+
+.legal-status-stamp.is-draft {
+  color: var(--color-accent-red);
+  border-style: dashed;
+  border-color: var(--color-accent-red);
+}
+
+.legal-authority-banner {
+  padding: 8px 0 8px 14px;
+  border-left: 2px solid var(--color-ink-primary);
+  display: grid;
+  gap: 4px;
+}
+
+.legal-authority-banner.is-draft {
+  border-left-color: var(--color-accent-red);
+}
+
+.legal-authority-title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--color-ink-primary);
+}
+
+.legal-authority-body {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--color-ink-muted);
+}
+
+.legal-clause-readout {
+  padding: 6px 0 6px 14px;
+  border-left: 1px solid var(--color-rule-active);
+  display: grid;
+  gap: 8px;
+}
+
+.legal-clause-heading {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-ink-primary);
+}
+
+.legal-clause-excerpt {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--color-ink-primary);
+}
+
+.legal-clause-effect {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--color-ink-muted);
+}
+
+.legal-execution-ledger {
+  padding: 12px 0 12px 14px;
+  border-top: 1px dashed var(--color-border-hairline);
+  border-bottom: 1px dashed var(--color-border-hairline);
+  border-left: 1px solid var(--color-accent-red);
+  display: grid;
+  gap: 10px;
+}
+
+.legal-execution-ledger .reader-sub-heading {
+  margin: 0;
+}
+
+.legal-unsigned-value {
+  color: var(--color-accent-red) !important;
+  font-weight: 500;
+}
+
+@media (max-width: 640px) {
+  .contact-log-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .legal-dossier-panel.is-enacted {
+    padding-left: var(--space-3);
+  }
+
+  .legal-dossier-panel.is-draft {
+    padding: var(--space-3);
+  }
+}

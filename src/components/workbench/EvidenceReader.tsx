@@ -5,6 +5,8 @@ import type {
   EvidenceItemId,
   EvidenceVersion,
   EvidenceVersionId,
+  LawyerInterviewNode,
+  LawyerInterviewTopicId,
   PartnerInterviewNode,
   PartnerInterviewTopicId,
 } from '@/content';
@@ -26,6 +28,9 @@ import {
 import { CrimeSceneFloorPlan } from './CrimeSceneFloorPlan';
 import { CctvPlayerPanel } from './CctvPlayerPanel';
 import { ForensicReviewPanel } from './ForensicReviewPanel';
+import { LawyerContactArchivePanel } from './LawyerContactArchivePanel';
+import { LawyerInterviewPanel } from './LawyerInterviewPanel';
+import { LegalRightsDossierPanel } from './LegalRightsDossierPanel';
 import { PartnerInterviewPanel } from './PartnerInterviewPanel';
 import { ResearchDossierPanel } from './ResearchDossierPanel';
 import { TelemetryArchivePanel } from './TelemetryArchivePanel';
@@ -66,6 +71,18 @@ export interface MedicalResearchReaderContext {
   ) => void;
 }
 
+export interface LawyerMotiveReaderContext {
+  readonly visibleNodes: readonly LawyerInterviewNode[];
+  readonly activeTopicId: LawyerInterviewTopicId;
+  readonly askedTopicIds: readonly LawyerInterviewTopicId[];
+  readonly hasT06Disclosure: boolean;
+  readonly unlockedItemIds: readonly EvidenceItemId[];
+  readonly onSelectTopic: (topicId: LawyerInterviewTopicId) => void;
+  readonly onCompareV1AndV2: () => void;
+  readonly onOpenElliotProfile: () => void;
+  readonly onOpenDanielProfile: () => void;
+}
+
 interface EvidenceReaderProps {
   readonly detail: VisibleEvidenceItemView | null;
   readonly activeVersion: EvidenceVersion | null;
@@ -78,6 +95,7 @@ interface EvidenceReaderProps {
   };
   readonly partnerInterview?: PartnerInterviewReaderContext;
   readonly medicalResearch?: MedicalResearchReaderContext;
+  readonly lawyerMotive?: LawyerMotiveReaderContext;
   readonly attachments: readonly VisibleAttachmentView[];
   readonly pinnedItems: readonly PinnedEvidenceItem[];
   readonly pinNotice: PinNoticeState | null;
@@ -106,6 +124,7 @@ export function EvidenceReader({
   cctvPair,
   partnerInterview,
   medicalResearch,
+  lawyerMotive,
   attachments,
   pinnedItems,
   pinNotice,
@@ -155,6 +174,7 @@ export function EvidenceReader({
   const { item, pkg, versions } = detail;
   const isCctvFeed = isCctvFeedItemId(item.id);
   const isPartnerInterview = item.id === 'E04-B' && partnerInterview !== undefined;
+  const isLawyerInterview = item.id === 'E07-B' && lawyerMotive !== undefined;
   const media = getRecordMedia(item.id);
   const pinnedForItem = pinnedItems.find((p) => p.itemId === item.id);
   const isCurrentVersionPinned = pinnedForItem?.versionId === activeVersion.versionId;
@@ -321,7 +341,7 @@ export function EvidenceReader({
               onOpenItem={onSelectItem}
               onOpenVictimProfile={onOpenVictimProfile}
             />
-          ) : isCctvFeed || isPartnerInterview ? null : (
+          ) : isCctvFeed || isPartnerInterview || isLawyerInterview ? null : (
             <div className="stage-plate-wrap">
               <img
                 src={media.src}
@@ -380,6 +400,53 @@ export function EvidenceReader({
               onCompareV2AndV3={partnerInterview.onCompareV2AndV3}
               onOpenDeathTimingReview={partnerInterview.onOpenDeathTimingReview}
               onOpenRobinProfile={partnerInterview.onOpenRobinProfile}
+            />
+          ) : null}
+
+          {isLawyerInterview && lawyerMotive ? (
+            <LawyerInterviewPanel
+              visibleNodes={lawyerMotive.visibleNodes}
+              activeTopicId={lawyerMotive.activeTopicId}
+              askedTopicIds={lawyerMotive.askedTopicIds}
+              hasT06Disclosure={lawyerMotive.hasT06Disclosure}
+              pinnedItems={pinnedItems}
+              unlockedItemIds={lawyerMotive.unlockedItemIds}
+              onSelectTopic={lawyerMotive.onSelectTopic}
+              onOpenEvidence={(targetItemId, targetVersionId) =>
+                onSelectItem(targetItemId, targetVersionId)
+              }
+              onPinStatementVersion={(versionId) => {
+                if (pinnedForItem && pinnedForItem.versionId !== versionId) {
+                  onReplacePin('E07-B', versionId);
+                } else {
+                  onTogglePin('E07-B', versionId);
+                }
+              }}
+              onCompareV1AndV2={lawyerMotive.onCompareV1AndV2}
+              onOpenElliotProfile={lawyerMotive.onOpenElliotProfile}
+              onOpenDanielProfile={lawyerMotive.onOpenDanielProfile}
+            />
+          ) : null}
+
+          {item.id === 'E07-A' ? (
+            <LawyerContactArchivePanel
+              unlockedItemIds={lawyerMotive?.unlockedItemIds ?? []}
+              pinnedItems={pinnedItems}
+              onTogglePinE07A={() => onTogglePin('E07-A', 'v1')}
+              onOpenEvidence={(targetItemId, targetVersionId) =>
+                onSelectItem(targetItemId, targetVersionId)
+              }
+            />
+          ) : null}
+
+          {item.id === 'E08-A' || item.id === 'E08-B' ? (
+            <LegalRightsDossierPanel
+              itemId={item.id}
+              unlockedItemIds={lawyerMotive?.unlockedItemIds ?? []}
+              onOpenEvidence={(targetItemId, targetVersionId) =>
+                onSelectItem(targetItemId, targetVersionId)
+              }
+              onOpenDanielProfile={lawyerMotive?.onOpenDanielProfile ?? (() => {})}
             />
           ) : null}
 

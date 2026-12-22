@@ -10,6 +10,7 @@ import type {
   EvidencePackage,
   EvidenceVersion,
   EvidenceVersionId,
+  LawyerInterviewTopicId,
   MediaAssetEntry,
   PartnerInterviewTopicId,
 } from '@/content';
@@ -28,6 +29,11 @@ export interface PartnerInterviewUiState {
   readonly activeTopicId: PartnerInterviewTopicId;
   readonly askedTopicIds: readonly PartnerInterviewTopicId[];
   readonly portraitVariant: PartnerPortraitVariant;
+}
+
+export interface LawyerInterviewUiState {
+  readonly activeTopicId: LawyerInterviewTopicId;
+  readonly askedTopicIds: readonly LawyerInterviewTopicId[];
 }
 
 /**
@@ -69,6 +75,7 @@ export interface InvestigationWorkbenchState {
   readonly openingDismissed: boolean;
   readonly openingBeat: number;
   readonly partnerInterview: PartnerInterviewUiState;
+  readonly lawyerInterview: LawyerInterviewUiState;
   readonly deathTimingReviewRequested: boolean;
 }
 

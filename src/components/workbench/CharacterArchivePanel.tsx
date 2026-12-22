@@ -11,6 +11,7 @@ interface CharacterArchivePanelProps {
   readonly relationships: readonly CharacterRelationship[];
   readonly onSelectCharacter: (characterId: CharacterId) => void;
   readonly onOpenPartnerInterview?: () => void;
+  readonly onOpenLawyerInterview?: () => void;
   readonly onBackToReader: () => void;
 }
 
@@ -20,6 +21,7 @@ export function CharacterArchivePanel({
   relationships,
   onSelectCharacter,
   onOpenPartnerInterview,
+  onOpenLawyerInterview,
   onBackToReader,
 }: CharacterArchivePanelProps) {
   const { messages, pick } = useI18n();
@@ -210,6 +212,18 @@ export function CharacterArchivePanel({
                         data-testid="character-open-partner-interview-btn"
                       >
                         {messages.charactersOpenPartnerInterviewAction} →
+                      </button>
+                    </div>
+                  ) : null}
+                  {activeCharacter.id === 'CHAR-ELLIOT' && onOpenLawyerInterview ? (
+                    <div className="character-inline-actions">
+                      <button
+                        type="button"
+                        className="btn-text is-bright"
+                        onClick={onOpenLawyerInterview}
+                        data-testid="character-open-lawyer-interview-btn"
+                      >
+                        {messages.charactersOpenLawyerInterviewAction} →
                       </button>
                     </div>
                   ) : null}

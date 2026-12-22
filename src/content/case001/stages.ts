@@ -30,16 +30,17 @@ export const CASE_001_STAGES: readonly CaseStage[] = [
       {
         id: 'OBJ-S1-1',
         text: {
-          'zh-CN': '阅读 E01 案情卷宗与现场摘要，确认待复核鉴定入口。',
+          'zh-CN': '阅读案情卷宗与现场摘要，确认待复核鉴定入口。',
           'en-US':
-            'Read E01 case file and scene summary; note supplemental review entries.',
+            'Read the case file and scene summary; note supplemental review entries.',
         },
       },
       {
         id: 'OBJ-S1-2',
         text: {
-          'zh-CN': '查阅 E03 电梯监控中的到访片段与历史参照片段。',
-          'en-US': 'Inspect E03 incident-night and historical elevator CCTV clips.',
+          'zh-CN': '查阅不同日期的电梯监控片段，核查案发后来访者的行为特征。',
+          'en-US':
+            'Inspect elevator CCTV clips from different dates and examine post-incident visitor details.',
         },
         completionTriggers: ['T01'],
       },
@@ -178,17 +179,18 @@ export const CASE_001_STAGES: readonly CaseStage[] = [
       {
         id: 'OBJ-S4-1',
         text: {
-          'zh-CN': '对照 E07 接触记录与 E08 离职／遗嘱草案。',
+          'zh-CN': '追查律师与公司高层的私下往来，核实其与离职及遗嘱动向的时间关联。',
           'en-US':
-            'Cross-check E07 contacts against E08 departure and draft will records.',
+            'Investigate private contacts between counsel and leadership, checking their timing against departure and will plans.',
         },
         completionTriggers: ['T06'],
       },
       {
         id: 'OBJ-S4-2',
         text: {
-          'zh-CN': '核验现行遗嘱安排与 E09 维修风险知情记录。',
-          'en-US': 'Verify active will terms alongside E09 maintenance risk awareness.',
+          'zh-CN': '核查公司核心技术权益归属，以及管理层事前是否掌握相关安全隐患。',
+          'en-US':
+            'Verify how core technical rights are allocated and whether leadership knew of prior safety risks.',
         },
         completionTriggers: ['T07'],
       },
@@ -227,18 +229,18 @@ export const CASE_001_STAGES: readonly CaseStage[] = [
       {
         id: 'OBJ-S5-1',
         text: {
-          'zh-CN': '核对 E05 自动任务启动时间与 E10 管理端受理时间。',
+          'zh-CN': '复核案发当晚自动运行任务与管理端操作之间的先后时间顺序。',
           'en-US':
-            'Compare E05 automated task start time with E10 management acceptance time.',
+            'Re-examine the chronological order between automated facility tasks and management actions on incident night.',
         },
         completionTriggers: ['T08'],
       },
       {
         id: 'OBJ-S5-2',
         text: {
-          'zh-CN': '在 E10 设备端审计页签核实同一事件标识的执行结果。',
+          'zh-CN': '交叉比对不同层级的系统审计记录，核实相关请求的最终执行结果。',
           'en-US':
-            'Verify the device-tier execution status for the same event ID in E10.',
+            'Cross-check system audit layers to verify the actual execution outcome of the submitted request.',
         },
         completionTriggers: ['T09'],
       },
