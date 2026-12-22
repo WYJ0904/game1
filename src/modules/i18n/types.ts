@@ -287,4 +287,39 @@ export interface MessageDictionary {
   readonly cctvTimestampHistorical: string;
   readonly cctvPinFeedAction: string;
   readonly cctvUnpinFeedAction: string;
+
+  // Task 08 — Partner Interview, Dinner Reservation Scope & Official Portraits
+  readonly partnerInterviewHeading: string;
+  readonly partnerInterviewSubtitle: string;
+  readonly partnerInterviewPhaseInitial: string;
+  readonly partnerInterviewPhaseT01: string;
+  readonly partnerInterviewPhaseT02: string;
+  readonly partnerInterviewSpeakerInvestigator: string;
+  readonly partnerInterviewSpeakerRobin: string;
+  readonly partnerInterviewDemeanorLabel: string;
+  readonly partnerInterviewScopeNoteLabel: string;
+  readonly partnerInterviewTopicsHeading: string;
+  readonly partnerInterviewTopicFollowUpTag: string;
+  readonly partnerInterviewTopicNewTag: string;
+  readonly partnerInterviewTopicAskedTag: string;
+  readonly partnerInterviewPortraitPublicTab: string;
+  readonly partnerInterviewPortraitPrivateTab: string;
+  readonly partnerInterviewPortraitUnlockedNote: string;
+  readonly partnerInterviewT01Banner: string;
+  readonly partnerInterviewT02Banner: string;
+  readonly partnerInterviewCompareVersionsAction: string;
+  readonly partnerInterviewPinnedVersionTag: string;
+  readonly partnerInterviewOpenProfileAction: string;
+  readonly e04ReservationScopeHeading: string;
+  readonly e04ReservationProvesLabel: string;
+  readonly e04ReservationProvesBody: string;
+  readonly e04ReservationCannotProveLabel: string;
+  readonly e04ReservationCannotProveBody: string;
+  readonly e04OpenInterviewAction: string;
+  readonly e04OpenElevatorLogAction: string;
+  readonly charactersPortraitVariantLabel: string;
+  readonly charactersPortraitFallbackError: string;
+  readonly charactersOpenPartnerInterviewAction: string;
+  readonly deductionUnlockedPortraitsLabel: string;
+  readonly deductionOpenPartnerSupplementalAction: string;
 }

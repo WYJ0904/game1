@@ -312,4 +312,45 @@ export const enUS: MessageDictionary = {
   cctvTimestampHistorical: 'Two Weeks Prior · Time Unrecorded',
   cctvPinFeedAction: 'Pin This Clip',
   cctvUnpinFeedAction: 'Pinned (Remove)',
+
+  partnerInterviewHeading: 'Partner Interview · Robin Hale',
+  partnerInterviewSubtitle:
+    'Branching structured interview · all prior testimony versions preserved',
+  partnerInterviewPhaseInitial: 'Initial Inquiry',
+  partnerInterviewPhaseT01: 'Supplemental · T01 Hypothesis',
+  partnerInterviewPhaseT02: 'Post-Confrontation · Reversal',
+  partnerInterviewSpeakerInvestigator: 'Investigator',
+  partnerInterviewSpeakerRobin: 'Robin Hale',
+  partnerInterviewDemeanorLabel: 'Observed Demeanor',
+  partnerInterviewScopeNoteLabel: 'Verification Note',
+  partnerInterviewTopicsHeading: 'Interview Lines',
+  partnerInterviewTopicFollowUpTag: 'Follow-Up',
+  partnerInterviewTopicNewTag: 'New',
+  partnerInterviewTopicAskedTag: 'Asked',
+  partnerInterviewPortraitPublicTab: 'Public Appearance',
+  partnerInterviewPortraitPrivateTab: 'Alternate Appearance',
+  partnerInterviewPortraitUnlockedNote:
+    'Alternate-appearance official portrait unlocked after confrontation',
+  partnerInterviewT01Banner:
+    'T01 identity hypothesis is active: you can question the shared wrist gesture, but formal confrontation still requires calibrated timestamps and the original statement.',
+  partnerInterviewT02Banner:
+    'T02 confrontation verified: Robin admits being the first finder and concealing the visit. Original statement v1 remains preserved alongside v2.',
+  partnerInterviewCompareVersionsAction: 'Compare v1 vs. v2 Statements',
+  partnerInterviewPinnedVersionTag: 'Pinned in Tray',
+  partnerInterviewOpenProfileAction: 'Open Robin Hale Dossier',
+  e04ReservationScopeHeading: 'Evidentiary Scope of Dinner Reservation',
+  e04ReservationProvesLabel: 'What It Proves',
+  e04ReservationProvesBody:
+    'Alex Morgan and Robin Hale held an active, uncancelled dinner booking for that evening.',
+  e04ReservationCannotProveLabel: 'What It Cannot Prove',
+  e04ReservationCannotProveBody:
+    'The reservation proves only that a plan existed—never where the partner physically stayed, and never an alibi at home.',
+  e04OpenInterviewAction: 'Open Partner Interview & Statements (E04-B)',
+  e04OpenElevatorLogAction: 'Check Calibrated Elevator Log (E03-C)',
+  charactersPortraitVariantLabel: 'Appearance Record',
+  charactersPortraitFallbackError:
+    'Portrait image unavailable; character dossier text remains accessible.',
+  charactersOpenPartnerInterviewAction: 'Open Partner Interview & Statements (E04-B)',
+  deductionUnlockedPortraitsLabel: 'Unlocked Portraits',
+  deductionOpenPartnerSupplementalAction: 'Open Partner Supplemental Inquiry (E04-B)',
 };

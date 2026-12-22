@@ -5,10 +5,13 @@ import type {
   EvidenceItemId,
   EvidenceVersion,
   EvidenceVersionId,
+  PartnerInterviewNode,
+  PartnerInterviewTopicId,
 } from '@/content';
 import { useI18n } from '@/modules/i18n';
 import {
   sanitizePlayerText,
+  type PartnerPortraitVariant,
   type PinNoticeState,
   type PinnedEvidenceItem,
   type VisibleAttachmentView,
@@ -22,7 +25,23 @@ import {
 } from './labels';
 import { CrimeSceneFloorPlan } from './CrimeSceneFloorPlan';
 import { CctvPlayerPanel } from './CctvPlayerPanel';
+import { PartnerInterviewPanel } from './PartnerInterviewPanel';
 import { isCctvFeedItemId } from '@/app/cctvMedia';
+
+export interface PartnerInterviewReaderContext {
+  readonly visibleNodes: readonly PartnerInterviewNode[];
+  readonly activeTopicId: PartnerInterviewTopicId;
+  readonly askedTopicIds: readonly PartnerInterviewTopicId[];
+  readonly hasT01Hypothesis: boolean;
+  readonly hasT02Reversal: boolean;
+  readonly canShowAlternatePortrait: boolean;
+  readonly portraitVariant: PartnerPortraitVariant;
+  readonly unlockedItemIds: readonly EvidenceItemId[];
+  readonly onSelectTopic: (topicId: PartnerInterviewTopicId) => void;
+  readonly onSelectPortraitVariant: (variant: PartnerPortraitVariant) => void;
+  readonly onCompareV1AndV2: () => void;
+  readonly onOpenRobinProfile: () => void;
+}
 
 interface EvidenceReaderProps {
   readonly detail: VisibleEvidenceItemView | null;
@@ -34,12 +53,13 @@ interface EvidenceReaderProps {
     readonly detailB: VisibleEvidenceItemView | null;
     readonly versionB: EvidenceVersion | null;
   };
+  readonly partnerInterview?: PartnerInterviewReaderContext;
   readonly attachments: readonly VisibleAttachmentView[];
   readonly pinnedItems: readonly PinnedEvidenceItem[];
   readonly pinNotice: PinNoticeState | null;
   readonly savedScrollTop: number;
   readonly onBackToList: () => void;
-  readonly onSelectItem: (itemId: EvidenceItemId) => void;
+  readonly onSelectItem: (itemId: EvidenceItemId, versionId?: EvidenceVersionId) => void;
   readonly onOpenVictimProfile: () => void;
   readonly onSelectVersion: (
     itemId: EvidenceItemId,
@@ -60,6 +80,7 @@ export function EvidenceReader({
   activeVersion,
   compareVersion,
   cctvPair,
+  partnerInterview,
   attachments,
   pinnedItems,
   pinNotice,
@@ -108,6 +129,7 @@ export function EvidenceReader({
 
   const { item, pkg, versions } = detail;
   const isCctvFeed = isCctvFeedItemId(item.id);
+  const isPartnerInterview = item.id === 'E04-B' && partnerInterview !== undefined;
   const media = getRecordMedia(item.id);
   const pinnedForItem = pinnedItems.find((p) => p.itemId === item.id);
   const isCurrentVersionPinned = pinnedForItem?.versionId === activeVersion.versionId;
@@ -274,7 +296,7 @@ export function EvidenceReader({
               onOpenItem={onSelectItem}
               onOpenVictimProfile={onOpenVictimProfile}
             />
-          ) : isCctvFeed ? null : (
+          ) : isCctvFeed || isPartnerInterview ? null : (
             <div className="stage-plate-wrap">
               <img
                 src={media.src}
@@ -304,6 +326,80 @@ export function EvidenceReader({
               </p>
             ) : null}
           </div>
+
+          {isPartnerInterview && partnerInterview ? (
+            <PartnerInterviewPanel
+              visibleNodes={partnerInterview.visibleNodes}
+              activeTopicId={partnerInterview.activeTopicId}
+              askedTopicIds={partnerInterview.askedTopicIds}
+              hasT01Hypothesis={partnerInterview.hasT01Hypothesis}
+              hasT02Reversal={partnerInterview.hasT02Reversal}
+              canShowAlternatePortrait={partnerInterview.canShowAlternatePortrait}
+              portraitVariant={partnerInterview.portraitVariant}
+              pinnedItems={pinnedItems}
+              unlockedItemIds={partnerInterview.unlockedItemIds}
+              onSelectTopic={partnerInterview.onSelectTopic}
+              onSelectPortraitVariant={partnerInterview.onSelectPortraitVariant}
+              onOpenEvidence={(targetItemId, targetVersionId) =>
+                onSelectItem(targetItemId, targetVersionId)
+              }
+              onPinStatementVersion={(versionId) => {
+                if (pinnedForItem && pinnedForItem.versionId !== versionId) {
+                  onReplacePin('E04-B', versionId);
+                } else {
+                  onTogglePin('E04-B', versionId);
+                }
+              }}
+              onCompareV1AndV2={partnerInterview.onCompareV1AndV2}
+              onOpenRobinProfile={partnerInterview.onOpenRobinProfile}
+            />
+          ) : null}
+
+          {item.id === 'E04-A' ? (
+            <section
+              className="e04-reservation-scope"
+              aria-labelledby="e04-scope-heading"
+              data-testid="e04-reservation-scope"
+            >
+              <h4 id="e04-scope-heading" className="reader-sub-heading">
+                {messages.e04ReservationScopeHeading}
+              </h4>
+              <div className="e01-split-grid">
+                <div className="e01-split-col is-facts">
+                  <p className="e01-split-col-head">
+                    {messages.e04ReservationProvesLabel}
+                  </p>
+                  <p className="e04-scope-copy">{messages.e04ReservationProvesBody}</p>
+                </div>
+                <div className="e01-split-col is-hypotheses">
+                  <p className="e01-split-col-head">
+                    {messages.e04ReservationCannotProveLabel}
+                  </p>
+                  <p className="e04-scope-copy">
+                    {messages.e04ReservationCannotProveBody}
+                  </p>
+                </div>
+              </div>
+              <div className="chapter-inline-nav">
+                <button
+                  type="button"
+                  className="btn-text is-bright"
+                  onClick={() => onSelectItem('E04-B')}
+                  data-testid="e04a-open-interview-btn"
+                >
+                  {messages.e04OpenInterviewAction} →
+                </button>
+                <button
+                  type="button"
+                  className="btn-text"
+                  onClick={() => onSelectItem('E03-C')}
+                  data-testid="e04a-open-e03c-btn"
+                >
+                  {messages.e04OpenElevatorLogAction} →
+                </button>
+              </div>
+            </section>
+          ) : null}
 
           {isCctvFeed && isCctvFeedItemId(item.id) ? (
             <CctvPlayerPanel
@@ -475,13 +571,23 @@ export function EvidenceReader({
               <p className="forensic-scope-line">{messages.e03ArchiveNoticeBody}</p>
               <div className="chapter-inline-nav">
                 {item.id === 'E03-C' ? (
-                  <button
-                    type="button"
-                    className="btn-text is-bright"
-                    onClick={() => onSelectItem('E03-A')}
-                  >
-                    ← {messages.cctvReturnToPlayerAction}
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      className="btn-text is-bright"
+                      onClick={() => onSelectItem('E04-B')}
+                      data-testid="e03c-open-interview-btn"
+                    >
+                      {messages.e04OpenInterviewAction} →
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-text"
+                      onClick={() => onSelectItem('E03-A')}
+                    >
+                      ← {messages.cctvReturnToPlayerAction}
+                    </button>
+                  </>
                 ) : null}
                 <button
                   type="button"

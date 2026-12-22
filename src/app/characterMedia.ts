@@ -1,0 +1,108 @@
+import type { AssetId } from '@/content';
+import type { LocalizedText } from '@/modules/i18n/types';
+
+/**
+ * Runtime character portrait media registry for physically verified official Drive originals
+ * mounted under public/assets/characters/.
+ *
+ * Strictly excludes all behind-the-scenes reference sheets (*_sheet.jpg) and unmounted
+ * Task 09 private portraits (ASSET-CHAR-ALEX-PRIVATE).
+ * Unlock gating is enforced upstream by getVisibleCharacterState() / CaseProgressState.
+ */
+export interface CharacterPortraitMedia {
+  readonly assetId: AssetId;
+  readonly src: string;
+  readonly variant: 'public' | 'private' | 'standard';
+  readonly variantLabel: LocalizedText;
+  readonly alt: LocalizedText;
+}
+
+export const CHARACTER_PORTRAIT_MEDIA: Readonly<
+  Partial<Record<AssetId, CharacterPortraitMedia>>
+> = {
+  'ASSET-CHAR-ALEX-PUBLIC': {
+    assetId: 'ASSET-CHAR-ALEX-PUBLIC',
+    src: '/assets/characters/alex_public.jpg',
+    variant: 'public',
+    variantLabel: {
+      'zh-CN': '公开身份肖像',
+      'en-US': 'Public Identity Portrait',
+    },
+    alt: {
+      'zh-CN': 'Alex Morgan 正式人物肖像（公开身份）',
+      'en-US': 'Official portrait of Alex Morgan (public identity)',
+    },
+  },
+  'ASSET-CHAR-ROBIN-PUBLIC': {
+    assetId: 'ASSET-CHAR-ROBIN-PUBLIC',
+    src: '/assets/characters/robin_public.jpg',
+    variant: 'public',
+    variantLabel: {
+      'zh-CN': '公开身份肖像',
+      'en-US': 'Public Appearance',
+    },
+    alt: {
+      'zh-CN': 'Robin Hale 正式人物肖像（公开身份）',
+      'en-US': 'Official portrait of Robin Hale (public appearance)',
+    },
+  },
+  'ASSET-CHAR-ROBIN-PRIVATE': {
+    assetId: 'ASSET-CHAR-ROBIN-PRIVATE',
+    src: '/assets/characters/robin_private.jpg',
+    variant: 'private',
+    variantLabel: {
+      'zh-CN': '另一外观肖像（质证解锁）',
+      'en-US': 'Alternate Appearance (Unlocked)',
+    },
+    alt: {
+      'zh-CN': 'Robin Hale 正式人物肖像（另一外观，质证后解锁）',
+      'en-US':
+        'Official portrait of Robin Hale (alternate appearance, unlocked after confrontation)',
+    },
+  },
+  'ASSET-CHAR-DANIEL': {
+    assetId: 'ASSET-CHAR-DANIEL',
+    src: '/assets/characters/daniel_reed.jpg',
+    variant: 'standard',
+    variantLabel: {
+      'zh-CN': '正式人物肖像',
+      'en-US': 'Official Portrait',
+    },
+    alt: {
+      'zh-CN': 'Daniel Reed 正式人物肖像',
+      'en-US': 'Official portrait of Daniel Reed',
+    },
+  },
+  'ASSET-CHAR-ELLIOT': {
+    assetId: 'ASSET-CHAR-ELLIOT',
+    src: '/assets/characters/elliot_shaw.jpg',
+    variant: 'standard',
+    variantLabel: {
+      'zh-CN': '正式人物肖像',
+      'en-US': 'Official Portrait',
+    },
+    alt: {
+      'zh-CN': 'Elliot Shaw 正式人物肖像',
+      'en-US': 'Official portrait of Elliot Shaw',
+    },
+  },
+  'ASSET-CHAR-CLAIRE': {
+    assetId: 'ASSET-CHAR-CLAIRE',
+    src: '/assets/characters/claire_reed.jpg',
+    variant: 'standard',
+    variantLabel: {
+      'zh-CN': '正式人物肖像',
+      'en-US': 'Official Portrait',
+    },
+    alt: {
+      'zh-CN': 'Claire Reed 正式人物肖像',
+      'en-US': 'Official portrait of Claire Reed',
+    },
+  },
+};
+
+export function getCharacterPortraitMedia(
+  assetId: AssetId,
+): CharacterPortraitMedia | null {
+  return CHARACTER_PORTRAIT_MEDIA[assetId] ?? null;
+}

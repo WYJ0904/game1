@@ -1,4 +1,6 @@
-import type { CharacterRelationship, VisibleCharacterState } from '@/content';
+import { useState } from 'react';
+import { getCharacterPortraitMedia } from '@/app/characterMedia';
+import type { AssetId, CharacterRelationship, VisibleCharacterState } from '@/content';
 import type { CharacterId } from '@/content/schema';
 import { useI18n } from '@/modules/i18n';
 import { getEpistemicClass, getEpistemicLabel } from './labels';
@@ -8,6 +10,7 @@ interface CharacterArchivePanelProps {
   readonly selectedCharacterId: CharacterId | null;
   readonly relationships: readonly CharacterRelationship[];
   readonly onSelectCharacter: (characterId: CharacterId) => void;
+  readonly onOpenPartnerInterview?: () => void;
   readonly onBackToReader: () => void;
 }
 
@@ -16,13 +19,35 @@ export function CharacterArchivePanel({
   selectedCharacterId,
   relationships,
   onSelectCharacter,
+  onOpenPartnerInterview,
   onBackToReader,
 }: CharacterArchivePanelProps) {
   const { messages, pick } = useI18n();
+  const [selectedPortraitByChar, setSelectedPortraitByChar] = useState<
+    Readonly<Record<string, AssetId>>
+  >({});
+  const [failedSrcs, setFailedSrcs] = useState<readonly string[]>([]);
+
   const activeCharacter =
     characters.find((c) => c.id === selectedCharacterId) ?? characters[0] ?? null;
 
   const characterNameById = new Map(characters.map((c) => [c.id, pick(c.name)]));
+
+  const visiblePortraits = activeCharacter
+    ? activeCharacter.visiblePortraitIds
+        .map((assetId) => getCharacterPortraitMedia(assetId))
+        .filter((entry): entry is NonNullable<typeof entry> => entry !== null)
+    : [];
+
+  const preferredPortraitId = activeCharacter
+    ? selectedPortraitByChar[activeCharacter.id]
+    : undefined;
+  const activePortrait =
+    visiblePortraits.find((entry) => entry.assetId === preferredPortraitId) ??
+    visiblePortraits[visiblePortraits.length - 1] ??
+    null;
+  const activePortraitFailed =
+    activePortrait !== null && failedSrcs.includes(activePortrait.src);
 
   return (
     <section
@@ -74,17 +99,83 @@ export function CharacterArchivePanel({
             <div key={activeCharacter.id} className="stage-content">
               <div className="character-head-grid">
                 {!activeCharacter.isPlayer ? (
-                  <div
-                    className="character-portrait-placeholder"
-                    role="img"
-                    aria-label={messages.charactersPortraitPlaceholderTitle}
-                  >
-                    <span className="portrait-placeholder-title">
-                      {messages.charactersPortraitPlaceholderTitle}
-                    </span>
-                    <span className="portrait-placeholder-note">
-                      {messages.charactersPortraitPlaceholderNote}
-                    </span>
+                  <div className="character-portrait-column">
+                    {activePortrait && !activePortraitFailed ? (
+                      <div className="character-portrait-frame">
+                        <img
+                          key={activePortrait.src}
+                          src={activePortrait.src}
+                          alt={pick(activePortrait.alt)}
+                          className="character-portrait-img"
+                          data-testid={`character-portrait-${activeCharacter.id}`}
+                          onError={() =>
+                            setFailedSrcs((prev) =>
+                              prev.includes(activePortrait.src)
+                                ? prev
+                                : [...prev, activePortrait.src],
+                            )
+                          }
+                        />
+                        {visiblePortraits.length > 1 ? (
+                          <div className="character-portrait-caption">
+                            <span>{pick(activePortrait.variantLabel)}</span>
+                          </div>
+                        ) : null}
+                      </div>
+                    ) : (
+                      <div
+                        className="character-portrait-placeholder"
+                        role="img"
+                        aria-label={
+                          activePortraitFailed
+                            ? messages.charactersPortraitFallbackError
+                            : messages.charactersPortraitPlaceholderTitle
+                        }
+                      >
+                        <span className="portrait-placeholder-title">
+                          {activePortraitFailed
+                            ? messages.charactersPortraitFallbackError
+                            : messages.charactersPortraitPlaceholderTitle}
+                        </span>
+                        {!activePortraitFailed ? (
+                          <span className="portrait-placeholder-note">
+                            {messages.charactersPortraitPlaceholderNote}
+                          </span>
+                        ) : null}
+                      </div>
+                    )}
+
+                    {visiblePortraits.length > 1 ? (
+                      <div
+                        className="character-portrait-switcher"
+                        role="group"
+                        aria-label={messages.charactersPortraitVariantLabel}
+                        data-testid={`character-portrait-switcher-${activeCharacter.id}`}
+                      >
+                        {visiblePortraits.map((portrait) => {
+                          const isCurrent = activePortrait?.assetId === portrait.assetId;
+                          return (
+                            <button
+                              key={portrait.assetId}
+                              type="button"
+                              className={`interview-portrait-tab${isCurrent ? ' active' : ''}`}
+                              aria-pressed={isCurrent}
+                              data-testid={`character-portrait-tab-${portrait.variant}`}
+                              onClick={() =>
+                                setSelectedPortraitByChar((prev) => ({
+                                  ...prev,
+                                  [activeCharacter.id]: portrait.assetId,
+                                }))
+                              }
+                            >
+                              {portrait.variant === 'private'
+                                ? messages.partnerInterviewPortraitPrivateTab
+                                : messages.partnerInterviewPortraitPublicTab}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : null}
                   </div>
                 ) : null}
 
@@ -99,6 +190,18 @@ export function CharacterArchivePanel({
                     <p className="character-age-line">
                       {activeCharacter.age} {messages.charactersAgeSuffix}
                     </p>
+                  ) : null}
+                  {activeCharacter.id === 'CHAR-ROBIN' && onOpenPartnerInterview ? (
+                    <div className="character-inline-actions">
+                      <button
+                        type="button"
+                        className="btn-text is-bright"
+                        onClick={onOpenPartnerInterview}
+                        data-testid="character-open-partner-interview-btn"
+                      >
+                        {messages.charactersOpenPartnerInterviewAction} →
+                      </button>
+                    </div>
                   ) : null}
                 </div>
               </div>

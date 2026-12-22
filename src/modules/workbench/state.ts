@@ -1,4 +1,8 @@
-import { createInitialCaseProgress } from '@/content';
+import {
+  CASE_001_PARTNER_INTERVIEW_NODES,
+  INITIAL_PARTNER_INTERVIEW_TOPIC_ID,
+  createInitialCaseProgress,
+} from '@/content';
 import type {
   CaseContentPack,
   CaseProgressState,
@@ -6,17 +10,23 @@ import type {
   EvidenceCitation,
   EvidenceItemId,
   EvidenceVersionId,
+  PartnerInterviewTopicId,
 } from '@/content';
 import type { CharacterId, EvidencePackageId } from '@/content/schema';
 import { submitFormalDeduction } from '@/modules/deduction';
 import {
   getVisibleEvidenceItems,
   getVisibleEvidenceItemDetail,
+  getVisiblePartnerInterviewNodes,
   isItemUnlocked,
+  isPartnerInterviewNodeUnlocked,
+  isRobinAlternatePortraitUnlocked,
   isVersionUnlocked,
 } from './selectors';
 import type {
   InvestigationWorkbenchState,
+  PartnerInterviewUiState,
+  PartnerPortraitVariant,
   PinActionResult,
   Task05DeductionBridge,
   WorkbenchCategoryFilter,
@@ -25,6 +35,25 @@ import type {
 } from './types';
 
 export const MAX_PINNED_EVIDENCE = 2;
+
+function createInitialPartnerInterviewState(
+  progress: CaseProgressState,
+): PartnerInterviewUiState {
+  const hasT02 = progress.resolvedTriggerIds.includes('T02');
+  const hasPrivatePortrait = isRobinAlternatePortraitUnlocked(progress);
+  if (hasT02) {
+    return {
+      activeTopicId: 'PI-T02-VISIT',
+      askedTopicIds: [INITIAL_PARTNER_INTERVIEW_TOPIC_ID, 'PI-T02-VISIT'],
+      portraitVariant: hasPrivatePortrait ? 'private' : 'public',
+    };
+  }
+  return {
+    activeTopicId: INITIAL_PARTNER_INTERVIEW_TOPIC_ID,
+    askedTopicIds: [INITIAL_PARTNER_INTERVIEW_TOPIC_ID],
+    portraitVariant: 'public',
+  };
+}
 
 export function createInitialWorkbenchState(
   pack: CaseContentPack,
@@ -60,6 +89,7 @@ export function createInitialWorkbenchState(
     deductionSequence: 0,
     openingDismissed: progress.resolvedTriggerIds.length > 0,
     openingBeat: 0,
+    partnerInterview: createInitialPartnerInterviewState(progress),
   };
 }
 
@@ -443,6 +473,59 @@ export function replayOpening(
 }
 
 /**
+ * Selects a fixed-script branching topic in the E04 Partner Interview.
+ * Strictly ignores locked or unreachable topics.
+ */
+export function selectPartnerInterviewTopic(
+  state: InvestigationWorkbenchState,
+  topicId: PartnerInterviewTopicId,
+): InvestigationWorkbenchState {
+  const visibleNodes = getVisiblePartnerInterviewNodes(
+    state.progress,
+    state.partnerInterview.askedTopicIds,
+  );
+  if (!visibleNodes.some((node) => node.id === topicId)) return state;
+
+  const alreadyAsked = state.partnerInterview.askedTopicIds.includes(topicId);
+  const nextAsked = alreadyAsked
+    ? state.partnerInterview.askedTopicIds
+    : [...state.partnerInterview.askedTopicIds, topicId];
+
+  return {
+    ...state,
+    partnerInterview: {
+      ...state.partnerInterview,
+      activeTopicId: topicId,
+      askedTopicIds: nextAsked,
+    },
+  };
+}
+
+/**
+ * Toggles Robin Hale's displayed portrait in the E04 interview stage.
+ * Strictly refuses 'private' before ASSET-CHAR-ROBIN-PRIVATE unlocks via T02.
+ */
+export function setPartnerPortraitVariant(
+  state: InvestigationWorkbenchState,
+  portraitVariant: PartnerPortraitVariant,
+): InvestigationWorkbenchState {
+  if (
+    portraitVariant === 'private' &&
+    !isRobinAlternatePortraitUnlocked(state.progress)
+  ) {
+    return state;
+  }
+  if (state.partnerInterview.portraitVariant === portraitVariant) return state;
+  return {
+    ...state,
+    partnerInterview: {
+      ...state.partnerInterview,
+      portraitVariant,
+    },
+  };
+}
+
+/**
  * Atomic, pure state transition for Task 05+ when formal trigger evaluations unlock
  * new stages, evidence items, versions, hidden facts, relationships, or portraits.
  *
@@ -519,6 +602,43 @@ export function applyCaseProgressUpdate(
     ? state.selectedCharacterId
     : (pack.characters[0]?.id ?? null);
 
+  const nodeById = new Map(
+    CASE_001_PARTNER_INTERVIEW_NODES.map((node) => [node.id, node]),
+  );
+  const retainedAskedTopics = state.partnerInterview.askedTopicIds.filter((topicId) => {
+    const node = nodeById.get(topicId);
+    return node !== undefined && isPartnerInterviewNodeUnlocked(nextProgress, node);
+  });
+  const baseAskedTopics: PartnerInterviewTopicId[] =
+    retainedAskedTopics.length > 0
+      ? [...retainedAskedTopics]
+      : [INITIAL_PARTNER_INTERVIEW_TOPIC_ID];
+
+  const t02NewlyResolved =
+    !state.progress.resolvedTriggerIds.includes('T02') &&
+    nextProgress.resolvedTriggerIds.includes('T02');
+  const nextHasPrivatePortrait = isRobinAlternatePortraitUnlocked(nextProgress);
+
+  let nextActiveTopicId = state.partnerInterview.activeTopicId;
+  let nextPortraitVariant: PartnerPortraitVariant = nextHasPrivatePortrait
+    ? state.partnerInterview.portraitVariant
+    : 'public';
+
+  if (t02NewlyResolved) {
+    nextActiveTopicId = 'PI-T02-VISIT';
+    if (!baseAskedTopics.includes('PI-T02-VISIT')) {
+      baseAskedTopics.push('PI-T02-VISIT');
+    }
+    if (nextHasPrivatePortrait) {
+      nextPortraitVariant = 'private';
+    }
+  } else {
+    const nextVisible = getVisiblePartnerInterviewNodes(nextProgress, baseAskedTopics);
+    if (!nextVisible.some((node) => node.id === nextActiveTopicId)) {
+      nextActiveTopicId = nextVisible[0]?.id ?? INITIAL_PARTNER_INTERVIEW_TOPIC_ID;
+    }
+  }
+
   return {
     ...state,
     progress: nextProgress,
@@ -529,6 +649,11 @@ export function applyCaseProgressUpdate(
     compareVersionByItem: retainedCompareVersionByItem,
     readerScrollByItem: retainedScrollByItem,
     selectedCharacterId: nextCharacterId,
+    partnerInterview: {
+      activeTopicId: nextActiveTopicId,
+      askedTopicIds: baseAskedTopics,
+      portraitVariant: nextPortraitVariant,
+    },
     pinNotice: null,
   };
 }
