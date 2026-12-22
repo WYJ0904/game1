@@ -26,6 +26,7 @@ export interface UnlockedDeltaDisplay {
   }[];
   readonly hiddenFactCount: number;
   readonly relationshipCount: number;
+  readonly portraitCount: number;
 }
 
 interface ComparisonRailProps {
@@ -71,7 +72,8 @@ export function ComparisonRail({
           unlockedDeltaDisplay.items.length > 0 ||
           unlockedDeltaDisplay.versions.length > 0 ||
           unlockedDeltaDisplay.hiddenFactCount > 0 ||
-          unlockedDeltaDisplay.relationshipCount > 0);
+          unlockedDeltaDisplay.relationshipCount > 0 ||
+          unlockedDeltaDisplay.portraitCount > 0);
 
       return (
         <div
@@ -164,6 +166,28 @@ export function ComparisonRail({
                   {unlockedDeltaDisplay.relationshipCount}
                 </p>
               ) : null}
+
+              {unlockedDeltaDisplay.portraitCount > 0 ? (
+                <p className="feedback-unlock-row">
+                  <span className="feedback-unlock-label">
+                    {messages.deductionUnlockedPortraitsLabel}:
+                  </span>{' '}
+                  {unlockedDeltaDisplay.portraitCount}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+
+          {feedback.triggerId === 'T01' ? (
+            <div className="feedback-follow-action">
+              <button
+                type="button"
+                className="btn-text is-bright feedback-jump-link"
+                onClick={() => onLocate({ itemId: 'E04-B', versionId: 'v1' })}
+                data-testid="t01-open-partner-interview-btn"
+              >
+                {messages.deductionOpenPartnerSupplementalAction} →
+              </button>
             </div>
           ) : null}
         </div>

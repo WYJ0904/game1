@@ -81,16 +81,31 @@ describe('Case 001 formal content model & validator', () => {
     expect(report.stats.reachableVersions).toBe(report.stats.evidenceVersions);
   });
 
-  it('distinguishes historical plan record from current physical verification for the 14 Drive character assets', () => {
+  it('tracks physically verified local portraits separately from unmounted Drive originals and reference sheets', () => {
     const charAssets = CASE_001_CONTENT_PACK.assets.filter(
       (a) => a.kind === 'character_portrait' || a.kind === 'character_reference_sheet',
     );
     expect(charAssets).toHaveLength(14);
+    const mountedPortraitIds = new Set([
+      'ASSET-CHAR-ALEX-PUBLIC',
+      'ASSET-CHAR-ROBIN-PUBLIC',
+      'ASSET-CHAR-ROBIN-PRIVATE',
+      'ASSET-CHAR-DANIEL',
+      'ASSET-CHAR-ELLIOT',
+      'ASSET-CHAR-CLAIRE',
+    ]);
     for (const asset of charAssets) {
       expect(asset.driveFolderUrl).toBe(DRIVE_CHARACTER_FOLDER_URL);
-      expect(asset.status).toBe('plan_recorded_drive_original');
       expect(asset.verificationMeta.planRecorded).toBe(true);
-      expect(asset.verificationMeta.physicallyInspectedThisSession).toBe(false);
+      if (mountedPortraitIds.has(asset.id)) {
+        expect(asset.status).toBe('physically_verified_local');
+        expect(asset.verificationMeta.physicallyInspectedThisSession).toBe(true);
+        expect(asset.runtimeVisible).toBe(true);
+        expect(asset.referenceOnly).toBe(false);
+      } else {
+        expect(asset.status).toBe('plan_recorded_drive_original');
+        expect(asset.verificationMeta.physicallyInspectedThisSession).toBe(false);
+      }
     }
     const sheets = charAssets.filter((a) => a.kind === 'character_reference_sheet');
     expect(sheets).toHaveLength(7);

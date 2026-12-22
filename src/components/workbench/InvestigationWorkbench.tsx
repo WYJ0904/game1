@@ -17,6 +17,8 @@ import {
   getVisibleEvidenceItemDetail,
   getVisibleEvidencePackages,
   getVisibleItemAttachments,
+  getVisiblePartnerInterviewNodes,
+  isRobinAlternatePortraitUnlocked,
   locatePinnedEvidence,
   removePinnedEvidence,
   replayOpening,
@@ -28,12 +30,14 @@ import {
   selectCharacter,
   selectEvidenceItem,
   selectEvidenceVersion,
+  selectPartnerInterviewTopic,
   setCategoryFilter,
   setCompareVersion,
   setDeductionProposition,
   setMobileTab,
   setOpeningBeat,
   setPackageFilter,
+  setPartnerPortraitVariant,
   setViewMode,
   submitWorkbenchDeduction,
   togglePinEvidence,
@@ -250,8 +254,22 @@ export function InvestigationWorkbench({
       versions,
       hiddenFactCount: delta.hiddenFactIds.length,
       relationshipCount: delta.relationshipIds.length,
+      portraitCount: delta.portraitAssetIds.length,
     };
   }, [pack, pick, state.deductionFeedback, state.progress]);
+
+  const visiblePartnerInterviewNodes = useMemo(
+    () =>
+      getVisiblePartnerInterviewNodes(
+        state.progress,
+        state.partnerInterview.askedTopicIds,
+      ),
+    [state.progress, state.partnerInterview.askedTopicIds],
+  );
+
+  const hasT01Hypothesis = state.progress.resolvedTriggerIds.includes('T01');
+  const hasT02Reversal = state.progress.resolvedTriggerIds.includes('T02');
+  const canShowRobinAlternatePortrait = isRobinAlternatePortraitUnlocked(state.progress);
 
   const caseTitle = pick(pack.metadata.publicTitle) || messages.workbenchTitleFallback;
 
@@ -266,6 +284,21 @@ export function InvestigationWorkbench({
   const handleOpenVictimProfile = useCallback(() => {
     updateState((prev) => selectCharacter(prev, 'CHAR-ALEX'));
   }, [updateState]);
+
+  const handleOpenRobinProfile = useCallback(() => {
+    updateState((prev) => selectCharacter(prev, 'CHAR-ROBIN'));
+  }, [updateState]);
+
+  const handleOpenPartnerInterview = useCallback(() => {
+    updateState((prev) => selectEvidenceItem(pack, prev, 'E04-B'));
+  }, [pack, updateState]);
+
+  const handleCompareE04V1V2 = useCallback(() => {
+    updateState((prev) => {
+      const withV2 = selectEvidenceVersion(pack, prev, 'E04-B', 'v2');
+      return setCompareVersion(pack, withV2, 'E04-B', 'v1');
+    });
+  }, [pack, updateState]);
 
   const handleCompleteOpening = useCallback(() => {
     updateState((prev) => selectEvidenceItem(pack, dismissOpening(prev), 'E01-B', 'v1'));
@@ -376,6 +409,7 @@ export function InvestigationWorkbench({
               onSelectCharacter={(charId) =>
                 updateState((prev) => selectCharacter(prev, charId))
               }
+              onOpenPartnerInterview={handleOpenPartnerInterview}
               onBackToReader={() => updateState((prev) => setViewMode(prev, 'evidence'))}
             />
           ) : (
@@ -384,6 +418,22 @@ export function InvestigationWorkbench({
               activeVersion={activeVersion}
               compareVersion={compareVersion}
               cctvPair={cctvPair}
+              partnerInterview={{
+                visibleNodes: visiblePartnerInterviewNodes,
+                activeTopicId: state.partnerInterview.activeTopicId,
+                askedTopicIds: state.partnerInterview.askedTopicIds,
+                hasT01Hypothesis,
+                hasT02Reversal,
+                canShowAlternatePortrait: canShowRobinAlternatePortrait,
+                portraitVariant: state.partnerInterview.portraitVariant,
+                unlockedItemIds: state.progress.unlockedItemIds,
+                onSelectTopic: (topicId) =>
+                  updateState((prev) => selectPartnerInterviewTopic(prev, topicId)),
+                onSelectPortraitVariant: (variant) =>
+                  updateState((prev) => setPartnerPortraitVariant(prev, variant)),
+                onCompareV1AndV2: handleCompareE04V1V2,
+                onOpenRobinProfile: handleOpenRobinProfile,
+              }}
               attachments={activeAttachments}
               pinnedItems={state.pinnedItems}
               pinNotice={state.pinNotice}
@@ -391,8 +441,8 @@ export function InvestigationWorkbench({
                 activeDetail ? (state.readerScrollByItem[activeDetail.item.id] ?? 0) : 0
               }
               onBackToList={() => updateState((prev) => returnToArchiveList(prev))}
-              onSelectItem={(itemId) =>
-                updateState((prev) => selectEvidenceItem(pack, prev, itemId))
+              onSelectItem={(itemId, versionId) =>
+                updateState((prev) => selectEvidenceItem(pack, prev, itemId, versionId))
               }
               onOpenVictimProfile={handleOpenVictimProfile}
               onSelectVersion={(itemId, versionId) =>

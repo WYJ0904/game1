@@ -1,4 +1,5 @@
 import {
+  CASE_001_PARTNER_INTERVIEW_NODES,
   getVisibleCharacterState,
   getVisibleVersions,
   isUnlockConditionSatisfied,
@@ -14,6 +15,8 @@ import type {
   EvidenceItemId,
   EvidencePackage,
   EvidenceVersionId,
+  PartnerInterviewNode,
+  PartnerInterviewTopicId,
   VisibleCharacterState,
 } from '@/content';
 import type { CharacterId, EvidencePackageId } from '@/content/schema';
@@ -296,4 +299,32 @@ export function resolvePinnedItemView(
  */
 export function getPackPackageCount(pack: CaseContentPack): number {
   return pack.evidencePackages.length;
+}
+
+export function isRobinAlternatePortraitUnlocked(progress: CaseProgressState): boolean {
+  return progress.unlockedPortraitAssetIds.includes('ASSET-CHAR-ROBIN-PRIVATE');
+}
+
+export function isPartnerInterviewNodeUnlocked(
+  progress: CaseProgressState,
+  node: PartnerInterviewNode,
+): boolean {
+  return isUnlockConditionSatisfied(node.unlockCondition, progress);
+}
+
+/**
+ * Returns only unlocked partner interview nodes whose prerequisite branch topic
+ * (if any) has been explored. Strictly prevents T01 or T02 branches from leaking
+ * before their corresponding formal triggers resolve.
+ */
+export function getVisiblePartnerInterviewNodes(
+  progress: CaseProgressState,
+  askedTopicIds: readonly PartnerInterviewTopicId[],
+): readonly PartnerInterviewNode[] {
+  const askedSet = new Set(askedTopicIds);
+  return CASE_001_PARTNER_INTERVIEW_NODES.filter((node) => {
+    if (!isPartnerInterviewNodeUnlocked(progress, node)) return false;
+    if (node.parentTopicId && !askedSet.has(node.parentTopicId)) return false;
+    return true;
+  });
 }

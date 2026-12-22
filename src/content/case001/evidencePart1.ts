@@ -713,15 +713,15 @@ export const CASE_001_ITEMS_PART1: readonly EvidenceItem[] = [
         },
         summary: {
           'zh-CN':
-            'Robin 承认自己是电梯来访者及第一发现人，并坦白两人性别认同，但仍以“装扮”解释现场外观，未提药物。',
+            'Robin 承认自己是电梯来访者及第一发现人，并坦白两人性别认同，将现场外观差异完全归因于私下装扮。',
           'en-US':
-            'Robin admits being the elevator visitor and first finder and discloses their gender identities, yet explains appearance as attire only without mentioning any drug.',
+            'Robin admits being the elevator visitor and first finder and discloses their gender identities, attributing the scene’s appearance solely to private attire.',
         },
         body: {
           'zh-CN':
-            '“联系不上 Alex 后我改变了主意，约 21:10 赶到公司，发现 Alex 倒在办公室里已经没有反应。我太害怕公开我们的真实关系和性别认同——Alex 是跨性别女性，我是跨性别男性——所以我隐瞒了到访。至于现场的穿着和妆容，那是 Alex 私下原本喜欢的装扮。”（注：本版本仍未解释生理异常与体征变化，且未提及任何药物。）',
+            '“联系不上 Alex 后我改变了主意，约 21:10 赶到公司，发现 Alex 倒在办公室里已经没有反应。我太害怕公开我们的真实关系和性别认同——Alex 是跨性别女性，我是跨性别男性——所以我隐瞒了到访。至于现场的穿着和妆容，那是 Alex 私下原本喜欢的装扮。”（注：本版本说明了到访经过与身份隐瞒，但仍未解释法医检验中的未解征象与死因。）',
           'en-US':
-            '“When I couldn’t reach Alex, I changed plans and arrived around 21:10, finding Alex unresponsive. I was terrified our real lives and identities—Alex is a trans woman, I am a trans man—would be exposed, so I hid my visit. The attire and makeup were how Alex dressed privately.” (Note: this version still omits any drug.)',
+            '“When I couldn’t reach Alex, I changed plans and arrived around 21:10, finding Alex unresponsive. I was terrified our real lives and identities—Alex is a trans woman, I am a trans man—would be exposed, so I hid my visit. The attire and makeup were how Alex dressed privately.” (Note: this version accounts for the visit and concealment, while unexplained forensic findings and cause of death remain unresolved.)',
         },
         keyFields: [
           {
@@ -729,10 +729,10 @@ export const CASE_001_ITEMS_PART1: readonly EvidenceItem[] = [
             value: { 'zh-CN': '承认（隐瞒到访）', 'en-US': 'Admitted (visit concealed)' },
           },
           {
-            label: { 'zh-CN': '提及秘密药物', 'en-US': 'Drug Mentioned' },
+            label: { 'zh-CN': '现场外观解释', 'en-US': 'Appearance Explanation' },
             value: {
-              'zh-CN': '否（仍以装扮解释）',
-              'en-US': 'No (attributed to attire)',
+              'zh-CN': '归因于私下装扮与妆容',
+              'en-US': 'Attributed solely to private attire',
             },
           },
         ],

@@ -75,6 +75,15 @@ export const MEDIA_CCTV_REFERENCE_THUMB: RecordMediaAsset = {
   isAtmospheric: false,
 };
 
+export const MEDIA_ROBIN_PUBLIC_THUMB: RecordMediaAsset = {
+  src: '/assets/characters/robin_public.jpg',
+  alt: {
+    'zh-CN': 'Robin Hale 公开身份人物肖像',
+    'en-US': 'Robin Hale public identity portrait',
+  },
+  isAtmospheric: false,
+};
+
 const RECORD_MEDIA_MAP: Readonly<Record<string, RecordMediaAsset>> = {
   // Formal Case 001 packages (E01–E10)
   E01: SCENE_FLOORPLAN_MEDIA,
@@ -97,7 +106,7 @@ const RECORD_MEDIA_MAP: Readonly<Record<string, RecordMediaAsset>> = {
   'E03-B': MEDIA_CCTV_REFERENCE_THUMB,
   'E03-C': MEDIA_STREET,
   'E04-A': MEDIA_STREET,
-  'E04-B': MEDIA_DESK,
+  'E04-B': MEDIA_ROBIN_PUBLIC_THUMB,
 
   // Task 01 synthetic fixtures (retained solely for legacy unit tests)
   'DEMO-01': MEDIA_CORRIDOR,

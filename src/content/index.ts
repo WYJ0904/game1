@@ -1,6 +1,17 @@
 export { CASE_001_CONTENT_PACK } from './case001/index.ts';
 export { DRIVE_CHARACTER_FOLDER_URL } from './case001/assets.ts';
 export {
+  CASE_001_PARTNER_INTERVIEW_NODES,
+  INITIAL_PARTNER_INTERVIEW_TOPIC_ID,
+} from './case001/partnerInterview.ts';
+export type {
+  PartnerInterviewLinkedEvidence,
+  PartnerInterviewNode,
+  PartnerInterviewPhase,
+  PartnerInterviewPinShortcut,
+  PartnerInterviewTopicId,
+} from './case001/partnerInterview.ts';
+export {
   createInitialCaseProgress,
   evaluateCaseReport,
   evaluateCaseTrigger,

@@ -124,10 +124,13 @@ describe('Task 06 Chapter 1 opening, crime scene schematic, E02, and victim doss
     ).toBeInTheDocument();
     expect(document.body.textContent ?? '').not.toContain('v2 · 与研究档案交叉印证');
 
-    // Jump straight to Alex Morgan public dossier (safe placeholder, zero secrets)
+    // Jump straight to Alex Morgan public dossier (official public portrait, zero secrets)
     await user.click(screen.getByRole('button', { name: /查看 Alex Morgan 公开档案/ }));
     expect(screen.getByRole('heading', { name: 'Alex Morgan' })).toBeInTheDocument();
-    expect(screen.getByText('肖像档案待核验')).toBeInTheDocument();
+    expect(screen.getByTestId('character-portrait-CHAR-ALEX')).toHaveAttribute(
+      'src',
+      '/assets/characters/alex_public.jpg',
+    );
     expect(screen.getByText(/暂无已核实的补充信息/)).toBeInTheDocument();
     const profileText = document.body.textContent ?? '';
     expect(profileText).not.toContain('跨性别');

@@ -11,6 +11,7 @@ import type {
   EvidenceVersion,
   EvidenceVersionId,
   MediaAssetEntry,
+  PartnerInterviewTopicId,
 } from '@/content';
 import type { CharacterId, EvidencePackageId } from '@/content/schema';
 import type { DeductionFeedbackRecord } from '@/modules/deduction';
@@ -20,6 +21,14 @@ export type WorkbenchCategoryFilter = 'all' | EvidenceItemCategory;
 export type WorkbenchViewMode = 'evidence' | 'characters';
 
 export type WorkbenchMobileTab = 'records' | 'reader' | 'characters' | 'comparison';
+
+export type PartnerPortraitVariant = 'public' | 'private';
+
+export interface PartnerInterviewUiState {
+  readonly activeTopicId: PartnerInterviewTopicId;
+  readonly askedTopicIds: readonly PartnerInterviewTopicId[];
+  readonly portraitVariant: PartnerPortraitVariant;
+}
 
 /**
  * Versioned evidence pin snapshot.
@@ -59,6 +68,7 @@ export interface InvestigationWorkbenchState {
   readonly deductionSequence: number;
   readonly openingDismissed: boolean;
   readonly openingBeat: number;
+  readonly partnerInterview: PartnerInterviewUiState;
 }
 
 export interface VisibleEvidencePackageView {

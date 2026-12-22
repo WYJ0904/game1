@@ -98,9 +98,9 @@ export const CASE_001_TRIGGERS: readonly CaseTrigger[] = [
     },
     resultConclusion: {
       'zh-CN':
-        '确认 Robin Hale 为案发当晚电梯来访者与第一发现人，曾隐瞒到访；同时披露两人真实性别认同。此阶段仍未解释药物与死亡原因。',
+        '确认 Robin Hale 为案发当晚电梯来访者与第一发现人，曾隐瞒到访；同时披露两人真实性别认同。本案未解检验征象与死亡原因仍待核查。',
       'en-US':
-        'Confirms Robin Hale as the elevator visitor and first finder who concealed the visit, disclosing their gender identities. The cause of death remains unverified.',
+        'Confirms Robin Hale as the elevator visitor and first finder who concealed the visit, disclosing their gender identities. Unexplained forensic findings and cause of death remain unverified.',
     },
     successFeedback: {
       'zh-CN':
