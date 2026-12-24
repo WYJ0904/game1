@@ -9,6 +9,7 @@ export const zhCN: MessageDictionary = {
   localeToggleLabel: '切换语言',
   localeSwitchTo: 'EN',
   authGuestLabel: '游客会话',
+  codeLicense: '程序源码与许可',
   footerNotice: '裂痕档案 · 第001案 · 纯虚构悬疑档案体验 · 未登录时进度仅保留在当前会话',
 
   homeKicker: '第001案 · 2045 · 外部技术调查顾问卷宗',

@@ -9,6 +9,7 @@ export const enUS: MessageDictionary = {
   localeToggleLabel: 'Switch language',
   localeSwitchTo: '中文',
   authGuestLabel: 'Guest Session',
+  codeLicense: 'Code and license',
   footerNotice:
     'Case Fracture · Case 001 · Fictional Mystery Archive · Guest progress stays in this session only',
 

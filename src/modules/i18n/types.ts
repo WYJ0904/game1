@@ -12,6 +12,7 @@ export interface MessageDictionary {
   readonly localeSwitchTo: string;
   readonly authGuestLabel: string;
   readonly footerNotice: string;
+  readonly codeLicense: string;
 
   // Home page (public, spoiler-free)
   readonly homeKicker: string;

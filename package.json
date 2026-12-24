@@ -1,5 +1,6 @@
 {
   "name": "case-fracture",
+  "license": "AGPL-3.0-only",
   "private": true,
   "version": "0.1.0",
   "description": "Case Fracture (裂痕档案) — Task 01 engineering baseline and data-driven frontend foundation.",
