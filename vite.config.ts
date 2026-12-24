@@ -21,6 +21,7 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
+    license: { fileName: 'licenses/npm-runtime.md' },
     emptyOutDir: true,
     sourcemap: false,
     target: 'es2022',
