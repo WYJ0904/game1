@@ -3,7 +3,12 @@ import type { CaseContentPack, DeathNatureChoice } from '@/content';
 import { versionKey } from '@/content';
 import { useI18n } from '@/modules/i18n';
 import type { MessageDictionary } from '@/modules/i18n/types';
-import type { ActiveEndingViewState, ReportHistoryEntry } from '@/modules/workbench';
+import {
+  projectTimelineEvents,
+  type ActiveEndingViewState,
+  type EndingFeedbackTrackStatus,
+  type ReportHistoryEntry,
+} from '@/modules/workbench';
 
 export interface ClosingEndingViewProps {
   readonly pack: CaseContentPack;
@@ -27,20 +32,40 @@ function formatBool(messages: MessageDictionary, value: boolean): string {
   return value ? messages.reportChoiceYes : messages.reportChoiceNo;
 }
 
+function getTrackStatusLabel(
+  messages: MessageDictionary,
+  status: EndingFeedbackTrackStatus,
+): string {
+  switch (status) {
+    case 'locked':
+      return messages.endingTrackStatusLocked;
+    case 'unread':
+      return messages.endingTrackStatusUnread;
+    case 'read_pending_deduction':
+      return messages.endingTrackStatusPendingDeduction;
+    case 'verified_contradiction':
+      return messages.endingTrackStatusContradiction;
+  }
+}
+
 /**
  * Full-bleed cinematic ending screen adhering strictly to DESIGN.md (Runway × Ferrari).
  * Never uses modal popups or dashboard chrome.
- * True ending (END-D) adapts narrative & summary based on matchedPathId so players
- * on the pre-confession objective path never read about an unvisited confession interview.
+ * True ending (END-D) reuses projectTimelineEvents() as the single timeline source of truth
+ * and adapts narrative & summary based on matchedPathId.
+ * False endings (END-A/B/C) render progress-aware dynamic feedback without leaking secrets.
  */
 export function ClosingEndingView({
   pack,
   activeEnding,
   history,
+  preSubmissionProgress,
   onReturnToInvestigation,
   onReturnToReport,
   onRestartCase,
-}: ClosingEndingViewProps) {
+}: ClosingEndingViewProps & {
+  readonly preSubmissionProgress?: Parameters<typeof projectTimelineEvents>[1];
+}) {
   const { messages, pick } = useI18n();
   const [confirmRestartOpen, setConfirmRestartOpen] = useState(false);
 
@@ -56,9 +81,12 @@ export function ClosingEndingView({
 
   const isTrueEnding = activeEnding.endingKind === 'true';
 
-  const orderedTimeline = useMemo(
-    () => pack.timeline.slice().sort((a, b) => a.order - b.order),
-    [pack.timeline],
+  const unifiedTrueTimeline = useMemo(
+    () =>
+      isTrueEnding && preSubmissionProgress
+        ? projectTimelineEvents(pack, preSubmissionProgress)
+        : [],
+    [isTrueEnding, pack, preSubmissionProgress],
   );
 
   return (
@@ -110,32 +138,74 @@ export function ClosingEndingView({
           </p>
         </div>
 
+        {!isTrueEnding && activeEnding.dynamicFeedback ? (
+          <div
+            className="closing-ending-section"
+            data-testid="closing-ending-dynamic-tracks"
+          >
+            <h2 className="closing-ending-subheading">
+              {messages.endingDynamicTracksHeading}
+            </h2>
+            <ul className="closing-dynamic-track-list">
+              {activeEnding.dynamicFeedback.tracks.map((track) => (
+                <li
+                  key={track.id}
+                  className={`closing-dynamic-track-row is-${track.status}`}
+                  data-testid={`ending-track-${track.id}`}
+                  data-track-status={track.status}
+                >
+                  <div className="closing-dynamic-track-meta">
+                    <span className="closing-dynamic-track-label">
+                      {pick(track.label)}
+                    </span>
+                    <span className="closing-dynamic-track-status">
+                      {getTrackStatusLabel(messages, track.status)}
+                    </span>
+                  </div>
+                  <p className="closing-dynamic-track-msg">{pick(track.message)}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
         {endingDef ? (
           <div className="closing-ending-section">
             <h2 className="closing-ending-subheading">
               {messages.endingGuidanceHeading}
             </h2>
-            <p className="closing-ending-guidance">
-              {pick(endingDef.postEndingGuidance)}
+            <p className="closing-ending-guidance" data-testid="closing-ending-guidance">
+              {activeEnding.dynamicFeedback
+                ? pick(activeEnding.dynamicFeedback.guidance)
+                : pick(endingDef.postEndingGuidance)}
             </p>
           </div>
         ) : null}
 
-        {isTrueEnding ? (
+        {isTrueEnding && unifiedTrueTimeline.length > 0 ? (
           <div className="closing-ending-section" data-testid="closing-ending-timeline">
             <h2 className="closing-ending-subheading">
               {messages.endingTimelineHeading}
             </h2>
             <ol className="closing-timeline-list">
-              {orderedTimeline.map((event) => (
+              {unifiedTrueTimeline.map((event) => (
                 <li key={event.id} className="closing-timeline-row">
-                  <span className="closing-timeline-time">{event.displayTime}</span>
+                  <span className="closing-timeline-time">
+                    {pick(event.displayTime)}
+                    {event.isForensicEstimate
+                      ? ` · ${messages.timelineTimeForensicEstimateLabel}`
+                      : ''}
+                  </span>
                   <div className="closing-timeline-copy">
-                    <p className="closing-timeline-event">{pick(event.trueEvent)}</p>
+                    <p className="closing-timeline-event">
+                      {pick(event.currentInterpretation)}
+                    </p>
                     <p className="closing-timeline-source">
-                      {pick(event.source)}
-                      {event.supportingItemIds.length > 0
-                        ? ` · ${event.supportingItemIds.join(', ')}`
+                      {pick(event.sourceLabel)}
+                      {event.supportingItemRefs.length > 0
+                        ? ` · ${event.supportingItemRefs
+                            .map((r) => `${r.code} ${r.versionId}`)
+                            .join(', ')}`
                         : ''}
                     </p>
                   </div>

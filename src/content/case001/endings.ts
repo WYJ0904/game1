@@ -77,7 +77,7 @@ export const CASE_001_ENDINGS: readonly CaseEnding[] = [
       },
       partner: {
         isFirstResponder: true,
-        concealedOrAlteredScene: false,
+        concealedOrAlteredScene: true,
         causedDeath: false,
       },
       lawyer: {

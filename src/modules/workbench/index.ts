@@ -27,11 +27,14 @@ export {
 } from './selectors';
 export {
   MAX_PINNED_EVIDENCE,
+  MAX_TIMELINE_COMPARE,
   OPENING_BEAT_COUNT,
   applyCaseProgressUpdate,
   buildTask05Bridge,
   clearDeductionFeedback,
   clearPinnedEvidence,
+  clearTimelineCompareEvents,
+  createInitialTimelineUiState,
   createInitialWorkbenchState,
   dismissOpening,
   locatePinnedEvidence,
@@ -40,6 +43,7 @@ export {
   replacePinnedVersion,
   requestDeathTimingReview,
   resetArchiveFilters,
+  resetTimelineFilters,
   returnToArchiveList,
   saveReaderScrollPosition,
   selectCeoInterviewTopic,
@@ -48,6 +52,7 @@ export {
   selectEvidenceVersion,
   selectLawyerInterviewTopic,
   selectPartnerInterviewTopic,
+  selectTimelineEvent,
   setCategoryFilter,
   setCompareVersion,
   setDeductionProposition,
@@ -55,10 +60,38 @@ export {
   setOpeningBeat,
   setPackageFilter,
   setPartnerPortraitVariant,
+  setTimelineFilters,
   setViewMode,
   submitWorkbenchDeduction,
   togglePinEvidence,
+  toggleTimelineCompareEvent,
+  toggleTimelineHistoryEvent,
 } from './state';
+export { buildDynamicFalseEndingFeedback } from './endingFeedback';
+export type {
+  DynamicEndingFeedback,
+  EndingFeedbackTrackItem,
+  EndingFeedbackTrackStatus,
+} from './endingFeedback';
+export {
+  compareTimelineEvents,
+  createInitialTimelineFilters,
+  filterTimelineEvents,
+  getTimelineFilterCharacters,
+  getTimelineFilterSourceCategories,
+  getTimelineFilterTimeRanges,
+  projectTimelineEvents,
+} from './timeline';
+export type {
+  TimelineComparisonResult,
+  TimelineEventFilterType,
+  TimelineFilterState,
+  TimelineInterpretationEntry,
+  TimelineSupportingEvidenceRef,
+  TimelineTimeRangeFilter,
+  VisibleTimeKind,
+  VisibleTimelineEvent,
+} from './timeline';
 export {
   addReportCitation,
   checkReportDraftStructure,
@@ -100,6 +133,7 @@ export type {
   ReportWorkflowStep,
   ResolvedPinnedItemView,
   Task05DeductionBridge,
+  TimelineUiState,
   VisibleAttachmentView,
   VisibleCharacterBundle,
   VisibleEvidenceItemView,

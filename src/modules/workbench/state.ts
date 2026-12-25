@@ -21,6 +21,7 @@ import type {
 import type { CharacterId, EvidencePackageId } from '@/content/schema';
 import { submitFormalDeduction } from '@/modules/deduction';
 import { createInitialClosingReportState } from './closingReport';
+import { createInitialTimelineFilters, type TimelineFilterState } from './timeline';
 import {
   getVisibleCeoInterviewNodes,
   getVisibleEvidenceItems,
@@ -42,12 +43,23 @@ import type {
   PartnerPortraitVariant,
   PinActionResult,
   Task05DeductionBridge,
+  TimelineUiState,
   WorkbenchCategoryFilter,
   WorkbenchMobileTab,
   WorkbenchViewMode,
 } from './types';
 
 export const MAX_PINNED_EVIDENCE = 2;
+export const MAX_TIMELINE_COMPARE = 2;
+
+export function createInitialTimelineUiState(): TimelineUiState {
+  return {
+    filters: createInitialTimelineFilters(),
+    activeEventId: null,
+    selectedCompareEventIds: [],
+    expandedHistoryEventIds: [],
+  };
+}
 
 function createInitialPartnerInterviewState(
   progress: CaseProgressState,
@@ -150,6 +162,7 @@ export function createInitialWorkbenchState(
     lawyerInterview: createInitialLawyerInterviewState(progress),
     ceoInterview: createInitialCeoInterviewState(progress),
     deathTimingReviewRequested: false,
+    timelineUi: createInitialTimelineUiState(),
     closingReport: createInitialClosingReportState(),
   };
 }
@@ -422,9 +435,11 @@ export function setViewMode(
   const mobileTab: WorkbenchMobileTab =
     viewMode === 'characters'
       ? 'characters'
-      : viewMode === 'report'
-        ? 'report'
-        : 'reader';
+      : viewMode === 'timeline'
+        ? 'timeline'
+        : viewMode === 'report'
+          ? 'report'
+          : 'reader';
   return {
     ...state,
     viewMode,
@@ -451,10 +466,109 @@ export function setMobileTab(
   const viewMode: WorkbenchViewMode =
     mobileTab === 'characters'
       ? 'characters'
-      : mobileTab === 'report'
-        ? 'report'
-        : 'evidence';
+      : mobileTab === 'timeline'
+        ? 'timeline'
+        : mobileTab === 'report'
+          ? 'report'
+          : 'evidence';
   return { ...state, mobileTab, viewMode };
+}
+
+export function setTimelineFilters(
+  state: InvestigationWorkbenchState,
+  patch: Partial<TimelineFilterState>,
+): InvestigationWorkbenchState {
+  return {
+    ...state,
+    timelineUi: {
+      ...state.timelineUi,
+      filters: {
+        ...state.timelineUi.filters,
+        ...patch,
+      },
+    },
+  };
+}
+
+export function resetTimelineFilters(
+  state: InvestigationWorkbenchState,
+): InvestigationWorkbenchState {
+  return {
+    ...state,
+    timelineUi: {
+      ...state.timelineUi,
+      filters: createInitialTimelineFilters(),
+    },
+  };
+}
+
+export function selectTimelineEvent(
+  state: InvestigationWorkbenchState,
+  eventId: string | null,
+): InvestigationWorkbenchState {
+  return {
+    ...state,
+    timelineUi: {
+      ...state.timelineUi,
+      activeEventId: eventId,
+    },
+  };
+}
+
+export function toggleTimelineHistoryEvent(
+  state: InvestigationWorkbenchState,
+  eventId: string,
+): InvestigationWorkbenchState {
+  const expanded = state.timelineUi.expandedHistoryEventIds;
+  const exists = expanded.includes(eventId);
+  return {
+    ...state,
+    timelineUi: {
+      ...state.timelineUi,
+      expandedHistoryEventIds: exists
+        ? expanded.filter((id) => id !== eventId)
+        : [...expanded, eventId],
+    },
+  };
+}
+
+export function toggleTimelineCompareEvent(
+  state: InvestigationWorkbenchState,
+  eventId: string,
+): InvestigationWorkbenchState {
+  const current = state.timelineUi.selectedCompareEventIds;
+  if (current.includes(eventId)) {
+    return {
+      ...state,
+      timelineUi: {
+        ...state.timelineUi,
+        selectedCompareEventIds: current.filter((id) => id !== eventId),
+      },
+    };
+  }
+  const next =
+    current.length >= MAX_TIMELINE_COMPARE
+      ? [...current.slice(1), eventId]
+      : [...current, eventId];
+  return {
+    ...state,
+    timelineUi: {
+      ...state.timelineUi,
+      selectedCompareEventIds: next,
+    },
+  };
+}
+
+export function clearTimelineCompareEvents(
+  state: InvestigationWorkbenchState,
+): InvestigationWorkbenchState {
+  return {
+    ...state,
+    timelineUi: {
+      ...state.timelineUi,
+      selectedCompareEventIds: [],
+    },
+  };
 }
 
 export function returnToArchiveList(

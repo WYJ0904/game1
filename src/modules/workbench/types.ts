@@ -23,13 +23,15 @@ import type {
 import type { CharacterId, EndingId, EvidencePackageId } from '@/content/schema';
 import type { DeductionFeedbackRecord } from '@/modules/deduction';
 import type { LocalizedText } from '@/modules/i18n/types';
+import type { DynamicEndingFeedback } from './endingFeedback';
+import type { TimelineFilterState } from './timeline';
 
 export type WorkbenchCategoryFilter = 'all' | EvidenceItemCategory;
 
-export type WorkbenchViewMode = 'evidence' | 'characters' | 'report';
+export type WorkbenchViewMode = 'evidence' | 'characters' | 'timeline' | 'report';
 
 export type WorkbenchMobileTab =
-  'records' | 'reader' | 'characters' | 'comparison' | 'report';
+  'records' | 'reader' | 'characters' | 'timeline' | 'comparison' | 'report';
 
 export type ReportWorkflowStep = 'fill' | 'check' | 'preview';
 
@@ -111,6 +113,7 @@ export interface ActiveEndingViewState {
   readonly matchedPathId?: EndingVerificationPathId;
   readonly resolvedSummary: LocalizedText;
   readonly resolvedNarrative: LocalizedText;
+  readonly dynamicFeedback?: DynamicEndingFeedback;
   readonly submission: ReportSubmission;
 }
 
@@ -163,6 +166,13 @@ export interface PinNoticeState {
   readonly candidateVersionId?: EvidenceVersionId;
 }
 
+export interface TimelineUiState {
+  readonly filters: TimelineFilterState;
+  readonly activeEventId: string | null;
+  readonly selectedCompareEventIds: readonly string[];
+  readonly expandedHistoryEventIds: readonly string[];
+}
+
 export interface InvestigationWorkbenchState {
   readonly progress: CaseProgressState;
   readonly selectedItemId: EvidenceItemId | null;
@@ -189,6 +199,7 @@ export interface InvestigationWorkbenchState {
   readonly lawyerInterview: LawyerInterviewUiState;
   readonly ceoInterview: CeoInterviewUiState;
   readonly deathTimingReviewRequested: boolean;
+  readonly timelineUi: TimelineUiState;
   readonly closingReport: ClosingReportUiState;
 }
 

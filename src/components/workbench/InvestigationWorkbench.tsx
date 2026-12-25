@@ -9,6 +9,7 @@ import {
   buildTask05Bridge,
   clearPinnedEvidence,
   clearReportCitations,
+  clearTimelineCompareEvents,
   createInitialWorkbenchState,
   dismissOpening,
   filterVisibleEvidencePackages,
@@ -33,6 +34,7 @@ import {
   replacePinnedVersion,
   requestDeathTimingReview,
   resetArchiveFilters,
+  resetTimelineFilters,
   resolvePinnedItemView,
   returnToArchiveList,
   returnToPreSubmissionSnapshot,
@@ -43,6 +45,7 @@ import {
   selectEvidenceVersion,
   selectLawyerInterviewTopic,
   selectPartnerInterviewTopic,
+  selectTimelineEvent,
   setCategoryFilter,
   setCompareVersion,
   setDeductionProposition,
@@ -53,10 +56,13 @@ import {
   setReportDeathNature,
   setReportPersonField,
   setReportStep,
+  setTimelineFilters,
   setViewMode,
   submitClosingReport,
   submitWorkbenchDeduction,
   togglePinEvidence,
+  toggleTimelineCompareEvent,
+  toggleTimelineHistoryEvent,
   type InvestigationWorkbenchState,
   type Task05DeductionBridge,
 } from '@/modules/workbench';
@@ -68,6 +74,7 @@ import { ClosingReportPanel } from './ClosingReportPanel';
 import { ComparisonRail, type UnlockedDeltaDisplay } from './ComparisonRail';
 import { EvidenceReader } from './EvidenceReader';
 import { InvestigationHeader } from './InvestigationHeader';
+import { TimelinePanel } from './TimelinePanel';
 
 export interface InvestigationWorkbenchProps {
   readonly pack?: CaseContentPack;
@@ -329,6 +336,7 @@ export function InvestigationWorkbench({
   const caseTitle = pick(pack.metadata.publicTitle) || messages.workbenchTitleFallback;
 
   const isCharactersMode = state.viewMode === 'characters';
+  const isTimelineMode = state.viewMode === 'timeline';
   const isReportMode = state.viewMode === 'report';
 
   const scrollWorkbenchTop = useCallback(() => {
@@ -440,11 +448,14 @@ export function InvestigationWorkbench({
   }, [pack, scrollWorkbenchTop, updateState]);
 
   if (state.closingReport.activeEnding) {
+    const activeSnap =
+      state.closingReport.snapshots[state.closingReport.activeEnding.snapshotId];
     return (
       <ClosingEndingView
         pack={pack}
         activeEnding={state.closingReport.activeEnding}
         history={state.closingReport.history}
+        preSubmissionProgress={activeSnap?.progress ?? state.progress}
         onReturnToInvestigation={() => {
           updateState((prev) =>
             returnToPreSubmissionSnapshot(prev, undefined, 'evidence'),
@@ -512,6 +523,16 @@ export function InvestigationWorkbench({
           <button
             type="button"
             role="tab"
+            aria-selected={state.mobileTab === 'timeline'}
+            className={`mobile-tab${state.mobileTab === 'timeline' ? ' active' : ''}`}
+            data-testid="mobile-tab-timeline"
+            onClick={() => updateState((prev) => setMobileTab(prev, 'timeline'))}
+          >
+            {messages.tabTimeline}
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={state.mobileTab === 'comparison'}
             className={`mobile-tab${state.mobileTab === 'comparison' ? ' active' : ''}`}
             onClick={() => updateState((prev) => setMobileTab(prev, 'comparison'))}
@@ -531,7 +552,7 @@ export function InvestigationWorkbench({
         </div>
 
         <div
-          className={`workbench-layout${isCharactersMode ? ' is-characters-mode' : ''}${isReportMode ? ' is-report-mode' : ''}`}
+          className={`workbench-layout${isCharactersMode ? ' is-characters-mode' : ''}${isTimelineMode ? ' is-timeline-mode' : ''}${isReportMode ? ' is-report-mode' : ''}`}
           data-active-tab={state.mobileTab}
         >
           <ArchiveLibraryRail
@@ -570,6 +591,36 @@ export function InvestigationWorkbench({
               }
               onOpenCeoInterview={hasE10CUnlocked ? handleOpenCeoInterview : undefined}
               onBackToReader={() => updateState((prev) => setViewMode(prev, 'evidence'))}
+            />
+          ) : isTimelineMode ? (
+            <TimelinePanel
+              pack={pack}
+              progress={state.progress}
+              timelineUi={state.timelineUi}
+              onUpdateFilters={(patch) =>
+                updateState((prev) => setTimelineFilters(prev, patch))
+              }
+              onResetFilters={() => updateState((prev) => resetTimelineFilters(prev))}
+              onSelectEvent={(eventId) =>
+                updateState((prev) => selectTimelineEvent(prev, eventId))
+              }
+              onToggleHistory={(eventId) =>
+                updateState((prev) => toggleTimelineHistoryEvent(prev, eventId))
+              }
+              onToggleCompare={(eventId) =>
+                updateState((prev) => toggleTimelineCompareEvent(prev, eventId))
+              }
+              onClearCompare={() =>
+                updateState((prev) => clearTimelineCompareEvents(prev))
+              }
+              onOpenEvidenceVersion={(cit) => {
+                updateState((prev) => locatePinnedEvidence(pack, prev, cit));
+                scrollWorkbenchTop();
+              }}
+              onBackToEvidence={() =>
+                updateState((prev) => setViewMode(prev, 'evidence'))
+              }
+              onOpenReport={handleOpenClosingReport}
             />
           ) : isReportMode ? (
             <ClosingReportPanel
