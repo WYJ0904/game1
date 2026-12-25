@@ -4706,3 +4706,306 @@ button {
     gap: 8px 14px;
   }
 }
+
+/* ===========================
+ * Task 12 — Dual-Layer Digital Forensics Audit Bench, Verified Forensics Banner,
+ * Post-T06 Legal Disclosure & Endgame Fact-Chain Readiness
+ * Strictly Runway × Ferrari: 0px radius, zero shadow, zero pills, monochrome + #da291c.
+ * =========================== */
+.legal-verified-disclosure {
+  padding: 10px 0 10px 14px;
+  border-left: 2px solid var(--color-ink-primary);
+  display: grid;
+  gap: 6px;
+}
+
+.forensics-status-stamp.is-verified {
+  color: var(--color-ink-primary);
+  border-color: var(--color-accent-red);
+}
+
+.forensics-pending-notice {
+  padding: 10px 0 10px 14px;
+  border-left: 1px dashed var(--color-rule-active);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--color-ink-muted);
+}
+
+.forensics-pending-notice p {
+  margin: 0;
+}
+
+.forensics-verified-banner {
+  padding: 10px 0 10px 14px;
+  border-left: 2px solid var(--color-accent-red);
+  display: grid;
+  gap: 4px;
+}
+
+.forensics-verified-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  color: var(--color-ink-primary);
+}
+
+.forensics-verified-body {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--color-ink-muted);
+}
+
+.df-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+
+.df-search-wrap {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.df-search-input {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  background-color: var(--color-bg-deep);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: 0;
+  color: var(--color-ink-primary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  box-shadow: none;
+}
+
+.df-search-input::placeholder {
+  color: var(--color-ink-secondary);
+}
+
+.df-search-input:focus {
+  outline: none;
+  border-color: var(--color-ink-primary);
+}
+
+.df-side-by-side-block {
+  display: grid;
+  gap: 16px;
+  padding: 14px 0;
+  border-top: 1px solid var(--color-border-hairline);
+  border-bottom: 1px solid var(--color-border-hairline);
+}
+
+.df-sbs-head {
+  display: grid;
+  gap: 4px;
+}
+
+.df-sbs-head .reader-sub-heading {
+  margin: 0;
+}
+
+.df-sbs-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-ink-secondary);
+}
+
+.df-sbs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.df-sbs-col {
+  padding-left: 14px;
+  border-left: 1px solid var(--color-border-hairline);
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+}
+
+.df-sbs-col.is-mgmt {
+  border-left-color: var(--color-rule-active);
+}
+
+.df-sbs-col.is-device {
+  border-left: 2px solid var(--color-accent-red);
+}
+
+.df-sbs-col-title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-ink-primary);
+}
+
+.df-mono-val {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  font-weight: 500;
+}
+
+.df-status-accepted {
+  color: var(--color-ink-primary);
+  font-weight: 500;
+}
+
+.df-status-terminated {
+  color: var(--color-accent-red) !important;
+  font-weight: 500;
+}
+
+.df-col-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--color-ink-muted);
+}
+
+.df-verify-matrix {
+  padding-top: 12px;
+  border-top: 1px dashed var(--color-border-hairline);
+  display: grid;
+  gap: 8px;
+}
+
+.df-verify-matrix .reader-sub-heading {
+  margin: 0;
+}
+
+.df-verify-prompt {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--color-ink-secondary);
+}
+
+.df-filters-grid {
+  display: grid;
+  gap: 8px;
+}
+
+.df-unified-table tr.is-discrepancy td {
+  border-bottom-color: var(--color-rule-active);
+}
+
+.df-unified-table tr.is-alarm td {
+  border-bottom-color: var(--color-accent-red);
+}
+
+.df-empty-cell {
+  text-align: center;
+  color: var(--color-ink-secondary);
+  padding: 20px 12px;
+}
+
+.endgame-readiness-section {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border-hairline);
+  display: grid;
+  gap: 10px;
+}
+
+.endgame-readiness-section.is-ready {
+  border-top: 2px solid var(--color-accent-red);
+}
+
+.endgame-readiness-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.endgame-readiness-status {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-ink-primary);
+}
+
+.endgame-readiness-section.is-ready .endgame-readiness-status {
+  color: var(--color-accent-red);
+}
+
+.endgame-readiness-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-ink-secondary);
+}
+
+.endgame-pillar-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.endgame-pillar-row {
+  padding-left: 12px;
+  border-left: 1px solid var(--color-border-hairline);
+  display: grid;
+  gap: 4px;
+}
+
+.endgame-pillar-row.is-done {
+  border-left: 2px solid var(--color-ink-primary);
+}
+
+.endgame-pillar-title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.endgame-pillar-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-ink-primary);
+}
+
+.endgame-pillar-state {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-ink-secondary);
+  white-space: nowrap;
+}
+
+.endgame-pillar-row.is-done .endgame-pillar-state {
+  color: var(--color-ink-primary);
+}
+
+.endgame-pillar-summary {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-ink-muted);
+}
+
+@media (max-width: 640px) {
+  .df-sbs-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .df-search-input {
+    min-height: 44px;
+    font-size: 14px;
+  }
+}

@@ -6,6 +6,7 @@ import type { LocalizedText } from '@/modules/i18n/types';
 interface LegalRightsDossierPanelProps {
   readonly itemId: 'E08-A' | 'E08-B';
   readonly unlockedItemIds: readonly EvidenceItemId[];
+  readonly hasT06Disclosure?: boolean;
   readonly onOpenEvidence: (
     itemId: EvidenceItemId,
     versionId?: EvidenceVersionId,
@@ -102,6 +103,7 @@ const ACTIVE_LEGAL_CLAUSES: readonly LegalClauseEntry[] = [
 export function LegalRightsDossierPanel({
   itemId,
   unlockedItemIds,
+  hasT06Disclosure = false,
   onOpenEvidence,
   onOpenDanielProfile,
 }: LegalRightsDossierPanelProps) {
@@ -225,6 +227,7 @@ export function LegalRightsDossierPanel({
       aria-labelledby="e08b-dossier-heading"
       data-testid="e08b-legal-panel"
       data-legal-status="unenacted"
+      data-t06={hasT06Disclosure ? 'resolved' : 'pending'}
     >
       <div className="archival-module-head">
         <div>
@@ -279,7 +282,23 @@ export function LegalRightsDossierPanel({
         </div>
       </div>
 
-      <p className="archival-boundary-note">{messages.e08DraftBoundaryNote}</p>
+      {hasT06Disclosure ? (
+        <div
+          className="legal-verified-disclosure"
+          role="status"
+          data-testid="e08b-verified-disclosure"
+        >
+          <h5 className="reader-sub-heading">{messages.e08DraftPostT06Heading}</h5>
+          <p className="legal-authority-title">{messages.e08DraftPostT06LeakLabel}</p>
+          <p className="e04-scope-copy">{messages.e08DraftPostT06LeakBody}</p>
+        </div>
+      ) : null}
+
+      <p className="archival-boundary-note">
+        {hasT06Disclosure
+          ? messages.e08DraftPostT06BoundaryNote
+          : messages.e08DraftBoundaryNote}
+      </p>
 
       <div className="chapter-inline-nav">
         {canOpenE08A ? (

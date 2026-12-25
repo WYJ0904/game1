@@ -561,15 +561,21 @@ export const enUS: MessageDictionary = {
   e08DraftNotaryValue: 'Incomplete (Draft Folder Only)',
   e08DraftLegalForceLabel: 'Status on Incident Night',
   e08DraftLegalForceValue: 'Not Enacted · E08-A Still Governs',
-  e08DraftWhyMattersHeading: 'Why Draft Status & the Lawyer’s Tip Mattered to the CEO',
+  e08DraftWhyMattersHeading: 'Draft Legal Status & Commercial Rights Relationship',
   e08DraftWhyIneffectiveLabel: 'Why the New Draft Carried Zero Legal Force',
   e08DraftWhyIneffectiveBody:
     'Without formal client signature, witnesses, and notarized filing, the amendment never took legal effect—leaving the company-favorable active will (E08-A) binding on incident night.',
-  e08DraftWhyLeakMattersLabel: 'Why Elliot’s Disclosure Was Critical to Daniel',
+  e08DraftWhyLeakMattersLabel: 'Objective Commercial Stakes Comparison',
   e08DraftWhyLeakMattersBody:
-    'While the draft stayed unsigned, the active will still protected the company. Learning of the impending departure and draft ahead of execution alerted Daniel to an existential commercial threat, creating clear motive.',
+    'The active will transfers core IP to Veyl Systems upon death, whereas the unsigned draft redirects those rights toward an independent venture. The two instruments represent directly conflicting commercial stakes; any contact or knowledge boundary involving drafting counsel Elliot Shaw must be verified independently via communication logs and testimony.',
+  e08DraftPostT06Heading: 'Verified Disclosure & Commercial Impact',
+  e08DraftPostT06LeakLabel: 'Disclosure Confirmed Through Confrontation',
+  e08DraftPostT06LeakBody:
+    'Cross-checked against E07-A contact logs and E07-B v2, Elliot disclosed the departure and unsigned draft plans to the CEO out of past-case gratitude and concern for the company—while remaining unaware of any criminal intent.',
+  e08DraftPostT06BoundaryNote:
+    'Scope boundary: the unsigned draft carried zero legal force; verified disclosure and its knowledge limit must be recorded separately, and neither conflict nor disclosure proves causation of death.',
   e08DraftBoundaryNote:
-    'Scope boundary: the departure plan and unsigned draft are established facts, but an unenacted draft must never be treated as binding law—nor does commercial motive alone prove causation of death.',
+    'Scope boundary: the departure plan and unsigned draft are established facts, yet an unenacted draft must never be treated as binding law—nor does commercial conflict alone prove anyone caused the death.',
   e08DraftOpenActiveAction: 'Compare Legally Active Will (E08-A)',
   e08DraftOpenContactsAction: 'Cross-Check Private Contact Log (E07-A)',
   e08DraftOpenInterviewAction: 'Open Elliot Shaw Interview (E07-B)',
@@ -579,6 +585,8 @@ export const enUS: MessageDictionary = {
   deductionOpenDanielProfileAction: 'Open Daniel Reed Dossier',
   deductionOpenE10AAction: 'Inspect Management Audit (E10-A)',
   deductionOpenE10BAction: 'Inspect Device-Tier Audit (E10-B)',
+  deductionOpenE05BAction: 'Inspect Automated Task Log (E05-B)',
+  deductionOpenE09BAction: 'Inspect Engineering Forensics (E09-B)',
   charactersOpenCeoInterviewAction: 'Open Daniel Reed Interview (E10-C)',
 
   e09MaintenanceHeading: 'Facility Maintenance History & Risk Sign-Off Archive',
@@ -604,24 +612,100 @@ export const enUS: MessageDictionary = {
 
   e09ForensicsHeading: 'Independent Engineering Safety Review Summary',
   e09ForensicsSubtitle:
-    'Independent panel review of physical traces, safety records, and prior risk tickets (directly accessible)',
-  e09ForensicsStatusTag: 'INDEPENDENT REVIEW · COMPLETE',
-  e09ForensicsMechanismLabel: 'Failure Mechanism',
+    'Independent review of physical traces, component faults, and prior risk tickets (directly accessible)',
+  e09ForensicsStatusTag: 'OBJECTIVE TRACE · PENDING CROSS-CHECK',
+  e09ForensicsStatusVerifiedTag: 'INDEPENDENT CHAIN · CORROBORATED',
+  e09ForensicsMechanismLabel: 'Component Failure Signature',
   e09ForensicsMechanismValue:
-    'Internal electrical fault + panel fracture compound accident',
-  e09ForensicsTimestampLabel: 'Incident Timestamp',
-  e09ForensicsTimestampValue: '20:52 (during independent automated environmental task)',
-  e09ForensicsExternalRoleLabel: 'External Request Role',
+    'Internal electrical fault + panel fracture failure signatures',
+  e09ForensicsTimestampLabel: 'Physical Damage Window',
+  e09ForensicsTimestampValue: '20:52 (cross-check against system runtime logs)',
+  e09ForensicsExternalRoleLabel: 'External Request Verification',
   e09ForensicsExternalRoleValue:
-    'No evidence supporting causal contribution from unexecuted request',
-  e09ForensicsConsistencyLabel: 'Prior Ticket Alignment',
-  e09ForensicsConsistencyValue: 'Failure signatures match prior high-risk ticket E09-A',
+    'Undetermined from this single report; cross-check runtime & dual-tier audit logs',
+  e09ForensicsExternalRoleVerifiedValue:
+    'Cross-verified: failure occurred in the independent auto-task chain, unrelated to unexecuted R-8841',
+  e09ForensicsConsistencyLabel: 'Ticket & Injury Alignment',
+  e09ForensicsConsistencyValue:
+    'Failure signatures match prior high-risk ticket E09-A and injury pattern',
+  e09ForensicsVerifiedBannerTitle: 'Independent Accident Chain Corroborated',
+  e09ForensicsVerifiedBannerBody:
+    'Cross-checking E05-B / E10-B runtime logs with E10-A/E10-B dual-tier audits confirms the 20:52 electrical fault and panel fracture occurred during the independent automated task, with no causal contribution from unexecuted request R-8841.',
+  e09ForensicsPendingNotice:
+    'Verification notice: this report records objective component traces, timing window, and injury alignment only—it does not independently rule on external requests. Cross-check against automated task logs and both audit tiers.',
   e09ForensicsSafetyNote:
-    'Safety & scope boundary: summarizes fictional worldbuilding status and causation findings only, with zero actionable hazard instructions. Cross-check against automated task logs and both audit tiers.',
+    'Safety & scope boundary: summarizes fictional physical traces and failure signatures only, with zero real-world hazard parameters, wiring diagrams, or operational instructions.',
+  e09ForensicsPinAction: 'Pin Engineering Forensics (E09-B v1) to Comparison',
+  e09ForensicsPinnedTag: 'Pinned (E09-B v1)',
   e09ForensicsOpenWorkOrderAction: 'Cross-Check Prior Risk Ticket (E09-A)',
   e09ForensicsOpenAutoTaskAction: 'Inspect Automated Task Log (E05-B)',
   e09ForensicsOpenDeviceAuditAction: 'Inspect Local Device Audit (E10-B)',
   e09ForensicsOpenMgmtAuditAction: 'Inspect Management Audit (E10-A)',
+
+  // Task 12 — Dual-Layer Digital Forensics Audit Module (E10-A / E10-B) & Endgame Fact Chain
+  forensicsAuditHeading: 'Dual-Layer Digital Forensics Audit Bench',
+  forensicsAuditSubtitle:
+    'Management-tier view (E10-A) vs. local device-tier raw log (E10-B) · Calibrated clock · Accessible prior to confession',
+  forensicsAuditClockTag: 'Calibrated Clock · 20:49–20:52',
+  forensicsAuditSearchLabel: 'Search time, source, event ID, or status',
+  forensicsAuditSearchPlaceholder: 'Search R-8841, 20:51, Accepted, Not Executed…',
+  forensicsAuditTierFilterLabel: 'Filter by record source',
+  forensicsAuditTierAll: 'All Sources',
+  forensicsAuditTierMgmt: 'Management (E10-A)',
+  forensicsAuditTierDevice: 'Local Device (E10-B)',
+  forensicsAuditEventFilterLabel: 'Filter by event ID',
+  forensicsAuditEventAll: 'All Events',
+  forensicsAuditEventAutoEnv: 'Auto Env Task',
+  forensicsAuditEventOccupancy: 'Occupancy Check',
+  forensicsAuditTimeFilterLabel: 'Filter by timestamp',
+  forensicsAuditTimeAll: 'All Times',
+  forensicsAuditViewUnified: 'Unified Log Table',
+  forensicsAuditViewSideBySide: 'R-8841 Side-by-Side',
+  forensicsAuditColTime: 'Time',
+  forensicsAuditColSource: 'Source',
+  forensicsAuditColEventId: 'Event ID',
+  forensicsAuditColEvent: 'Event',
+  forensicsAuditColStatus: 'Status',
+  forensicsAuditColDelayed: 'Delayed Exec',
+  forensicsAuditEmpty: 'No audit records match the current search or filters.',
+  forensicsAuditSideBySideHeading:
+    'Shared Event R-8841 · Management vs. Device Inspection',
+  forensicsAuditSideBySideHint:
+    'Compare the exact same event ID, timestamp, source tier, and status wording directly to judge whether Accepted equals Executed.',
+  forensicsAuditMgmtColumnHeading: 'Management Audit (E10-A)',
+  forensicsAuditDeviceColumnHeading: 'Local Device Audit (E10-B)',
+  forensicsAuditVerifyHeading: 'Key Field Verification Check',
+  forensicsAuditVerifyMgmtStatusLabel: 'Management-tier status',
+  forensicsAuditVerifyDeviceStatusLabel: 'Device-tier execution status',
+  forensicsAuditVerifyDelayedLabel: 'Device delayed execution',
+  forensicsAuditVerifySourceLabel: 'Matched source tiers',
+  forensicsAuditVerifyClockLabel: 'Clock basis',
+  forensicsAuditVerifyPrompt:
+    'Verification prompt: if the same event ID shows conflicting states across tiers, pin both audit records to the comparison rail and submit your judgment manually.',
+  forensicsAuditVerifiedTitle: 'Core Digital Forensics Discrepancy Verified (R-8841)',
+  forensicsAuditVerifiedBody:
+    'Management logged only “Accepted,” while the device confirmed R-8841 was “Not Executed / Terminated” under exclusive automated-task control with zero delayed execution. Intent, attempt, and actual outcome remain distinct—independent engineering forensics are still required for cause of death.',
+  forensicsAuditPinMgmtAction: 'Pin Management Audit (E10-A v1)',
+  forensicsAuditPinMgmtDone: 'Pinned (E10-A v1)',
+  forensicsAuditPinDeviceAction: 'Pin Device Audit (E10-B v1)',
+  forensicsAuditPinDeviceDone: 'Pinned (E10-B v1)',
+  forensicsAuditOpenAutoTaskAction: 'Inspect Automated Task Log (E05-B)',
+  forensicsAuditOpenForensicsAction: 'Inspect Engineering Forensics (E09-B)',
+  forensicsAuditFictionNote:
+    'Safety note: all logs and event IDs are strictly fictional client-side data—no real device interfaces, hardware commands, or hazard parameters are connected or represented.',
+  forensicsAuditDelayedNone: 'None (0)',
+  forensicsAuditDelayedNA: '—',
+
+  endgameHeading: 'Endgame Fact-Chain Readiness',
+  endgameProgressLabel: 'Verified Chains',
+  endgameReadyTitle: 'Full True-Ending Report Criteria Met',
+  endgameReadyBody:
+    'All four required fact chains and cited evidence versions are established for the upcoming closing-report stage (full report & four-ending UI reserved for a subsequent phase).',
+  endgameIncompleteTitle: 'True-Ending Report Criteria Not Yet Complete',
+  endgameIncompleteBody:
+    'Resolving a single deduction advances only its corresponding pillar; remaining fact chains and required evidence versions must still be verified.',
+  endgamePillarDoneTag: 'Verified',
+  endgamePillarPendingTag: 'Pending',
 
   e10CompanionBarLabel: 'E10 Package Quick Switch',
   e10CompanionMgmtTab: 'E10-A · Management Audit',
