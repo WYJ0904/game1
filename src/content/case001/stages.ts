@@ -38,9 +38,9 @@ export const CASE_001_STAGES: readonly CaseStage[] = [
       {
         id: 'OBJ-S1-2',
         text: {
-          'zh-CN': '查阅不同日期的电梯监控片段，核查案发后来访者的行为特征。',
+          'zh-CN': '查阅电梯连续监控录像与历史关键帧，核查案发后来访者的行为特征。',
           'en-US':
-            'Inspect elevator CCTV clips from different dates and examine post-incident visitor details.',
+            'Inspect the elevator CCTV video and historical keyframes and examine post-incident visitor details.',
         },
         completionTriggers: ['T01'],
       },

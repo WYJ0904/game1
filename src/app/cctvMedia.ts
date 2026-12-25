@@ -28,7 +28,7 @@ export const CCTV_CLIP_SPECS: Readonly<Record<CctvFeedItemId, CctvClipMediaSpec>
     mode: 'video',
     cameraCode: 'CAM-ELEV-01',
     videoSrc: '/assets/cctv/e03a-incident.mp4',
-    posterSrc: '/assets/cctv/e03a-poster.jpg',
+    posterSrc: '/assets/cctv/e03a-frame-01.jpg',
     durationSeconds: 8,
     isHistorical: false,
     keyframes: [

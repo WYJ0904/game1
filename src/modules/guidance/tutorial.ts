@@ -22,9 +22,9 @@ export const TUTORIAL_STEPS: readonly TutorialStepDefinition[] = [
     },
     body: {
       'zh-CN':
-        '左侧（移动端为“档案”页签）列出当前已开放的卷宗。建议先查看案情摘要，再切入电梯监控记录。',
+        '左侧（移动端为“档案”页签）列出当前已开放的卷宗。建议先查看案情摘要，再切入电梯监控录像与历史关键帧。',
       'en-US':
-        'The archive rail (Records tab on mobile) lists unlocked files. Start with the case summary, then explore the elevator CCTV clips.',
+        'The archive rail (Records tab on mobile) lists unlocked files. Start with the case summary, then explore the elevator CCTV video and historical keyframes.',
     },
     actionHint: {
       'zh-CN': '可随时点击任意已解锁条目阅读详情。',
@@ -41,9 +41,9 @@ export const TUTORIAL_STEPS: readonly TutorialStepDefinition[] = [
     },
     body: {
       'zh-CN':
-        '打开 E03 监控条目后，可播放、暂停、逐帧切换或放大检查不同日期的片段；重点自行观察人物入梯时的行为细节。',
+        '打开 E03 监控条目后，E03-A 为可播放/暂停/拖动的连续监控录像，E03-B 为可逐帧切换与放大的历史监控关键帧（非连续录像）；请自行观察人物入梯时的行为细节。',
       'en-US':
-        'In E03 CCTV items, play, pause, step frame-by-frame, or zoom across clips from different dates. Observe how visitors behave on entry yourself.',
+        'In E03 CCTV items, E03-A is a continuous video (play, pause, seek) and E03-B is a set of historical keyframes (step frame-by-frame and zoom, not continuous video). Observe how visitors behave on entry yourself.',
     },
     actionHint: {
       'zh-CN': '系统不会自动圈出线索或替你确认人物身份。',

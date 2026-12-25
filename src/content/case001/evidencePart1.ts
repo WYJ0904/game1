@@ -509,13 +509,13 @@ export const CASE_001_ITEMS_PART1: readonly EvidenceItem[] = [
         },
         body: {
           'zh-CN':
-            '在案发前两周的常规电梯录像中，来访者 Robin Hale（公开女性身份）跨入同一部电梯时，习惯性地抬起左腕、轻触反戴手表的内侧表盘。动作起止节奏与 E03-A 中的不明男性高度一致。该比对仅用于提出待核实的身份假说。',
+            '在案发前两周留存的电梯历史监控关键帧中，来访者 Robin Hale（公开女性身份）跨入同一部电梯时，习惯性地抬起左腕、轻触反戴手表的内侧表盘。动作起止节奏与 E03-A 中的不明男性高度一致。该比对仅用于提出待核实的身份假说。',
           'en-US':
-            'In routine footage from two weeks prior, Robin Hale (publicly female) enters the same elevator and habitually raises her left wrist to touch the inward-facing dial of her watch. The cadence closely mirrors the unidentified visitor in E03-A, suggesting an identity hypothesis requiring corroboration.',
+            'In routine historical elevator CCTV keyframes from two weeks prior, Robin Hale (publicly female) enters the same elevator and habitually raises her left wrist to touch the inward-facing dial of her watch. The cadence closely mirrors the unidentified visitor in E03-A, suggesting an identity hypothesis requiring corroboration.',
         },
         keyFields: [
           {
-            label: { 'zh-CN': '录像对象', 'en-US': 'Recorded Visitor' },
+            label: { 'zh-CN': '记录对象', 'en-US': 'Recorded Visitor' },
             value: {
               'zh-CN': 'Robin Hale（公开档案对照）',
               'en-US': 'Robin Hale (public ref)',

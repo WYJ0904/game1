@@ -23,6 +23,8 @@ export function HomePage() {
           src={HERO_OPENING_MEDIA.src}
           alt={pick(HERO_OPENING_MEDIA.alt)}
           className="cinema-hero-media"
+          decoding="async"
+          fetchPriority="high"
         />
         <div className="cinema-hero-scrim" aria-hidden="true" />
 
@@ -72,6 +74,8 @@ export function HomePage() {
                       src={media.src}
                       alt={pick(media.alt)}
                       className="archive-plate-img"
+                      loading="lazy"
+                      decoding="async"
                     />
                   </div>
                   <div className="archive-plate-caption">
@@ -106,6 +110,8 @@ export function HomePage() {
                         src={media.src}
                         alt={pick(media.alt)}
                         className="archive-plate-img"
+                        loading="lazy"
+                        decoding="async"
                       />
                     </div>
                     <div className="archive-plate-caption">

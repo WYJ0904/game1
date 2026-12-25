@@ -55,7 +55,7 @@ describe('Task 11 — E09 Maintenance & Accident Forensics, E10 Companion Access
     await user.click(screen.getByRole('option', { name: /^Daniel Reed/ }));
     expect(screen.getByTestId('character-portrait-CHAR-DANIEL')).toHaveAttribute(
       'src',
-      '/assets/characters/daniel_reed.jpg',
+      '/assets/characters/daniel_reed.webp',
     );
     expect(
       screen.queryByTestId('character-open-ceo-interview-btn'),
@@ -123,7 +123,7 @@ describe('Task 11 — E09 Maintenance & Accident Forensics, E10 Companion Access
     expect(ceoPanel).toHaveAttribute('data-t07', 'pending');
     expect(screen.getByTestId('ceo-portrait-img')).toHaveAttribute(
       'src',
-      '/assets/characters/daniel_reed.jpg',
+      '/assets/characters/daniel_reed.webp',
     );
     expect(screen.queryByTestId('ceo-interview-t07-banner')).toBeNull();
     expect(screen.queryByTestId('ceo-interview-group-t07_confession')).toBeNull();

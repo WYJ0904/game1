@@ -184,6 +184,7 @@ function CctvFeedPlayer({
   const [manualFrameIdx, setManualFrameIdx] = useState(0);
   const [zoomLevel, setZoomLevel] = useState<ZoomLevel>(1);
   const [mediaError, setMediaError] = useState(false);
+  const [failedFrameSrcs, setFailedFrameSrcs] = useState<readonly string[]>([]);
   const [transcriptOpen, setTranscriptOpen] = useState(false);
 
   const feedLabel = spec.isHistorical
@@ -205,6 +206,7 @@ function CctvFeedPlayer({
       : manualFrameIdx;
   const activeFrame = spec.keyframes[selectedFrameIdx] ?? spec.keyframes[0]!;
   const showingZoomedImage = !isVideoMode || mediaError || zoomLevel > 1;
+  const activeFrameFailed = failedFrameSrcs.includes(activeFrame.src);
 
   const handleTogglePlay = useCallback(() => {
     if (!isVideoMode || mediaError) return;
@@ -213,6 +215,16 @@ function CctvFeedPlayer({
     }
     const video = videoRef.current;
     if (!video) return;
+    if (
+      typeof video.canPlayType === 'function' &&
+      video.canPlayType('video/mp4') === '' &&
+      video.networkState === 3
+    ) {
+      setIsPlaying(false);
+      setMediaError(true);
+      setTranscriptOpen(true);
+      return;
+    }
     if (video.paused || video.ended) {
       if (video.ended) {
         video.currentTime = 0;
@@ -324,12 +336,28 @@ function CctvFeedPlayer({
     setTranscriptOpen(true);
   }, []);
 
+  const handleFrameError = useCallback((src: string) => {
+    setFailedFrameSrcs((prev) => (prev.includes(src) ? prev : [...prev, src]));
+    setMediaError(true);
+    setIsPlaying(false);
+    setTranscriptOpen(true);
+  }, []);
+
   return (
     <section
       className={`cctv-feed${isCompact ? ' is-compact' : ''}${isPinned ? ' is-pinned' : ''}`}
       aria-label={`${detail.item.code} ${feedLabel}`}
       data-testid={`cctv-feed-${feedId}`}
       data-mode={spec.mode}
+      data-media-fallback={
+        activeFrameFailed
+          ? 'text'
+          : mediaError
+            ? isVideoMode
+              ? 'keyframes'
+              : 'text'
+            : 'none'
+      }
     >
       <div className="cctv-feed-head">
         <div className="cctv-feed-id-row">
@@ -354,15 +382,34 @@ function CctvFeedPlayer({
 
       <div className="cctv-viewport">
         {showingZoomedImage ? (
-          <ZoomableFrame
-            src={activeFrame.src}
-            alt={pick(activeFrame.alt)}
-            zoomLevel={zoomLevel}
-            testId={
-              mediaError ? `cctv-fallback-img-${feedId}` : `cctv-keyframe-img-${feedId}`
-            }
-            onError={handleMediaError}
-          />
+          activeFrameFailed ? (
+            <div
+              className="cctv-media-unavailable"
+              role="img"
+              aria-label={pick(activeFrame.alt)}
+              data-testid={`cctv-media-unavailable-${feedId}`}
+            >
+              <span className="cctv-media-unavailable-code">
+                {detail.item.code} · {messages.cctvKeyframePrefix}{' '}
+                {activeFrame.indexLabel}
+              </span>
+              <span className="cctv-media-unavailable-text">
+                {isVideoMode
+                  ? messages.cctvFallbackNotice
+                  : messages.cctvKeyframeErrorNotice}
+              </span>
+            </div>
+          ) : (
+            <ZoomableFrame
+              src={activeFrame.src}
+              alt={pick(activeFrame.alt)}
+              zoomLevel={zoomLevel}
+              testId={
+                mediaError ? `cctv-fallback-img-${feedId}` : `cctv-keyframe-img-${feedId}`
+              }
+              onError={() => handleFrameError(activeFrame.src)}
+            />
+          )
         ) : (
           <video
             ref={videoRef}
@@ -596,7 +643,13 @@ function CctvFeedPlayer({
                 onClick={() => handleSelectKeyframe(idx)}
                 data-testid={`cctv-kf-${feedId}-${kf.indexLabel}`}
               >
-                <img src={kf.src} alt="" className="cctv-kf-thumb" />
+                <img
+                  src={kf.src}
+                  alt=""
+                  className="cctv-kf-thumb"
+                  loading="lazy"
+                  decoding="async"
+                />
                 <span className="cctv-kf-label">
                   {messages.cctvKeyframePrefix} {kf.indexLabel}
                   {kf.timeSeconds !== null ? ` · ${formatClipTime(kf.timeSeconds)}` : ''}

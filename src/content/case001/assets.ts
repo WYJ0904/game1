@@ -12,37 +12,36 @@ const VERIFIED_LOCAL_PORTRAIT_META = (
   ({
     planRecorded: true,
     physicallyInspectedThisSession: true,
-    planSourceRef: `Game1_裂痕档案_V1.0正式开发计划书.txt §3 / ${mountTask}`,
+    planSourceRef: `Game1_裂痕档案_V1.0正式开发计划书.txt §3 / ${mountTask} / Task 18-A`,
     lastCheckOutcome: {
-      'zh-CN': `已从官方人物素材归档核验并挂载至 public/assets/characters/${filename}（895×1120 JPEG，${bytes} bytes，SHA-256 ${sha256}），原件保留于 Google Drive「素材／游戏素材／人物」，不展示任何幕后设定参考表。`,
-      'en-US': `Verified from official character asset archive and mounted at public/assets/characters/${filename} (895×1120 JPEG, ${bytes} bytes, SHA-256 ${sha256}). Original retained in Google Drive; no reference sheets mounted.`,
+      'zh-CN': `已从本地官方归档核验（Game1_正式人物素材_14张.zip，895×1120 JPEG，${bytes} bytes，SHA-256 ${sha256}）；原件保留于 assets-originals/characters/${filename}，优化版 WebP（q85）挂载于 public/assets/characters/${filename.replace('.jpg', '.webp')}。本轮 Google Drive 令牌服务暂时超时，未重下 Drive 远端副本。`,
+      'en-US': `Verified from local official archive (Game1_正式人物素材_14张.zip, 895×1120 JPEG, ${bytes} bytes, SHA-256 ${sha256}). Untouched original preserved at assets-originals/characters/${filename}; optimized WebP (q85) served from public/assets/characters/${filename.replace('.jpg', '.webp')}. Drive token service timed out this session so remote Drive copy was not re-fetched.`,
     },
   }) as const;
 
 const MOUNTED_PORTRAIT_NOTE = {
   'zh-CN':
-    '已核验并接入的官方正式人物肖像（895×1120 JPEG，约4:5 半写实数字绘画风格），来源 Google Drive「素材／游戏素材／人物」，严格按解锁条件展示。',
+    '已核验并接入的官方正式人物肖像（原始 895×1120 JPEG 归档于 assets-originals/characters/，运行时输出优化版 q85 WebP），严格按解锁条件展示。',
   'en-US':
-    'Physically verified official character portrait (895×1120 JPEG, ~4:5 semi-realistic digital painting) sourced from Google Drive "Assets / Game Assets / Characters", displayed strictly under unlock conditions.',
+    'Physically verified official character portrait (original 895×1120 JPEG preserved in assets-originals/characters/, optimized q85 WebP served at runtime), displayed strictly under unlock conditions.',
 } as const;
 
-const HISTORICAL_SHEET_META = {
-  planRecorded: true,
-  physicallyInspectedThisSession: false,
-  planSourceRef: 'Game1_裂痕档案_V1.0正式开发计划书.txt §3',
-  lastCheckOutcome: {
-    'zh-CN':
-      '历史核验：计划书第3节记录文件名齐全（幕后设定参考图）；本次 Task 02 未重新下载或逐张审查，保留至 Task 18 完成逐张复核。',
-    'en-US':
-      'Historical record: plan Section 3 lists filenames present (behind-the-scenes reference sheets); not downloaded or reviewed individually in Task 02, scheduled for Task 18 review.',
-  },
-} as const;
+const VERIFIED_LOCAL_SHEET_META = (filename: string, sha256: string, bytes: number) =>
+  ({
+    planRecorded: true,
+    physicallyInspectedThisSession: true,
+    planSourceRef: 'Game1_裂痕档案_V1.0正式开发计划书.txt §3 / Task 18-A',
+    lastCheckOutcome: {
+      'zh-CN': `已从本地官方归档逐张目视核验 ${filename}（1344×756 JPEG，${bytes} bytes，SHA-256 ${sha256}）：五视图与表情/服饰细节与对应正式肖像一致；仅作开发核验，不纳入运行时发布包。本轮 Google Drive 令牌服务暂时超时。`,
+      'en-US': `Visually verified ${filename} from local official archive (1344×756 JPEG, ${bytes} bytes, SHA-256 ${sha256}): turnaround, expressions, and wardrobe match its portrait. Reference-only and excluded from runtime bundle. Drive token service timed out this session.`,
+    },
+  }) as const;
 
 const VERIFIED_SHEET_NOTE = {
   'zh-CN':
-    '引用自正式开发计划书第3节的历史清单记录（14张角色素材之一，同名幕后设定参考图），仅作视觉连续性参考，不作为网页运行时必需资源。本次未逐张审查，归属 Task 18 复核。',
+    '已从本地官方人物归档逐张核验的幕后设定参考表（1344×756 JPEG，14张角色素材之一），仅作视觉连续性核验，不纳入运行时发布包。',
   'en-US':
-    'Mapped from historical inventory in plan Section 3 (one of 14 character assets; companion reference sheet). Reference-only, not required at runtime. Not visually audited in this session; scheduled for Task 18.',
+    'Individually verified behind-the-scenes reference sheet from the local official archive (1344×756 JPEG, one of 14 character assets). Reference-only and excluded from the runtime bundle.',
 } as const;
 
 /**
@@ -81,10 +80,16 @@ export const CASE_001_ASSETS: readonly MediaAssetEntry[] = [
     id: 'ASSET-CHAR-ALEX-PUBLIC-SHEET',
     filename: 'alex_public_sheet.jpg',
     kind: 'character_reference_sheet',
-    status: 'plan_recorded_drive_original',
+    status: 'physically_verified_local',
     format: 'JPEG',
+    dimensions: { width: 1344, height: 756 },
+    aspectRatio: '16:9',
     driveFolderUrl: DRIVE_CHARACTER_FOLDER_URL,
-    verificationMeta: HISTORICAL_SHEET_META,
+    verificationMeta: VERIFIED_LOCAL_SHEET_META(
+      'alex_public_sheet.jpg',
+      '5112A6EFB6B745F88B8690336C3B97D36235BA7455446A29D4B8CC3F72CD9786',
+      668238,
+    ),
     verificationNote: VERIFIED_SHEET_NOTE,
     characterId: 'CHAR-ALEX',
     variant: 'public',
@@ -130,10 +135,16 @@ export const CASE_001_ASSETS: readonly MediaAssetEntry[] = [
     id: 'ASSET-CHAR-ALEX-PRIVATE-SHEET',
     filename: 'alex_private_sheet.jpg',
     kind: 'character_reference_sheet',
-    status: 'plan_recorded_drive_original',
+    status: 'physically_verified_local',
     format: 'JPEG',
+    dimensions: { width: 1344, height: 756 },
+    aspectRatio: '16:9',
     driveFolderUrl: DRIVE_CHARACTER_FOLDER_URL,
-    verificationMeta: HISTORICAL_SHEET_META,
+    verificationMeta: VERIFIED_LOCAL_SHEET_META(
+      'alex_private_sheet.jpg',
+      '968A67F569E105BB1E1D34D6DF26DBE08E4A491D061492624569866D164DFCEF',
+      659007,
+    ),
     verificationNote: VERIFIED_SHEET_NOTE,
     characterId: 'CHAR-ALEX',
     variant: 'private',
@@ -179,10 +190,16 @@ export const CASE_001_ASSETS: readonly MediaAssetEntry[] = [
     id: 'ASSET-CHAR-ROBIN-PUBLIC-SHEET',
     filename: 'robin_public_sheet.jpg',
     kind: 'character_reference_sheet',
-    status: 'plan_recorded_drive_original',
+    status: 'physically_verified_local',
     format: 'JPEG',
+    dimensions: { width: 1344, height: 756 },
+    aspectRatio: '16:9',
     driveFolderUrl: DRIVE_CHARACTER_FOLDER_URL,
-    verificationMeta: HISTORICAL_SHEET_META,
+    verificationMeta: VERIFIED_LOCAL_SHEET_META(
+      'robin_public_sheet.jpg',
+      'F4BD198C059E8A7D00EBC5AFB36A54E50DC2F5B77CE681307A65F5BD5B4B3F9F',
+      677795,
+    ),
     verificationNote: VERIFIED_SHEET_NOTE,
     characterId: 'CHAR-ROBIN',
     variant: 'public',
@@ -227,10 +244,16 @@ export const CASE_001_ASSETS: readonly MediaAssetEntry[] = [
     id: 'ASSET-CHAR-ROBIN-PRIVATE-SHEET',
     filename: 'robin_private_sheet.jpg',
     kind: 'character_reference_sheet',
-    status: 'plan_recorded_drive_original',
+    status: 'physically_verified_local',
     format: 'JPEG',
+    dimensions: { width: 1344, height: 756 },
+    aspectRatio: '16:9',
     driveFolderUrl: DRIVE_CHARACTER_FOLDER_URL,
-    verificationMeta: HISTORICAL_SHEET_META,
+    verificationMeta: VERIFIED_LOCAL_SHEET_META(
+      'robin_private_sheet.jpg',
+      'C5A72B5F8010F8105FF74BAA3260494BA4B5F0E01186E0A72FB545A8030FB621',
+      703548,
+    ),
     verificationNote: VERIFIED_SHEET_NOTE,
     characterId: 'CHAR-ROBIN',
     variant: 'private',
@@ -276,10 +299,16 @@ export const CASE_001_ASSETS: readonly MediaAssetEntry[] = [
     id: 'ASSET-CHAR-DANIEL-SHEET',
     filename: 'daniel_reed_sheet.jpg',
     kind: 'character_reference_sheet',
-    status: 'plan_recorded_drive_original',
+    status: 'physically_verified_local',
     format: 'JPEG',
+    dimensions: { width: 1344, height: 756 },
+    aspectRatio: '16:9',
     driveFolderUrl: DRIVE_CHARACTER_FOLDER_URL,
-    verificationMeta: HISTORICAL_SHEET_META,
+    verificationMeta: VERIFIED_LOCAL_SHEET_META(
+      'daniel_reed_sheet.jpg',
+      '736DF9D956A82E68FF5BC68C46D2F276740BE3D378107E93E29FBF90113FA115',
+      660166,
+    ),
     verificationNote: VERIFIED_SHEET_NOTE,
     characterId: 'CHAR-DANIEL',
     variant: 'standard',
@@ -324,10 +353,16 @@ export const CASE_001_ASSETS: readonly MediaAssetEntry[] = [
     id: 'ASSET-CHAR-ELLIOT-SHEET',
     filename: 'elliot_shaw_sheet.jpg',
     kind: 'character_reference_sheet',
-    status: 'plan_recorded_drive_original',
+    status: 'physically_verified_local',
     format: 'JPEG',
+    dimensions: { width: 1344, height: 756 },
+    aspectRatio: '16:9',
     driveFolderUrl: DRIVE_CHARACTER_FOLDER_URL,
-    verificationMeta: HISTORICAL_SHEET_META,
+    verificationMeta: VERIFIED_LOCAL_SHEET_META(
+      'elliot_shaw_sheet.jpg',
+      '31A4363CB710B9A299DBAEE15CA1F29B2242F6CC2AD834F202EEEC1B68F580C6',
+      663977,
+    ),
     verificationNote: VERIFIED_SHEET_NOTE,
     characterId: 'CHAR-ELLIOT',
     variant: 'standard',
@@ -372,10 +407,16 @@ export const CASE_001_ASSETS: readonly MediaAssetEntry[] = [
     id: 'ASSET-CHAR-CLAIRE-SHEET',
     filename: 'claire_reed_sheet.jpg',
     kind: 'character_reference_sheet',
-    status: 'plan_recorded_drive_original',
+    status: 'physically_verified_local',
     format: 'JPEG',
+    dimensions: { width: 1344, height: 756 },
+    aspectRatio: '16:9',
     driveFolderUrl: DRIVE_CHARACTER_FOLDER_URL,
-    verificationMeta: HISTORICAL_SHEET_META,
+    verificationMeta: VERIFIED_LOCAL_SHEET_META(
+      'claire_reed_sheet.jpg',
+      'F041057EEC611A37499C3EFCE09C91300A655F9CF4B1CF730710422AE9C9B3AA',
+      660737,
+    ),
     verificationNote: VERIFIED_SHEET_NOTE,
     characterId: 'CHAR-CLAIRE',
     variant: 'standard',

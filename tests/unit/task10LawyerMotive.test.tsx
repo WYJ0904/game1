@@ -51,7 +51,7 @@ describe('Task 10 — E07-A Contact Log, E07-B Lawyer Interview, E08 Legal Files
     await user.click(screen.getByRole('option', { name: /Elliot Shaw/ }));
     expect(screen.getByTestId('character-portrait-CHAR-ELLIOT')).toHaveAttribute(
       'src',
-      '/assets/characters/elliot_shaw.jpg',
+      '/assets/characters/elliot_shaw.webp',
     );
     expect(
       screen.queryByTestId('character-open-lawyer-interview-btn'),
@@ -62,7 +62,7 @@ describe('Task 10 — E07-A Contact Log, E07-B Lawyer Interview, E08 Legal Files
     await user.click(screen.getByRole('option', { name: /^Daniel Reed/ }));
     expect(screen.getByTestId('character-portrait-CHAR-DANIEL')).toHaveAttribute(
       'src',
-      '/assets/characters/daniel_reed.jpg',
+      '/assets/characters/daniel_reed.webp',
     );
     expect(document.body.textContent ?? '').toContain('真实婚姻');
     expect(document.body.textContent ?? '').not.toContain('核心权益与离职冲突');
@@ -119,7 +119,7 @@ describe('Task 10 — E07-A Contact Log, E07-B Lawyer Interview, E08 Legal Files
     expect(lawyerPanel).toHaveAttribute('data-t06', 'pending');
     expect(screen.getByTestId('lawyer-portrait-img')).toHaveAttribute(
       'src',
-      '/assets/characters/elliot_shaw.jpg',
+      '/assets/characters/elliot_shaw.webp',
     );
     expect(screen.queryByTestId('lawyer-interview-t06-banner')).not.toBeInTheDocument();
     expect(
@@ -249,7 +249,7 @@ describe('Task 10 — E07-A Contact Log, E07-B Lawyer Interview, E08 Legal Files
     await user.click(screen.getByTestId('lawyer-open-elliot-profile'));
     expect(screen.getByTestId('character-portrait-CHAR-ELLIOT')).toHaveAttribute(
       'src',
-      '/assets/characters/elliot_shaw.jpg',
+      '/assets/characters/elliot_shaw.webp',
     );
     expect(screen.getByTestId('character-open-lawyer-interview-btn')).toBeInTheDocument();
     expect(document.body.textContent ?? '').toContain('旧案报恩与私人信任');

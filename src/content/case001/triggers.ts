@@ -19,9 +19,9 @@ export const CASE_001_TRIGGERS: readonly CaseTrigger[] = [
     },
     playerJudgment: {
       'zh-CN':
-        '案发当晚的陌生男性与历史参照片段中的女性具有完全相同的无意识腕部习惯动作。',
+        '案发当晚的陌生男性与历史监控关键帧中的女性具有完全相同的无意识腕部习惯动作。',
       'en-US':
-        'The unidentified visitor on incident night shares the exact unconscious wrist gesture of the female visitor in historical footage.',
+        'The unidentified visitor on incident night shares the exact unconscious wrist gesture of the female visitor in the historical CCTV keyframes.',
     },
     resultConclusion: {
       'zh-CN':
@@ -53,9 +53,9 @@ export const CASE_001_TRIGGERS: readonly CaseTrigger[] = [
         tier: 1,
         label: { 'zh-CN': '提示 1 · 证据类别', 'en-US': 'Hint 1 · Category' },
         text: {
-          'zh-CN': '先聚焦电梯监控档案中的两段不同日期的录像。',
+          'zh-CN': '先聚焦电梯监控档案中不同日期的连续监控录像与历史监控关键帧。',
           'en-US':
-            'Focus on the two video clips from different dates inside the elevator CCTV archive.',
+            'Focus on the continuous CCTV video and historical CCTV keyframes from different dates inside the elevator archive.',
         },
       },
       {
@@ -72,9 +72,10 @@ export const CASE_001_TRIGGERS: readonly CaseTrigger[] = [
         tier: 3,
         label: { 'zh-CN': '提示 3 · 尝试组合', 'en-US': 'Hint 3 · Pair Suggestion' },
         text: {
-          'zh-CN': '尝试将案发当晚到访片段（E03-A）与历史参照片段（E03-B）放在一起比对。',
+          'zh-CN':
+            '尝试将案发当晚连续监控录像（E03-A）与历史监控关键帧（E03-B）放在一起比对。',
           'en-US':
-            'Try comparing the incident-night visitor clip (E03-A) with the historical reference clip (E03-B).',
+            'Try comparing the incident-night continuous CCTV video (E03-A) with the historical CCTV keyframes (E03-B).',
         },
       },
     ],
@@ -744,9 +745,10 @@ export const CASE_001_TRIGGERS: readonly CaseTrigger[] = [
         tier: 2,
         label: { 'zh-CN': '提示 2 · 关注字段', 'en-US': 'Hint 2 · Field' },
         text: {
-          'zh-CN': '核对 20:52 的事故告警归属任务与鉴定报告中的“外部请求参与”结论。',
+          'zh-CN':
+            '核对 20:52 的事故告警归属任务，并查看鉴定报告中的“事故类型”与“外部请求核验”字段。',
           'en-US':
-            'Check which task raised the 20:52 alarm alongside the “external request role” finding in the report.',
+            'Check which task raised the 20:52 alarm alongside the “Accident Mechanism” and “External Request Check” fields in the report.',
         },
       },
       {
