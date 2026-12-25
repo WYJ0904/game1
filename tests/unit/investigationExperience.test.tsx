@@ -60,6 +60,10 @@ function skipOpeningIfVisible() {
   if (skip) {
     fireEvent.click(skip);
   }
+  const tutSkip = screen.queryByTestId('tutorial-skip-btn');
+  if (tutSkip) {
+    fireEvent.click(tutSkip);
+  }
 }
 
 function extractAndDockViaFocus(itemId: string, versionId?: string) {
@@ -152,8 +156,8 @@ describe('InvestigationExperience (Task 21-A unified 6-stage UX)', () => {
     renderExperience();
     skipOpeningIfVisible();
 
-    // Desk opens on neutral Stage 1 question
-    expect(screen.getByText('当前需要解决的问题')).toBeInTheDocument();
+    // Desk opens on neutral Stage 1 goal (low text, zero spoilers)
+    expect(screen.getByText('当前目标')).toBeInTheDocument();
     expect(screen.queryByText('建议优先')).not.toBeInTheDocument();
 
     // Open E03-A from desk lead
@@ -211,17 +215,18 @@ describe('InvestigationExperience (Task 21-A unified 6-stage UX)', () => {
     expect(screen.getByText('检验台 0/2')).toBeInTheDocument();
 
     // Return to Desk shows archived finding with revisit links & live Stage 2 update (never stuck 1/6)
-    fireEvent.click(screen.getByRole('button', { name: '返回调查台' }));
+    expect(screen.getByTestId('inv-discovery-beat')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('inv-discovery-next-btn'));
     expect(screen.getByTestId('inv-archived-findings')).toBeInTheDocument();
     expect(screen.getByText(/T01/)).toBeInTheDocument();
     expect(screen.queryByText(/1\/6/)).not.toBeInTheDocument();
 
     // Switch locale EN <-> ZH keeps archived deductions intact
     fireEvent.click(screen.getByTestId('toggle-locale'));
-    expect(screen.getByText('QUESTION TO SOLVE')).toBeInTheDocument();
+    expect(screen.getByText('CURRENT GOAL')).toBeInTheDocument();
     expect(screen.getByTestId('inv-archived-findings')).toHaveTextContent('T01');
     fireEvent.click(screen.getByTestId('toggle-locale'));
-    expect(screen.getByText('当前需要解决的问题')).toBeInTheDocument();
+    expect(screen.getByText('当前目标')).toBeInTheDocument();
 
     // Optional progressive hints drawer remains available on demand
     fireEvent.click(screen.getByTestId('hints-toggle-btn'));
@@ -448,5 +453,44 @@ describe('InvestigationExperience (Task 21-A unified 6-stage UX)', () => {
       label: { 'zh-CN': '实际执行结果', 'en-US': 'Execution result' },
     });
     expect(validateExtractedCluesForTrigger('T09', t09Pair, t09Map).ok).toBe(true);
+  });
+
+  it('launches interactive Room 501 practice by default, supports full completion, skip, and replay', () => {
+    renderExperience();
+    const openSkip = screen.queryByTestId('opening-skip-btn');
+    if (openSkip) fireEvent.click(openSkip);
+
+    // Practice starts by default
+    expect(screen.getByTestId('interactive-tutorial')).toBeInTheDocument();
+
+    // Step 1: Open desk statement
+    fireEvent.click(screen.getByTestId('tut-file-statement'));
+    // Step 2: Pick contradicting time sentence
+    fireEvent.click(screen.getByTestId('tut-pick-statement-key'));
+    // Step 3: Open access log & pick 22:14 row
+    fireEvent.click(screen.getByTestId('tut-file-access'));
+    fireEvent.click(screen.getByTestId('tut-pick-access-key'));
+    // Step 4: Compare -> pick Testimony vs Log -> Submit
+    fireEvent.click(screen.getByTestId('tut-open-compare-btn'));
+    fireEvent.click(screen.getByTestId('tut-claim-contradiction'));
+    fireEvent.click(screen.getByTestId('tut-submit-btn'));
+
+    // Done card -> enter formal case
+    expect(screen.getByTestId('tutorial-done-card')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('tutorial-enter-case-btn'));
+    expect(screen.getByText('当前目标')).toBeInTheDocument();
+
+    // Full dossier body is collapsed by default inside compact reader mode
+    fireEvent.click(screen.getByTestId('inv-lead-E02-A'));
+    expect(screen.getByTestId('reader-body-details-E02-A')).not.toHaveAttribute('open');
+
+    // Replay practice from More menu
+    fireEvent.click(screen.getByTestId('inv-nav-more'));
+    fireEvent.click(screen.getByTestId('inv-replay-tutorial-btn'));
+    expect(screen.getByTestId('interactive-tutorial')).toBeInTheDocument();
+
+    // Skip works cleanly too
+    fireEvent.click(screen.getByTestId('tutorial-skip-btn'));
+    expect(screen.getByText('当前目标')).toBeInTheDocument();
   });
 });

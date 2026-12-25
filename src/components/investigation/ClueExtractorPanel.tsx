@@ -170,11 +170,11 @@ export function ClueExtractorPanel({
           <p className="inv-extractor-sub">
             {isCctv
               ? isZh
-                ? '在当前所选画面中主动标记观察位置，或选择下方中性观察项作为等效文字取证。'
-                : 'Mark an observation spot on the active frame, or choose a neutral observation option below.'
+                ? '标记当前画面，或点选下方观察项'
+                : 'Mark the active frame or pick an observation'
               : isZh
-                ? '点选具体字段、日志行或陈述摘录，提取后即可加入检验台。'
-                : 'Select a specific field, log row, or statement excerpt to add this version to your dock.'}
+                ? '点选关键字段、日志行或摘录'
+                : 'Pick a key field, log row, or excerpt'}
           </p>
         </div>
         <span className="status-text" data-testid={`clue-count-${item.id}`}>
@@ -187,11 +187,7 @@ export function ClueExtractorPanel({
       {isCctv && resolvedFrame ? (
         <>
           <div className="inv-frame-pad">
-            <span data-testid={`frame-mark-status-${item.id}`}>
-              {frameMarkMode
-                ? `${frameStatusText} · ${isZh ? '轻点下方画面记录标记' : 'Click the frame below to mark'}`
-                : `${frameStatusText} · ${isZh ? '切换上方关键帧或播放进度即可同步更新标记画面' : 'Switch keyframes or playhead above to sync the marker frame'}`}
-            </span>
+            <span data-testid={`frame-mark-status-${item.id}`}>{frameStatusText}</span>
             <button
               type="button"
               className="btn-text is-bright"
@@ -324,23 +320,21 @@ export function ClueExtractorPanel({
           </p>
         ) : !dockAllowed ? (
           <p className="inv-extractor-ready">
-            {isZh
-              ? '请先提取至少 1 处具体观察线索，再将此版本放入检验台。'
-              : 'Extract at least 1 concrete observation clue before docking this version.'}
+            {isZh ? '提取至少 1 条线索即可加入检验台' : 'Extract ≥1 clue to dock'}
           </p>
         ) : (
           <p className="inv-extractor-ready">
             {isPinned
               ? isZh
-                ? '此版本已在检验台中。'
-                : 'This version is currently in your dock.'
+                ? '已在检验台'
+                : 'In dock'
               : isHistoricalReusable
                 ? isZh
-                  ? '历史引用已解锁，可直接再次放入检验台。'
-                  : 'Historical reference available to re-dock directly.'
+                  ? '可直接再次引用'
+                  : 'Ready to re-dock'
                 : isZh
-                  ? '已完成取证标记，可放入检验台进行交叉比对。'
-                  : 'Observation recorded — ready to add to your dock.'}
+                  ? '可加入检验台'
+                  : 'Ready to dock'}
           </p>
         )}
 

@@ -399,6 +399,16 @@
   display: none;
 }
 
+/* Keep atmospheric mood plates compact inside focus stage so real evidence shows above the fold */
+.inv-reader-wrap .stage-plate-wrap {
+  max-height: 220px;
+}
+
+.inv-reader-wrap .stage-plate-img {
+  height: 220px;
+  object-fit: cover;
+}
+
 /* Active Observation & Clue Extraction Panel */
 .inv-extractor {
   border: 1px solid var(--color-border-hairline);
@@ -795,5 +805,265 @@
   .inv-frame-grid {
     width: 100%;
     height: auto;
+  }
+}
+
+/* Compact Collapsible Full Dossier Body */
+.reader-body-details {
+  margin-top: var(--space-2);
+  border-top: 1px solid var(--color-border-hairline);
+  padding-top: var(--space-2);
+}
+
+.reader-body-summary {
+  cursor: pointer;
+  color: var(--color-ink-muted);
+  list-style: none;
+  padding: 4px 0;
+}
+
+.reader-body-summary::-webkit-details-marker {
+  display: none;
+}
+
+.reader-body-summary::before {
+  content: '▸ ';
+  color: var(--color-ink-secondary);
+}
+
+.reader-body-details[open] .reader-body-summary::before {
+  content: '▾ ';
+}
+
+.reader-body-summary:hover {
+  color: var(--color-ink-primary);
+}
+
+/* Discovery Beat Card (explicit finding -> unlocked -> next step) */
+.inv-discovery-beat {
+  gap: var(--space-3);
+}
+
+.inv-discovery-unlocked,
+.inv-discovery-next {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border-hairline);
+}
+
+/* Interactive Hands-On Practice Case (Room 501 Log) */
+.inv-tut {
+  min-height: calc(100vh - var(--header-height));
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-4) 112px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.inv-tut-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border-hairline);
+}
+
+.inv-tut-top-left {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.inv-tut-kicker {
+  color: var(--color-ink-secondary);
+  letter-spacing: 0.06em;
+}
+
+.inv-tut-question {
+  color: var(--color-ink-primary);
+  font-weight: 400;
+}
+
+.inv-tut-cue {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 12px 16px;
+  background-color: var(--color-bg-deep);
+  border-left: 2px solid var(--color-accent-red);
+  color: var(--color-ink-primary);
+}
+
+.inv-tut-step-num {
+  color: var(--color-accent-red);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.inv-tut-body {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.inv-tut-files {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.inv-tut-file {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 14px 16px;
+  background-color: var(--color-bg-deep);
+  border: 1px solid var(--color-border-hairline);
+  color: var(--color-ink-muted);
+  text-align: left;
+  transition:
+    border-color var(--duration-fast) var(--ease-cinema),
+    background-color var(--duration-fast) var(--ease-cinema);
+}
+
+.inv-tut-file.is-open {
+  background-color: var(--color-bg-surface);
+  color: var(--color-ink-primary);
+  border-color: var(--color-rule-active);
+}
+
+.inv-tut-file.is-guided {
+  border-color: var(--color-accent-red);
+  color: var(--color-ink-primary);
+}
+
+.inv-tut-file.is-done {
+  border-left: 2px solid var(--color-ink-primary);
+}
+
+.inv-tut-file-state {
+  color: var(--color-ink-secondary);
+  white-space: nowrap;
+}
+
+.inv-tut-reader {
+  background-color: var(--color-bg-deep);
+  border: 1px solid var(--color-border-hairline);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 200px;
+}
+
+.inv-tut-empty {
+  margin: auto 0;
+  color: var(--color-ink-secondary);
+}
+
+.inv-tut-doc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.inv-tut-doc-title {
+  margin: 0 0 var(--space-1);
+  color: var(--color-ink-secondary);
+}
+
+.inv-tut-line {
+  cursor: pointer;
+  text-align: left;
+  padding: 12px 14px;
+  background-color: var(--color-bg-canvas);
+  border: 1px solid var(--color-border-hairline);
+  color: var(--color-ink-muted);
+}
+
+.inv-tut-line:hover {
+  border-color: var(--color-rule-active);
+  color: var(--color-ink-primary);
+}
+
+.inv-tut-line.is-guided {
+  border-color: var(--color-accent-red);
+  color: var(--color-ink-primary);
+}
+
+.inv-tut-line.is-picked {
+  border-color: var(--color-ink-primary);
+  background-color: var(--color-bg-surface);
+  color: var(--color-ink-primary);
+}
+
+.inv-tut-wrong {
+  margin: 0;
+  color: var(--color-accent-red);
+}
+
+.inv-tut-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 45;
+  background-color: rgba(0, 0, 0, 0.96);
+  border-top: 1px solid var(--color-border-hairline);
+  padding: 12px var(--space-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.inv-tut-done {
+  padding: var(--space-5);
+  border: 1px solid var(--color-rule-active);
+  background-color: var(--color-bg-deep);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.inv-tut-done-tag {
+  margin: 0;
+  color: var(--color-accent-red);
+  font-weight: 500;
+}
+
+.inv-tut-done-title {
+  margin: 0;
+  font-weight: 400;
+  color: var(--color-ink-primary);
+}
+
+.inv-tut-done-next {
+  margin: 0;
+  color: var(--color-ink-muted);
+}
+
+.inv-tut-claims {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+@media (max-width: 980px) {
+  .inv-tut-body {
+    grid-template-columns: 1fr;
+  }
+
+  .inv-tut-dock {
+    flex-direction: column;
+    align-items: stretch;
   }
 }

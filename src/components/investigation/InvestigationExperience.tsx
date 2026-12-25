@@ -110,6 +110,7 @@ import { NotesPanel } from '@/components/workbench/NotesPanel';
 import { ProgressiveHintsDrawer } from '@/components/workbench/ProgressiveHintsDrawer';
 import { TimelinePanel } from '@/components/workbench/TimelinePanel';
 import { ClueExtractorPanel } from './ClueExtractorPanel';
+import { InteractiveTutorial } from './InteractiveTutorial';
 
 type ExperienceSurface =
   'desk' | 'focus' | 'archive' | 'characters' | 'timeline' | 'notes' | 'report';
@@ -708,6 +709,7 @@ export function InvestigationExperience({
     onSaveScroll: (itemId: EvidenceItemId, scrollTop: number) =>
       updateState((prev) => saveReaderScrollPosition(prev, itemId, scrollTop)),
     onActiveCctvFrameChange: handleActiveCctvFrameChange,
+    compactReading: true,
   };
 
   const renderExtractor = () => {
@@ -780,47 +782,87 @@ export function InvestigationExperience({
     const fb = state.deductionFeedback;
     if (!fb) return null;
     if (fb.status === 'matched') {
+      const nextBrief = buildStageMissionBrief(state.progress, state.readItemIds);
+      const unlockedItems = fb.unlockedDelta.evidenceItemIds;
+      const unlockedVersions = fb.unlockedDelta.evidenceVersions;
       return (
         <div
-          className="inv-deduce-feedback is-matched"
+          className="inv-deduce-feedback is-matched inv-discovery-beat"
           role="status"
           data-testid="inv-deduction-feedback"
         >
-          <h4>
-            {fb.epistemicStatus === 'investigation_hypothesis'
-              ? messages.deductionFeedbackHypothesisTitle
-              : messages.deductionFeedbackMatchedTitle}
-          </h4>
-          <p>{pick(fb.resultConclusion)}</p>
-          <p>{pick(fb.successFeedback)}</p>
+          <div data-testid="inv-discovery-beat">
+            <p className="inv-tut-done-tag">
+              {fb.epistemicStatus === 'investigation_hypothesis'
+                ? messages.deductionFeedbackHypothesisTitle
+                : messages.deductionFeedbackMatchedTitle}
+            </p>
+            <h4>{pick(fb.resultConclusion)}</h4>
+          </div>
+
+          {unlockedItems.length > 0 || unlockedVersions.length > 0 ? (
+            <div className="inv-discovery-unlocked">
+              <span className="inv-section-label">
+                {isZh ? '已解锁新内容' : 'NEWLY UNLOCKED'}
+              </span>
+              <div className="inv-deduce-slot-actions">
+                {unlockedItems.map((newId) => (
+                  <button
+                    key={newId}
+                    type="button"
+                    className="btn-outline"
+                    onClick={() => {
+                      setDeduceOpen(false);
+                      openLead(newId);
+                    }}
+                  >
+                    {isZh ? `查看 ${newId} →` : `Open ${newId} →`}
+                  </button>
+                ))}
+                {unlockedVersions.map((uv) => (
+                  <button
+                    key={`${uv.itemId}@${uv.versionId}`}
+                    type="button"
+                    className="btn-outline"
+                    onClick={() => {
+                      setDeduceOpen(false);
+                      openLead(uv.itemId, uv.versionId);
+                    }}
+                  >
+                    {isZh
+                      ? `查看 ${uv.itemId} ${uv.versionId} →`
+                      : `Open ${uv.itemId} ${uv.versionId} →`}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          <div className="inv-discovery-next">
+            <span className="inv-section-label">
+              {isZh ? '下一步方向' : 'NEXT QUESTION'}
+            </span>
+            <p>{pick(nextBrief.question)}</p>
+          </div>
+
           <p className="inv-extractor-ready">
             {isZh
               ? '本组推理及引用版本已自动归档，当前检验台已清空。'
-              : 'Finding and citation versions archived automatically. Dock cleared.'}
+              : 'Archived automatically. Dock cleared.'}
           </p>
+
           <div className="inv-deduce-slot-actions">
-            {fb.unlockedDelta.evidenceItemIds.map((newId) => (
-              <button
-                key={newId}
-                type="button"
-                className="btn-text is-bright"
-                onClick={() => {
-                  setDeduceOpen(false);
-                  openLead(newId);
-                }}
-              >
-                {isZh ? `查看新增档案 ${newId} →` : `Open ${newId} →`}
-              </button>
-            ))}
             <button
               type="button"
               className="btn-cta"
+              data-testid="inv-discovery-next-btn"
               onClick={() => {
                 setDeduceOpen(false);
                 setSurface('desk');
+                window.scrollTo?.({ top: 0 });
               }}
             >
-              {isZh ? '返回调查台' : 'Return to Desk'}
+              {isZh ? '前往下一步 →' : 'Continue →'}
             </button>
           </div>
         </div>
@@ -864,6 +906,23 @@ export function InvestigationExperience({
       </div>
     );
   };
+
+  // Default-ON interactive hands-on practice case for first-time players
+  // (can be skipped immediately or replayed anytime from the More menu).
+  if (!ux.tutorialCompleted && state.progress.resolvedTriggerIds.length === 0) {
+    return (
+      <InteractiveTutorial
+        onComplete={() => {
+          updateUx((prev) => ({ ...prev, tutorialCompleted: true }));
+          setSurface('desk');
+        }}
+        onSkip={() => {
+          updateUx((prev) => ({ ...prev, tutorialCompleted: true }));
+          setSurface('desk');
+        }}
+      />
+    );
+  }
 
   return (
     <section
@@ -982,6 +1041,18 @@ export function InvestigationExperience({
                   type="button"
                   role="menuitem"
                   className="inv-more-item"
+                  data-testid="inv-replay-tutorial-btn"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    updateUx((prev) => ({ ...prev, tutorialCompleted: false }));
+                  }}
+                >
+                  {isZh ? '重玩操作练习' : 'Replay Practice'}
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="inv-more-item"
                   onClick={() => {
                     setMoreOpen(false);
                     updateState((prev) => replayOpening(prev));
@@ -995,55 +1066,53 @@ export function InvestigationExperience({
         </nav>
       </header>
 
-      {/* 2. Single-Line Auto-Advancing Neutral Cue */}
-      <div
-        className={`inv-live-cue${liveCue.isTransition ? ' is-transition' : ''}`}
-        role="status"
-        aria-live="polite"
-        data-testid="inv-live-cue"
-      >
-        <div className="inv-live-cue-text">
-          <span className="inv-live-cue-prefix">{pick(liveCue.prefix)}</span>
-          <span>{pick(liveCue.text)}</span>
+      {/* 2. Single-Line Status Cue (only shown when actively inspecting or docking, keeping Desk calm & low-text) */}
+      {surface !== 'desk' || pinnedCount > 0 || recentStageAdvanced ? (
+        <div
+          className={`inv-live-cue${liveCue.isTransition ? ' is-transition' : ''}`}
+          role="status"
+          aria-live="polite"
+          data-testid="inv-live-cue"
+        >
+          <div className="inv-live-cue-text">
+            <span className="inv-live-cue-prefix">{pick(liveCue.prefix)}</span>
+            <span>{pick(liveCue.text)}</span>
+          </div>
+          {liveCue.ctaLabel ? (
+            <button
+              type="button"
+              className="btn-text is-bright"
+              onClick={() => setDeduceOpen(true)}
+            >
+              {pick(liveCue.ctaLabel)}
+            </button>
+          ) : null}
         </div>
-        {liveCue.ctaLabel ? (
-          <button
-            type="button"
-            className="btn-text is-bright"
-            onClick={() => setDeduceOpen(true)}
-          >
-            {pick(liveCue.ctaLabel)}
-          </button>
-        ) : null}
-      </div>
+      ) : null}
 
       {/* 3. Main Active Surface */}
       {surface === 'desk' ? (
         <div className="inv-desk">
           <div className="inv-mission-hero">
-            <p className="inv-mission-kicker">
-              {isZh ? '当前需要解决的问题' : 'QUESTION TO SOLVE'}
-            </p>
+            <p className="inv-mission-kicker">{isZh ? '当前目标' : 'CURRENT GOAL'}</p>
             <h1 className="inv-mission-question">{pick(missionBrief.question)}</h1>
             <p className="inv-mission-context">{pick(missionBrief.context)}</p>
           </div>
 
           <section
             className="inv-leads-section"
-            aria-label={isZh ? '当前可执行调查行动' : 'Available Actions'}
+            aria-label={isZh ? '可选行动' : 'Actions'}
           >
             <div className="inv-leads-head">
-              <h2 className="inv-section-label">
-                {isZh ? '可执行调查行动' : 'AVAILABLE ACTIONS'}
-              </h2>
+              <h2 className="inv-section-label">{isZh ? '可选行动' : 'ACTIONS'}</h2>
               <button
                 type="button"
                 className="btn-text"
                 onClick={() => setSurface('archive')}
               >
                 {isZh
-                  ? `打开全部已开放档案 (${visibleItemCount}) →`
-                  : `Browse Full Library (${visibleItemCount}) →`}
+                  ? `全部档案 (${visibleItemCount}) →`
+                  : `Library (${visibleItemCount}) →`}
               </button>
             </div>
 
@@ -1137,8 +1206,8 @@ export function InvestigationExperience({
           <div className="inv-desk-footer">
             <span>
               {isZh
-                ? `已确立发现：${epistemicBoard.allEntries.length} 项 · 游客会话仅保留于当前浏览`
-                : `Findings: ${epistemicBoard.allEntries.length} · Guest session only`}
+                ? `已确立发现 ${epistemicBoard.allEntries.length} 项`
+                : `${epistemicBoard.allEntries.length} Findings`}
             </span>
             <div className="inv-desk-footer-links">
               <button
@@ -1519,7 +1588,13 @@ export function InvestigationExperience({
         >
           <div className="inv-deduce-panel">
             <div className="inv-deduce-head">
-              <h2 className="inv-deduce-title">{messages.comparisonHeading}</h2>
+              <h2 className="inv-deduce-title">
+                {state.deductionFeedback?.status === 'matched'
+                  ? isZh
+                    ? '推理成立 · 新发现'
+                    : 'Discovery Unlocked'
+                  : messages.comparisonHeading}
+              </h2>
               <button
                 type="button"
                 className="btn-text is-bright"
@@ -1529,132 +1604,140 @@ export function InvestigationExperience({
               </button>
             </div>
 
-            <div className="inv-deduce-pair">
-              {[0, 1].map((idx) => {
-                const entry = resolvedPins[idx];
-                const slotClues = entry
-                  ? getExtractedCluesForVersion(
-                      extractedByVersion,
-                      entry.pin.itemId,
-                      entry.pin.versionId,
-                    )
-                  : [];
-                return (
+            {state.deductionFeedback?.status !== 'matched' ? (
+              <>
+                <div className="inv-deduce-pair">
+                  {[0, 1].map((idx) => {
+                    const entry = resolvedPins[idx];
+                    const slotClues = entry
+                      ? getExtractedCluesForVersion(
+                          extractedByVersion,
+                          entry.pin.itemId,
+                          entry.pin.versionId,
+                        )
+                      : [];
+                    return (
+                      <div
+                        key={idx}
+                        className={`inv-deduce-slot${entry ? ' is-filled' : ''}`}
+                      >
+                        <span className="inv-deduce-slot-code">
+                          {entry
+                            ? `${entry.item.code} · ${entry.pin.versionId}`
+                            : `0${idx + 1} · ${isZh ? '空槽位' : 'Empty'}`}
+                        </span>
+                        <p className="inv-deduce-slot-title">
+                          {entry ? pick(entry.item.title) : messages.comparisonSlotEmpty}
+                        </p>
+                        {entry && slotClues.length > 0 ? (
+                          <p className="inv-deduce-slot-clues">
+                            {isZh ? '已提取：' : 'Clues: '}
+                            {slotClues.map((c) => pick(c.label)).join('、')}
+                          </p>
+                        ) : null}
+                        {entry ? (
+                          <div className="inv-deduce-slot-actions">
+                            <button
+                              type="button"
+                              className="btn-text is-bright"
+                              onClick={() => {
+                                updateState((prev) =>
+                                  locatePinnedEvidence(pack, prev, {
+                                    itemId: entry.pin.itemId,
+                                    versionId: entry.pin.versionId,
+                                  }),
+                                );
+                                setDeduceOpen(false);
+                                setSurface('focus');
+                              }}
+                            >
+                              {messages.comparisonLocateAction}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-text"
+                              onClick={() =>
+                                updateState((prev) =>
+                                  removePinnedEvidence(
+                                    prev,
+                                    entry.pin.itemId,
+                                    entry.pin.versionId,
+                                  ),
+                                )
+                              }
+                            >
+                              {messages.comparisonRemoveAction}
+                            </button>
+                          </div>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <fieldset className="proposition-fieldset">
+                  <legend className="proposition-legend">
+                    {messages.deductionPropositionHeading}
+                  </legend>
                   <div
-                    key={idx}
-                    className={`inv-deduce-slot${entry ? ' is-filled' : ''}`}
+                    className="proposition-list"
+                    role="radiogroup"
+                    aria-label={messages.deductionPropositionHeading}
                   >
-                    <span className="inv-deduce-slot-code">
-                      {entry
-                        ? `${entry.item.code} · ${entry.pin.versionId}`
-                        : `0${idx + 1} · ${isZh ? '空槽位' : 'Empty'}`}
-                    </span>
-                    <p className="inv-deduce-slot-title">
-                      {entry ? pick(entry.item.title) : messages.comparisonSlotEmpty}
-                    </p>
-                    {entry && slotClues.length > 0 ? (
-                      <p className="inv-deduce-slot-clues">
-                        {isZh ? '已提取：' : 'Clues: '}
-                        {slotClues.map((c) => pick(c.label)).join('、')}
-                      </p>
-                    ) : null}
-                    {entry ? (
-                      <div className="inv-deduce-slot-actions">
+                    {DEDUCTION_PROPOSITIONS.map((option) => {
+                      const active = state.selectedPropositionId === option.id;
+                      return (
                         <button
+                          key={option.id}
                           type="button"
-                          className="btn-text is-bright"
+                          role="radio"
+                          aria-checked={active}
+                          className={`proposition-option${active ? ' active' : ''}`}
+                          data-testid={`inv-prop-${option.id}`}
                           onClick={() => {
+                            setClueRelevanceError(null);
                             updateState((prev) =>
-                              locatePinnedEvidence(pack, prev, {
-                                itemId: entry.pin.itemId,
-                                versionId: entry.pin.versionId,
-                              }),
+                              setDeductionProposition(prev, option.id),
                             );
-                            setDeduceOpen(false);
-                            setSurface('focus');
                           }}
                         >
-                          {messages.comparisonLocateAction}
+                          <span className="proposition-option-label">
+                            {pick(option.label)}
+                          </span>
+                          <span className="proposition-option-desc">
+                            {pick(option.shortDesc)}
+                          </span>
                         </button>
-                        <button
-                          type="button"
-                          className="btn-text"
-                          onClick={() =>
-                            updateState((prev) =>
-                              removePinnedEvidence(
-                                prev,
-                                entry.pin.itemId,
-                                entry.pin.versionId,
-                              ),
-                            )
-                          }
-                        >
-                          {messages.comparisonRemoveAction}
-                        </button>
-                      </div>
-                    ) : null}
+                      );
+                    })}
                   </div>
-                );
-              })}
-            </div>
-
-            <fieldset className="proposition-fieldset">
-              <legend className="proposition-legend">
-                {messages.deductionPropositionHeading}
-              </legend>
-              <div
-                className="proposition-list"
-                role="radiogroup"
-                aria-label={messages.deductionPropositionHeading}
-              >
-                {DEDUCTION_PROPOSITIONS.map((option) => {
-                  const active = state.selectedPropositionId === option.id;
-                  return (
-                    <button
-                      key={option.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      className={`proposition-option${active ? ' active' : ''}`}
-                      data-testid={`inv-prop-${option.id}`}
-                      onClick={() => {
-                        setClueRelevanceError(null);
-                        updateState((prev) => setDeductionProposition(prev, option.id));
-                      }}
-                    >
-                      <span className="proposition-option-label">
-                        {pick(option.label)}
-                      </span>
-                      <span className="proposition-option-desc">
-                        {pick(option.shortDesc)}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </fieldset>
+                </fieldset>
+              </>
+            ) : null}
 
             {renderDeduceFeedback()}
 
-            <div className="inv-deduce-footer">
-              <button
-                type="button"
-                className="btn-text"
-                onClick={() => updateState((prev) => clearPinnedEvidence(prev))}
-                disabled={pinnedCount === 0}
-              >
-                {messages.comparisonClearAction}
-              </button>
-              <button
-                type="button"
-                className="btn-cta"
-                disabled={!canSubmit}
-                data-testid="inv-submit-deduction-btn"
-                onClick={handleSubmitDeduction}
-              >
-                {messages.comparisonSubmitAction}
-              </button>
-            </div>
+            {state.deductionFeedback?.status !== 'matched' ? (
+              <div className="inv-deduce-footer">
+                <button
+                  type="button"
+                  className="btn-text"
+                  onClick={() => updateState((prev) => clearPinnedEvidence(prev))}
+                  disabled={pinnedCount === 0}
+                >
+                  {messages.comparisonClearAction}
+                </button>
+                <button
+                  type="button"
+                  className="btn-cta"
+                  disabled={!canSubmit}
+                  data-testid="inv-submit-deduction-btn"
+                  onClick={handleSubmitDeduction}
+                >
+                  {messages.comparisonSubmitAction}
+                </button>
+              </div>
+            ) : null}
           </div>
         </div>
       ) : null}

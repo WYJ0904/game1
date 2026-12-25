@@ -124,6 +124,7 @@ interface EvidenceReaderProps {
   readonly pinNotice: PinNoticeState | null;
   readonly savedScrollTop: number;
   readonly deferMedia?: boolean;
+  readonly compactReading?: boolean;
   readonly onBackToList: () => void;
   readonly onSelectItem: (itemId: EvidenceItemId, versionId?: EvidenceVersionId) => void;
   readonly onOpenVictimProfile: () => void;
@@ -157,6 +158,7 @@ export function EvidenceReader({
   pinNotice,
   savedScrollTop,
   deferMedia = false,
+  compactReading = false,
   onBackToList,
   onSelectItem,
   onOpenVictimProfile,
@@ -262,7 +264,21 @@ export function EvidenceReader({
         ) : null}
 
         <p className="stage-summary">{pick(version.summary)}</p>
-        <p className="stage-body">{pick(version.body)}</p>
+        {compactReading ? (
+          <details
+            className="reader-body-details"
+            data-testid={`reader-body-details-${item.id}`}
+          >
+            <summary className="reader-body-summary">
+              {messages.readerFieldsHeading === 'Key Fields'
+                ? 'Read Full Record'
+                : '展开完整卷宗原文'}
+            </summary>
+            <p className="stage-body">{pick(version.body)}</p>
+          </details>
+        ) : (
+          <p className="stage-body">{pick(version.body)}</p>
+        )}
 
         <h4 className="reader-sub-heading">{messages.readerFieldsHeading}</h4>
         <table className="stage-fields">

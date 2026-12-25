@@ -6,6 +6,7 @@ export interface InvestigationUxState {
   readonly extractedByVersion: Readonly<Record<string, readonly ExtractedClue[]>>;
   readonly archivedDeductions: readonly ArchivedDeduction[];
   readonly archiveSeq: number;
+  readonly tutorialCompleted?: boolean;
 }
 
 export function createInitialInvestigationUxState(): InvestigationUxState {
@@ -13,6 +14,7 @@ export function createInitialInvestigationUxState(): InvestigationUxState {
     extractedByVersion: {},
     archivedDeductions: [],
     archiveSeq: 0,
+    tutorialCompleted: false,
   };
 }
 

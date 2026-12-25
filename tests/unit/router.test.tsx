@@ -114,6 +114,9 @@ describe('Task 20-A — Production lazy routes & recovery boundaries', () => {
       { timeout: 10000 },
     );
     await user.click(screen.getByTestId('opening-skip-btn'));
+    if (screen.queryByTestId('tutorial-skip-btn')) {
+      await user.click(screen.getByTestId('tutorial-skip-btn'));
+    }
 
     // Open CCTV lead, extract neutral observation clue, dock E03-A, roundtrip home + toggle locale
     await user.click(screen.getByTestId('inv-lead-E03-A'));
