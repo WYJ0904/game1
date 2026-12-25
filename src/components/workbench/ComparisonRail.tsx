@@ -523,6 +523,8 @@ export function ComparisonRail({
                       src={getRecordMedia(entry.item.id).src}
                       alt=""
                       className="pin-slot-thumb"
+                      loading="lazy"
+                      decoding="async"
                     />
                   </div>
                   <div className="pin-slot-meta-row">

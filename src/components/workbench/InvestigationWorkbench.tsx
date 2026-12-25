@@ -788,6 +788,7 @@ export function InvestigationWorkbench({
             readVersionKeys={state.readVersionKeys}
             pinnedItems={state.pinnedItems}
             visibleVersionCounts={visibleVersionCounts}
+            deferMedia={!state.openingDismissed}
             onSelectPackage={(pkgId) =>
               updateState((prev) => setPackageFilter(prev, pkgId))
             }
@@ -1013,6 +1014,7 @@ export function InvestigationWorkbench({
               savedScrollTop={
                 activeDetail ? (state.readerScrollByItem[activeDetail.item.id] ?? 0) : 0
               }
+              deferMedia={!state.openingDismissed}
               onBackToList={() => updateState((prev) => returnToArchiveList(prev))}
               onSelectItem={(itemId, versionId) =>
                 updateState((prev) => selectEvidenceItem(pack, prev, itemId, versionId))

@@ -270,6 +270,8 @@ export interface MessageDictionary {
   readonly cctvTranscriptNotice: string;
   readonly cctvFallbackNotice: string;
   readonly cctvKeyframeErrorNotice: string;
+  readonly cctvKeyframeThumbUnavailable: string;
+  readonly cctvVideoControlsDisabledNote: string;
   readonly cctvModeVideoLabel: string;
   readonly cctvModeKeyframesLabel: string;
   readonly cctvPrevFrameAction: string;

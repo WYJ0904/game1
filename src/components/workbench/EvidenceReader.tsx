@@ -122,6 +122,7 @@ interface EvidenceReaderProps {
   readonly readVersionKeys: readonly string[];
   readonly pinNotice: PinNoticeState | null;
   readonly savedScrollTop: number;
+  readonly deferMedia?: boolean;
   readonly onBackToList: () => void;
   readonly onSelectItem: (itemId: EvidenceItemId, versionId?: EvidenceVersionId) => void;
   readonly onOpenVictimProfile: () => void;
@@ -153,6 +154,7 @@ export function EvidenceReader({
   readVersionKeys,
   pinNotice,
   savedScrollTop,
+  deferMedia = false,
   onBackToList,
   onSelectItem,
   onOpenVictimProfile,
@@ -372,11 +374,13 @@ export function EvidenceReader({
             isLawyerInterview ||
             isCeoInterview ? null : (
             <div className="stage-plate-wrap">
-              <img
-                src={media.src}
-                alt={pick(media.alt)}
-                className={`stage-plate-img${media.isAtmospheric ? '' : ' is-schematic'}`}
-              />
+              {deferMedia ? null : (
+                <img
+                  src={media.src}
+                  alt={pick(media.alt)}
+                  className={`stage-plate-img${media.isAtmospheric ? '' : ' is-schematic'}`}
+                />
+              )}
               <div className="stage-plate-scrim">
                 <span className="stage-plate-slate">
                   {item.code} · {activeVersion.recordedAt}

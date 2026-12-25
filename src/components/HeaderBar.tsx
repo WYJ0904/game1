@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
+import { resolvePublicAssetUrl } from '@/app/assetUrl';
 import { useI18n } from '@/modules/i18n';
 
 export function HeaderBar() {
@@ -29,7 +30,13 @@ export function HeaderBar() {
     <header className={headerClass}>
       <div className="app-header-inner">
         <Link to="/" className="brand-link">
-          <img src="/favicon.svg" alt="" className="brand-mark" width={24} height={24} />
+          <img
+            src={resolvePublicAssetUrl('/favicon.svg')}
+            alt=""
+            className="brand-mark"
+            width={24}
+            height={24}
+          />
           <span className="brand-title">{messages.brandTitle}</span>
         </Link>
 

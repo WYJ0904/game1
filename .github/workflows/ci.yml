@@ -43,6 +43,9 @@ jobs:
       - name: Validate formal case content model
         run: npm run validate:content
 
+      - name: Verify media assets integrity
+        run: npm run verify:media
+
       - name: Run unit and component tests
         run: npm run test
 

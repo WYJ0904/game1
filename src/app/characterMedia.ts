@@ -1,5 +1,6 @@
 import type { AssetId } from '@/content';
 import type { LocalizedText } from '@/modules/i18n/types';
+import { resolvePublicAssetUrl } from './assetUrl';
 
 /**
  * Runtime character portrait media registry for physically verified official portraits
@@ -24,7 +25,7 @@ export const CHARACTER_PORTRAIT_MEDIA: Readonly<
 > = {
   'ASSET-CHAR-ALEX-PUBLIC': {
     assetId: 'ASSET-CHAR-ALEX-PUBLIC',
-    src: '/assets/characters/alex_public.webp',
+    src: resolvePublicAssetUrl('/assets/characters/alex_public.webp'),
     variant: 'public',
     variantLabel: {
       'zh-CN': '公开身份肖像',
@@ -37,7 +38,7 @@ export const CHARACTER_PORTRAIT_MEDIA: Readonly<
   },
   'ASSET-CHAR-ALEX-PRIVATE': {
     assetId: 'ASSET-CHAR-ALEX-PRIVATE',
-    src: '/assets/characters/alex_private.webp',
+    src: resolvePublicAssetUrl('/assets/characters/alex_private.webp'),
     variant: 'private',
     variantLabel: {
       'zh-CN': '另一身体状态肖像（研究核验解锁）',
@@ -51,7 +52,7 @@ export const CHARACTER_PORTRAIT_MEDIA: Readonly<
   },
   'ASSET-CHAR-ROBIN-PUBLIC': {
     assetId: 'ASSET-CHAR-ROBIN-PUBLIC',
-    src: '/assets/characters/robin_public.webp',
+    src: resolvePublicAssetUrl('/assets/characters/robin_public.webp'),
     variant: 'public',
     variantLabel: {
       'zh-CN': '公开身份肖像',
@@ -64,7 +65,7 @@ export const CHARACTER_PORTRAIT_MEDIA: Readonly<
   },
   'ASSET-CHAR-ROBIN-PRIVATE': {
     assetId: 'ASSET-CHAR-ROBIN-PRIVATE',
-    src: '/assets/characters/robin_private.webp',
+    src: resolvePublicAssetUrl('/assets/characters/robin_private.webp'),
     variant: 'private',
     variantLabel: {
       'zh-CN': '另一外观肖像（质证解锁）',
@@ -78,7 +79,7 @@ export const CHARACTER_PORTRAIT_MEDIA: Readonly<
   },
   'ASSET-CHAR-DANIEL': {
     assetId: 'ASSET-CHAR-DANIEL',
-    src: '/assets/characters/daniel_reed.webp',
+    src: resolvePublicAssetUrl('/assets/characters/daniel_reed.webp'),
     variant: 'standard',
     variantLabel: {
       'zh-CN': '正式人物肖像',
@@ -91,7 +92,7 @@ export const CHARACTER_PORTRAIT_MEDIA: Readonly<
   },
   'ASSET-CHAR-ELLIOT': {
     assetId: 'ASSET-CHAR-ELLIOT',
-    src: '/assets/characters/elliot_shaw.webp',
+    src: resolvePublicAssetUrl('/assets/characters/elliot_shaw.webp'),
     variant: 'standard',
     variantLabel: {
       'zh-CN': '正式人物肖像',
@@ -104,7 +105,7 @@ export const CHARACTER_PORTRAIT_MEDIA: Readonly<
   },
   'ASSET-CHAR-CLAIRE': {
     assetId: 'ASSET-CHAR-CLAIRE',
-    src: '/assets/characters/claire_reed.webp',
+    src: resolvePublicAssetUrl('/assets/characters/claire_reed.webp'),
     variant: 'standard',
     variantLabel: {
       'zh-CN': '正式人物肖像',

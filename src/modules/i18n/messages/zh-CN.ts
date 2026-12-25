@@ -273,6 +273,8 @@ export const zhCN: MessageDictionary = {
   cctvFallbackNotice:
     '视频播放不可用，已切换至关键帧序列与等效文字记录，可继续完成调查。',
   cctvKeyframeErrorNotice: '关键帧图像加载失败，已展开等效文字记录以便继续调查。',
+  cctvKeyframeThumbUnavailable: '缩略图不可用',
+  cctvVideoControlsDisabledNote: '录像不可播放，已停用播放控件，请使用关键帧查阅。',
   cctvModeVideoLabel: '连续监控录像',
   cctvModeKeyframesLabel: '历史监控关键帧',
   cctvPrevFrameAction: '上一帧',

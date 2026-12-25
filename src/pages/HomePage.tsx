@@ -1,20 +1,11 @@
 import { Link } from 'react-router-dom';
 import { HERO_OPENING_MEDIA, getRecordMedia } from '@/app/recordMedia';
-import { CASE_001_CONTENT_PACK, createInitialCaseProgress } from '@/content';
+import { HOME_PUBLIC_METADATA } from '@/content/case001/publicPreview';
 import { useI18n } from '@/modules/i18n';
-import { getVisibleEvidenceItemDetail } from '@/modules/workbench';
-
-const PUBLIC_PREVIEW_ITEM_IDS = ['E01-A', 'E02-A', 'E03-A'] as const;
 
 export function HomePage() {
   const { messages, pick } = useI18n();
-  const initialProgress = createInitialCaseProgress(CASE_001_CONTENT_PACK);
-
-  const previewEntries = PUBLIC_PREVIEW_ITEM_IDS.map((itemId) =>
-    getVisibleEvidenceItemDetail(CASE_001_CONTENT_PACK, initialProgress, itemId),
-  ).filter((entry): entry is NonNullable<typeof entry> => entry !== null);
-
-  const [featuredEntry, ...secondaryEntries] = previewEntries;
+  const [featuredEntry, ...secondaryEntries] = HOME_PUBLIC_METADATA.previewItems;
 
   return (
     <>
@@ -33,10 +24,8 @@ export function HomePage() {
           <h1 id="home-title" className="cinema-title">
             {messages.homeTitle}
           </h1>
-          <p className="cinema-subtitle">
-            {pick(CASE_001_CONTENT_PACK.metadata.publicTitle)}
-          </p>
-          <p className="cinema-hook">{pick(CASE_001_CONTENT_PACK.metadata.publicHook)}</p>
+          <p className="cinema-subtitle">{pick(HOME_PUBLIC_METADATA.publicTitle)}</p>
+          <p className="cinema-hook">{pick(HOME_PUBLIC_METADATA.publicHook)}</p>
 
           <div className="cinema-actions">
             <Link to="/workbench" className="btn-cta">
@@ -61,12 +50,11 @@ export function HomePage() {
 
           <div className="plates-asymmetric-grid">
             {(() => {
-              const media = getRecordMedia(featuredEntry.item.id);
-              const firstVersion = featuredEntry.versions[0];
+              const media = getRecordMedia(featuredEntry.id);
               return (
                 <Link
                   to="/workbench"
-                  state={{ selectItemId: featuredEntry.item.id, skipOpening: true }}
+                  state={{ selectItemId: featuredEntry.id, skipOpening: true }}
                   className="archive-plate-link"
                 >
                   <div className="archive-plate-frame is-featured">
@@ -76,33 +64,28 @@ export function HomePage() {
                       className="archive-plate-img"
                       loading="lazy"
                       decoding="async"
+                      fetchPriority="low"
                     />
                   </div>
                   <div className="archive-plate-caption">
-                    <h3 className="archive-plate-title">
-                      {pick(featuredEntry.item.title)}
-                    </h3>
+                    <h3 className="archive-plate-title">{pick(featuredEntry.title)}</h3>
                     <span className="archive-plate-meta">
-                      {featuredEntry.item.code}
-                      {firstVersion ? ` · ${firstVersion.recordedAt}` : ''}
+                      {featuredEntry.code} · {featuredEntry.recordedAt}
                     </span>
                   </div>
-                  <p className="archive-plate-source">
-                    {pick(featuredEntry.item.source)}
-                  </p>
+                  <p className="archive-plate-source">{pick(featuredEntry.source)}</p>
                 </Link>
               );
             })()}
 
             <div className="plates-secondary-stack">
               {secondaryEntries.map((entry) => {
-                const media = getRecordMedia(entry.item.id);
-                const firstVersion = entry.versions[0];
+                const media = getRecordMedia(entry.id);
                 return (
                   <Link
-                    key={entry.item.id}
+                    key={entry.id}
                     to="/workbench"
-                    state={{ selectItemId: entry.item.id, skipOpening: true }}
+                    state={{ selectItemId: entry.id, skipOpening: true }}
                     className="archive-plate-link"
                   >
                     <div className="archive-plate-frame">
@@ -112,16 +95,16 @@ export function HomePage() {
                         className="archive-plate-img"
                         loading="lazy"
                         decoding="async"
+                        fetchPriority="low"
                       />
                     </div>
                     <div className="archive-plate-caption">
-                      <h3 className="archive-plate-title">{pick(entry.item.title)}</h3>
+                      <h3 className="archive-plate-title">{pick(entry.title)}</h3>
                       <span className="archive-plate-meta">
-                        {entry.item.code}
-                        {firstVersion ? ` · ${firstVersion.recordedAt}` : ''}
+                        {entry.code} · {entry.recordedAt}
                       </span>
                     </div>
-                    <p className="archive-plate-source">{pick(entry.item.source)}</p>
+                    <p className="archive-plate-source">{pick(entry.source)}</p>
                   </Link>
                 );
               })}
@@ -136,9 +119,7 @@ export function HomePage() {
             <h2 id="boundary-heading" className="zone-heading">
               {messages.homeBoundaryHeading}
             </h2>
-            <p className="scope-statement">
-              {pick(CASE_001_CONTENT_PACK.metadata.settingSummary)}
-            </p>
+            <p className="scope-statement">{pick(HOME_PUBLIC_METADATA.settingSummary)}</p>
           </div>
           <ul className="scope-meta-list">
             <li className="scope-meta-item">{messages.homeBoundaryGuest}</li>

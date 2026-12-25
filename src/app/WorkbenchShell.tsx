@@ -1,16 +1,34 @@
+import { useCallback, useMemo, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { FooterNotice } from '@/components/FooterNotice';
 import { HeaderBar } from '@/components/HeaderBar';
 import { useI18n } from '@/modules/i18n';
-import { WorkbenchProvider } from '@/modules/workbench';
+import {
+  WorkbenchSessionSlotContext,
+  type WorkbenchSessionSlot,
+} from './WorkbenchSessionSlot';
 
 export function WorkbenchShell() {
   const { messages } = useI18n();
   const { pathname } = useLocation();
   const isHome = pathname === '/';
+  const [sessionState, setSessionState] = useState<unknown>(null);
+
+  const handleSetState = useCallback((updater: unknown) => {
+    if (typeof updater === 'function') {
+      setSessionState((prev: unknown) => (updater as (p: unknown) => unknown)(prev));
+    } else {
+      setSessionState(updater);
+    }
+  }, []);
+
+  const slot = useMemo<WorkbenchSessionSlot>(
+    () => ({ state: sessionState, setState: handleSetState }),
+    [sessionState, handleSetState],
+  );
 
   return (
-    <WorkbenchProvider>
+    <WorkbenchSessionSlotContext.Provider value={slot}>
       <a href="#main-content" className="skip-link">
         {messages.skipToMain}
       </a>
@@ -23,6 +41,6 @@ export function WorkbenchShell() {
         <Outlet />
       </main>
       <FooterNotice />
-    </WorkbenchProvider>
+    </WorkbenchSessionSlotContext.Provider>
   );
 }
