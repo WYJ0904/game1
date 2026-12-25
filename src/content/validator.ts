@@ -1219,6 +1219,64 @@ export function validateCaseContentPack(pack: CaseContentPack): ContentValidatio
       }
     }
 
+    // Ensure false & true endings NEVER force players to deny facts already proven by
+    // their required triggers (including transitive prerequisite triggers).
+    if (pack.metadata.caseId === 'case-001-final-command') {
+      const effectiveTriggers = new Set<string>();
+      const queue = [...ending.requiredTriggerIds];
+      while (queue.length > 0) {
+        const current = queue.pop()!;
+        if (effectiveTriggers.has(current)) continue;
+        effectiveTriggers.add(current);
+        const trigDef = triggerById.get(current);
+        if (trigDef) {
+          for (const preId of trigDef.prerequisiteTriggerIds) {
+            if (!effectiveTriggers.has(preId)) queue.push(preId);
+          }
+        }
+      }
+
+      if (effectiveTriggers.has('T02')) {
+        if (!ending.expectedVerdict.partner.isFirstResponder) {
+          addError(
+            'ENDING_CONTRADICTS_VERIFIED_FACT',
+            `endings.${ending.id}.expectedVerdict.partner.isFirstResponder`,
+            `Ending ${ending.id} requires T02 (directly or transitively), so partner.isFirstResponder cannot be false.`,
+          );
+        }
+        if (!ending.expectedVerdict.partner.concealedOrAlteredScene) {
+          addError(
+            'ENDING_CONTRADICTS_VERIFIED_FACT',
+            `endings.${ending.id}.expectedVerdict.partner.concealedOrAlteredScene`,
+            `Ending ${ending.id} requires T02 (directly or transitively), so partner.concealedOrAlteredScene cannot be false.`,
+          );
+        }
+      }
+      if (effectiveTriggers.has('T06') && !ending.expectedVerdict.lawyer.leakedInfo) {
+        addError(
+          'ENDING_CONTRADICTS_VERIFIED_FACT',
+          `endings.${ending.id}.expectedVerdict.lawyer.leakedInfo`,
+          `Ending ${ending.id} requires T06 (directly or transitively), so lawyer.leakedInfo cannot be false.`,
+        );
+      }
+      if (effectiveTriggers.has('T07')) {
+        if (!ending.expectedVerdict.ceo.hasIntent) {
+          addError(
+            'ENDING_CONTRADICTS_VERIFIED_FACT',
+            `endings.${ending.id}.expectedVerdict.ceo.hasIntent`,
+            `Ending ${ending.id} requires T07 (directly or transitively), so ceo.hasIntent cannot be false.`,
+          );
+        }
+        if (!ending.expectedVerdict.ceo.committedAttempt) {
+          addError(
+            'ENDING_CONTRADICTS_VERIFIED_FACT',
+            `endings.${ending.id}.expectedVerdict.ceo.committedAttempt`,
+            `Ending ${ending.id} requires T07 (directly or transitively), so ceo.committedAttempt cannot be false.`,
+          );
+        }
+      }
+    }
+
     // True ending MUST reject verdict guessing, unrelated citations, wrong versions, or skipped triggers
     if (ending.kind === 'true') {
       const freshAttempt = evaluateCaseReport(pack, createInitialCaseProgress(pack), {

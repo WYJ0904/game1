@@ -5,6 +5,7 @@ import type {
   EvidenceCitation,
   ReportSubmission,
 } from '@/content';
+import { buildDynamicFalseEndingFeedback } from './endingFeedback';
 import { isVersionUnlocked } from './selectors';
 import type {
   ClosingReportSnapshot,
@@ -414,6 +415,17 @@ export function submitClosingReport(
     },
   };
 
+  const dynamicFeedback =
+    evaluation.ending.kind === 'false'
+      ? buildDynamicFalseEndingFeedback(
+          pack,
+          state.progress,
+          state.readItemIds,
+          evaluation.ending,
+          submission,
+        )
+      : undefined;
+
   return {
     ...state,
     closingReport: {
@@ -428,8 +440,13 @@ export function submitClosingReport(
         reportVersionNumber: nextVersionNumber,
         snapshotId: snapshot.id,
         matchedPathId: evaluation.matchedPathId,
-        resolvedSummary: evaluation.resolvedSummary,
-        resolvedNarrative: evaluation.resolvedNarrative,
+        resolvedSummary: dynamicFeedback
+          ? dynamicFeedback.summary
+          : evaluation.resolvedSummary,
+        resolvedNarrative: dynamicFeedback
+          ? dynamicFeedback.narrative
+          : evaluation.resolvedNarrative,
+        dynamicFeedback,
         submission,
       },
     },
@@ -444,16 +461,22 @@ export function submitClosingReport(
 export function returnToPreSubmissionSnapshot(
   state: InvestigationWorkbenchState,
   snapshotId?: string,
-  targetView: 'evidence' | 'report' = 'evidence',
+  targetView: 'evidence' | 'timeline' | 'report' = 'evidence',
 ): InvestigationWorkbenchState {
   const targetSnapId = snapshotId ?? state.closingReport.activeEnding?.snapshotId;
   const snapshot = targetSnapId ? state.closingReport.snapshots[targetSnapId] : undefined;
+  const targetMobileTab =
+    targetView === 'report'
+      ? 'report'
+      : targetView === 'timeline'
+        ? 'timeline'
+        : 'reader';
 
   if (!snapshot) {
     return {
       ...state,
       viewMode: targetView,
-      mobileTab: targetView === 'report' ? 'report' : 'reader',
+      mobileTab: targetMobileTab,
       closingReport: {
         ...state.closingReport,
         activeEnding: null,
@@ -475,7 +498,7 @@ export function returnToPreSubmissionSnapshot(
     ceoInterview: snapshot.ceoInterview,
     deathTimingReviewRequested: snapshot.deathTimingReviewRequested,
     viewMode: targetView,
-    mobileTab: targetView === 'report' ? 'report' : 'reader',
+    mobileTab: targetMobileTab,
     pinNotice: null,
     closingReport: {
       ...state.closingReport,

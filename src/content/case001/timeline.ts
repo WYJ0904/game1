@@ -104,7 +104,7 @@ export const CASE_001_TIMELINE: readonly TimelineEvent[] = [
       'zh-CN': 'Daniel Reed 通过管理端核查 CTO 办公区占用状态。',
       'en-US': 'Daniel Reed inspects CTO office occupancy via the management console.',
     },
-    trueEventUnlockCondition: { triggersResolved: ['T07'] },
+    trueEventUnlockCondition: { anyOfTriggersResolved: ['T07', 'T08', 'T09'] },
     source: {
       'zh-CN': '管理端审计日志',
       'en-US': 'Management Tier Audit',
