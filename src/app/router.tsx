@@ -1,0 +1,54 @@
+import {
+  createBrowserRouter,
+  createHashRouter,
+  type RouteObject,
+} from 'react-router-dom';
+import { HomePage } from '@/pages/HomePage';
+import { NotFoundPage } from '@/pages/NotFoundPage';
+import { RetryableLazyWorkbench, type WorkbenchLoader } from './LazyWorkbench';
+import {
+  resolveRouterBasename,
+  resolveRouterMode,
+  type RouterResolutionInput,
+} from './routerMode';
+import { WorkbenchShell } from './WorkbenchShell';
+
+const defaultWorkbenchLoader: WorkbenchLoader = () => import('@/pages/WorkbenchPage');
+
+export function createAppRoutes(
+  workbenchLoader: WorkbenchLoader = defaultWorkbenchLoader,
+): RouteObject[] {
+  return [
+    {
+      path: '/',
+      element: <WorkbenchShell />,
+      children: [
+        { index: true, element: <HomePage /> },
+        {
+          path: 'workbench',
+          element: <RetryableLazyWorkbench loader={workbenchLoader} />,
+        },
+        { path: '*', element: <NotFoundPage /> },
+      ],
+    },
+  ];
+}
+
+export function createAppRouter(
+  input: RouterResolutionInput = {
+    baseUrl: import.meta.env.BASE_URL,
+    pathname: typeof window !== 'undefined' ? window.location.pathname : '/',
+    protocol: typeof window !== 'undefined' ? window.location.protocol : 'https:',
+    explicitMode: import.meta.env.VITE_ROUTER_MODE,
+  },
+  workbenchLoader: WorkbenchLoader = defaultWorkbenchLoader,
+) {
+  const routes = createAppRoutes(workbenchLoader);
+  const mode = resolveRouterMode(input);
+  if (mode === 'hash') {
+    return createHashRouter(routes);
+  }
+  return createBrowserRouter(routes, {
+    basename: resolveRouterBasename(input.baseUrl),
+  });
+}

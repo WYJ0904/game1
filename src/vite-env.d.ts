@@ -10,6 +10,7 @@ interface ImportMetaEnv {
   readonly VITE_AERIS_AUTH_BASE_URL?: string;
   readonly VITE_SAVE_API_BASE_URL?: string;
   readonly VITE_TELEMETRY_ENDPOINT?: string;
+  readonly VITE_ROUTER_MODE?: 'browser' | 'hash';
 }
 
 interface ImportMeta {
