@@ -293,6 +293,9 @@ export const enUS: MessageDictionary = {
     'Video playback is unavailable. Switched to sequential keyframes and text equivalent so investigation can continue.',
   cctvKeyframeErrorNotice:
     'Keyframe image failed to load. Expanded text equivalent so investigation can continue.',
+  cctvKeyframeThumbUnavailable: 'Unavailable',
+  cctvVideoControlsDisabledNote:
+    'Video playback unavailable. Playback controls disabled; use keyframes to review.',
   cctvModeVideoLabel: 'Continuous Video',
   cctvModeKeyframesLabel: 'Historical Keyframes',
   cctvPrevFrameAction: 'Prev Frame',

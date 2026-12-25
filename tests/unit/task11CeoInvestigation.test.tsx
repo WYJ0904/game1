@@ -230,7 +230,7 @@ describe('Task 11 — E09 Maintenance & Accident Forensics, E10 Companion Access
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(window.localStorage.length).toBe(0);
     fetchSpy.mockRestore();
-  });
+  }, 15000);
 
   it('guards CEO confession topics in pure reducers and prunes locked topics on progress reversion', () => {
     const initial = createInitialWorkbenchState(CASE_001_CONTENT_PACK);

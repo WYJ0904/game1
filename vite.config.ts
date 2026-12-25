@@ -35,6 +35,9 @@ export default defineConfig({
           ) {
             return 'vendor';
           }
+          if (id.includes('/src/content/case001/') && !id.includes('/publicPreview')) {
+            return 'case001-data';
+          }
           return undefined;
         },
       },

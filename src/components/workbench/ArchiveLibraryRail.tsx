@@ -20,6 +20,7 @@ interface ArchiveLibraryRailProps {
   readonly readVersionKeys: readonly string[];
   readonly pinnedItems: readonly PinnedEvidenceItem[];
   readonly visibleVersionCounts: Readonly<Record<EvidenceItemId, number>>;
+  readonly deferMedia?: boolean;
   readonly onSelectPackage: (packageId: EvidencePackageId | 'all') => void;
   readonly onSelectCategory: (category: WorkbenchCategoryFilter) => void;
   readonly onResetFilters: () => void;
@@ -37,6 +38,7 @@ export function ArchiveLibraryRail({
   readVersionKeys,
   pinnedItems,
   visibleVersionCounts,
+  deferMedia = false,
   onSelectPackage,
   onSelectCategory,
   onResetFilters,
@@ -150,7 +152,15 @@ export function ArchiveLibraryRail({
                       aria-pressed={isSelected}
                     >
                       <div className="filmstrip-thumb-wrap">
-                        <img src={media.src} alt="" className="filmstrip-thumb" />
+                        {deferMedia ? null : (
+                          <img
+                            src={media.src}
+                            alt=""
+                            className="filmstrip-thumb"
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        )}
                       </div>
                       <div className="filmstrip-meta">
                         <span className="filmstrip-code">{item.code}</span>

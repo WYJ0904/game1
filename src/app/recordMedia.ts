@@ -1,3 +1,5 @@
+import { resolvePublicAssetUrl } from './assetUrl';
+
 /**
  * UI-layer visual plate mapping for Case 001 evidence items and packages.
  * Explicitly separates verified original scene schematics (isAtmospheric: false)
@@ -13,7 +15,7 @@ export interface RecordMediaAsset {
 }
 
 export const HERO_OPENING_MEDIA: RecordMediaAsset = {
-  src: '/assets/hero-opening.webp',
+  src: resolvePublicAssetUrl('/assets/hero-opening.webp'),
   alt: {
     'zh-CN': '雨夜微光下的建筑档案长廊（氛围画面）',
     'en-US': 'Dimly lit architectural archive corridor on a rainy night (mood plate)',
@@ -22,7 +24,7 @@ export const HERO_OPENING_MEDIA: RecordMediaAsset = {
 };
 
 export const SCENE_FLOORPLAN_MEDIA: RecordMediaAsset = {
-  src: '/assets/scene-office-floorplan.svg',
+  src: resolvePublicAssetUrl('/assets/scene-office-floorplan.svg'),
   alt: {
     'zh-CN': 'Veyl Systems CTO 办公室非血腥平面示意图（非实际现场照片）',
     'en-US':
@@ -32,7 +34,7 @@ export const SCENE_FLOORPLAN_MEDIA: RecordMediaAsset = {
 };
 
 export const MEDIA_CORRIDOR: RecordMediaAsset = {
-  src: '/assets/record-entry-corridor.webp',
+  src: resolvePublicAssetUrl('/assets/record-entry-corridor.webp'),
   alt: {
     'zh-CN': '雨滴落于磨砂玻璃上的夜间入口走廊（氛围画面）',
     'en-US': 'Rain-streaked nocturnal lobby glass entrance (mood plate)',
@@ -41,7 +43,7 @@ export const MEDIA_CORRIDOR: RecordMediaAsset = {
 };
 
 export const MEDIA_DESK: RecordMediaAsset = {
-  src: '/assets/record-receipt-desk.webp',
+  src: resolvePublicAssetUrl('/assets/record-receipt-desk.webp'),
   alt: {
     'zh-CN': '冷白光束下的黑色桌面档案纸与钢笔（氛围画面）',
     'en-US': 'Archival sheets and steel pen on a dark matte desk (mood plate)',
@@ -50,7 +52,7 @@ export const MEDIA_DESK: RecordMediaAsset = {
 };
 
 export const MEDIA_STREET: RecordMediaAsset = {
-  src: '/assets/record-control-street.webp',
+  src: resolvePublicAssetUrl('/assets/record-control-street.webp'),
   alt: {
     'zh-CN': '深夜细雨中空旷的城市高架桥远景（氛围画面）',
     'en-US': 'Empty rain-wet city overpass at midnight (mood plate)',
@@ -59,7 +61,7 @@ export const MEDIA_STREET: RecordMediaAsset = {
 };
 
 export const MEDIA_CCTV_INCIDENT_THUMB: RecordMediaAsset = {
-  src: '/assets/cctv/e03a-frame-01.jpg',
+  src: resolvePublicAssetUrl('/assets/cctv/e03a-frame-01.jpg'),
   alt: {
     'zh-CN': '案发当晚电梯监控画面缩略图',
     'en-US': 'Incident-night elevator CCTV thumbnail',
@@ -68,7 +70,7 @@ export const MEDIA_CCTV_INCIDENT_THUMB: RecordMediaAsset = {
 };
 
 export const MEDIA_CCTV_REFERENCE_THUMB: RecordMediaAsset = {
-  src: '/assets/cctv/e03b-frame-01.jpg',
+  src: resolvePublicAssetUrl('/assets/cctv/e03b-frame-01.jpg'),
   alt: {
     'zh-CN': '历史电梯监控关键帧缩略图',
     'en-US': 'Historical elevator CCTV keyframe thumbnail',
@@ -77,7 +79,7 @@ export const MEDIA_CCTV_REFERENCE_THUMB: RecordMediaAsset = {
 };
 
 export const MEDIA_ROBIN_PUBLIC_THUMB: RecordMediaAsset = {
-  src: '/assets/characters/robin_public.webp',
+  src: resolvePublicAssetUrl('/assets/characters/robin_public.webp'),
   alt: {
     'zh-CN': 'Robin Hale 公开身份人物肖像',
     'en-US': 'Robin Hale public identity portrait',
@@ -86,7 +88,7 @@ export const MEDIA_ROBIN_PUBLIC_THUMB: RecordMediaAsset = {
 };
 
 export const MEDIA_ELLIOT_THUMB: RecordMediaAsset = {
-  src: '/assets/characters/elliot_shaw.webp',
+  src: resolvePublicAssetUrl('/assets/characters/elliot_shaw.webp'),
   alt: {
     'zh-CN': 'Elliot Shaw 正式人物肖像',
     'en-US': 'Elliot Shaw official portrait',
@@ -95,7 +97,7 @@ export const MEDIA_ELLIOT_THUMB: RecordMediaAsset = {
 };
 
 export const MEDIA_DANIEL_THUMB: RecordMediaAsset = {
-  src: '/assets/characters/daniel_reed.webp',
+  src: resolvePublicAssetUrl('/assets/characters/daniel_reed.webp'),
   alt: {
     'zh-CN': 'Daniel Reed 正式人物肖像',
     'en-US': 'Daniel Reed official portrait',
