@@ -305,6 +305,23 @@ function cloneReportDraft(draft: ReportDraftState): ReportDraftState {
   };
 }
 
+function cloneNotesState(
+  notes: InvestigationWorkbenchState['notes'],
+): InvestigationWorkbenchState['notes'] {
+  return {
+    items: notes.items.map((note) => ({
+      ...note,
+      citations: note.citations.map((c) => ({ ...c })),
+      characterIds: [...note.characterIds],
+      timelineEventIds: [...note.timelineEventIds],
+    })),
+    sequence: notes.sequence,
+    filters: { ...notes.filters },
+    selectedNoteId: notes.selectedNoteId,
+    editingNoteId: notes.editingNoteId,
+  };
+}
+
 function captureSnapshot(
   state: InvestigationWorkbenchState,
   versionNumber: number,
@@ -324,9 +341,19 @@ function captureSnapshot(
     },
     pinnedItems: state.pinnedItems.map((p) => ({ ...p })),
     readItemIds: [...state.readItemIds],
+    readVersionKeys: [...state.readVersionKeys],
     selectedItemId: state.selectedItemId,
     selectedVersionByItem: { ...state.selectedVersionByItem },
     compareVersionByItem: { ...state.compareVersionByItem },
+    selectedCharacterId: state.selectedCharacterId,
+    relationshipUi: { ...state.relationshipUi },
+    timelineUi: {
+      filters: { ...state.timelineUi.filters },
+      activeEventId: state.timelineUi.activeEventId,
+      selectedCompareEventIds: [...state.timelineUi.selectedCompareEventIds],
+      expandedHistoryEventIds: [...state.timelineUi.expandedHistoryEventIds],
+    },
+    notes: cloneNotesState(state.notes),
     partnerInterview: {
       ...state.partnerInterview,
       askedTopicIds: [...state.partnerInterview.askedTopicIds],
@@ -420,7 +447,7 @@ export function submitClosingReport(
       ? buildDynamicFalseEndingFeedback(
           pack,
           state.progress,
-          state.readItemIds,
+          state.readVersionKeys,
           evaluation.ending,
           submission,
         )
@@ -490,9 +517,14 @@ export function returnToPreSubmissionSnapshot(
     progress: snapshot.progress,
     pinnedItems: snapshot.pinnedItems,
     readItemIds: snapshot.readItemIds,
+    readVersionKeys: snapshot.readVersionKeys,
     selectedItemId: snapshot.selectedItemId,
     selectedVersionByItem: snapshot.selectedVersionByItem,
     compareVersionByItem: snapshot.compareVersionByItem,
+    selectedCharacterId: snapshot.selectedCharacterId,
+    relationshipUi: snapshot.relationshipUi,
+    timelineUi: snapshot.timelineUi,
+    notes: cloneNotesState(snapshot.notes),
     partnerInterview: snapshot.partnerInterview,
     lawyerInterview: snapshot.lawyerInterview,
     ceoInterview: snapshot.ceoInterview,

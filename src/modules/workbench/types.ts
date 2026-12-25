@@ -19,6 +19,7 @@ import type {
   PartnerInterviewTopicId,
   ReportFailureReasonCode,
   ReportSubmission,
+  TimelineEventId,
 } from '@/content';
 import type { CharacterId, EndingId, EvidencePackageId } from '@/content/schema';
 import type { DeductionFeedbackRecord } from '@/modules/deduction';
@@ -28,10 +29,47 @@ import type { TimelineFilterState } from './timeline';
 
 export type WorkbenchCategoryFilter = 'all' | EvidenceItemCategory;
 
-export type WorkbenchViewMode = 'evidence' | 'characters' | 'timeline' | 'report';
+export type WorkbenchViewMode =
+  'evidence' | 'characters' | 'timeline' | 'notes' | 'report';
 
 export type WorkbenchMobileTab =
-  'records' | 'reader' | 'characters' | 'timeline' | 'comparison' | 'report';
+  'records' | 'reader' | 'characters' | 'timeline' | 'notes' | 'comparison' | 'report';
+
+export type CharacterSubViewMode = 'graph' | 'dossier';
+
+export interface RelationshipUiState {
+  readonly subView: CharacterSubViewMode;
+  readonly selectedRelationshipId: string | null;
+}
+
+export type DeductionNoteKind =
+  'hypothesis' | 'relationship_hypothesis' | 'observation' | 'open_question';
+
+export interface DeductionNote {
+  readonly id: string;
+  readonly title: string;
+  readonly body: string;
+  readonly kind: DeductionNoteKind;
+  readonly citations: readonly EvidenceCitation[];
+  readonly characterIds: readonly CharacterId[];
+  readonly timelineEventIds: readonly TimelineEventId[];
+  readonly createdAtSeq: number;
+  readonly updatedAtSeq: number;
+}
+
+export interface NotesFilterState {
+  readonly kind: 'all' | DeductionNoteKind;
+  readonly characterId: 'all' | CharacterId;
+  readonly searchQuery: string;
+}
+
+export interface DeductionNotesState {
+  readonly items: readonly DeductionNote[];
+  readonly sequence: number;
+  readonly filters: NotesFilterState;
+  readonly selectedNoteId: string | null;
+  readonly editingNoteId: string | null;
+}
 
 export type ReportWorkflowStep = 'fill' | 'check' | 'preview';
 
@@ -72,11 +110,16 @@ export interface ClosingReportSnapshot {
   readonly progress: CaseProgressState;
   readonly pinnedItems: readonly PinnedEvidenceItem[];
   readonly readItemIds: readonly EvidenceItemId[];
+  readonly readVersionKeys: readonly string[];
   readonly selectedItemId: EvidenceItemId | null;
   readonly selectedVersionByItem: Readonly<Record<EvidenceItemId, EvidenceVersionId>>;
   readonly compareVersionByItem: Readonly<
     Record<EvidenceItemId, EvidenceVersionId | null>
   >;
+  readonly selectedCharacterId: CharacterId | null;
+  readonly relationshipUi: RelationshipUiState;
+  readonly timelineUi: TimelineUiState;
+  readonly notes: DeductionNotesState;
   readonly partnerInterview: PartnerInterviewUiState;
   readonly lawyerInterview: LawyerInterviewUiState;
   readonly ceoInterview: CeoInterviewUiState;
@@ -180,13 +223,18 @@ export interface InvestigationWorkbenchState {
   readonly compareVersionByItem: Readonly<
     Record<EvidenceItemId, EvidenceVersionId | null>
   >;
+  /** Derived/synced list of item IDs that have at least one read version. */
   readonly readItemIds: readonly EvidenceItemId[];
+  /** Exact (itemId@versionId) keys that were actually displayed in the reader. */
+  readonly readVersionKeys: readonly string[];
   readonly pinnedItems: readonly PinnedEvidenceItem[];
   readonly pinSequence: number;
   readonly categoryFilter: WorkbenchCategoryFilter;
   readonly activePackageId: EvidencePackageId | 'all';
   readonly viewMode: WorkbenchViewMode;
   readonly selectedCharacterId: CharacterId | null;
+  readonly relationshipUi: RelationshipUiState;
+  readonly notes: DeductionNotesState;
   readonly readerScrollByItem: Readonly<Record<EvidenceItemId, number>>;
   readonly mobileTab: WorkbenchMobileTab;
   readonly pinNotice: PinNoticeState | null;

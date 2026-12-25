@@ -225,28 +225,36 @@ describe('Task 13 Legacy Fixes — END-B Verdict Consistency & Dynamic Ending Fe
   });
 
   it('generates progress-aware, spoiler-safe feedback across unread, read-pending, and verified-contradiction states (zh-CN & en-US)', () => {
-    // 1. END-C with E10-B UNREAD -> prompts reading E10-B without leaking R-8841 unexecuted outcome
+    // 1. END-C with E10-B@v1 UNREAD -> prompts reading E10-B@v1 without leaking R-8841 unexecuted outcome
     const stateC = buildProgressUpToT07();
     const endC = getEnding('END-C');
     const cUnread = buildDynamicFalseEndingFeedback(
       CASE_001_CONTENT_PACK,
       stateC,
-      ['E08-A', 'E09-A', 'E10-A', 'E10-C'],
+      ['E08-A@v1', 'E09-A@v1', 'E10-A@v1', 'E10-C@v1'],
       endC,
       { ...endC.expectedVerdict, citations: [] },
     );
     const auditUnread = cUnread.tracks.find((t) => t.id === 'dual-tier-audit');
     expect(auditUnread?.status).toBe('unread');
-    expect(auditUnread?.message['zh-CN']).toContain('E10-B');
-    expect(auditUnread?.message['en-US']).toContain('E10-B');
+    expect(auditUnread?.message['zh-CN']).toContain('E10-B v1');
+    expect(auditUnread?.message['en-US']).toContain('E10-B v1');
     expect(auditUnread?.message['zh-CN']).not.toContain('未执行');
     expect(auditUnread?.message['en-US'].toLowerCase()).not.toContain('never executed');
 
-    // 2. END-C with E10-A & E10-B READ but T09 NOT resolved -> prompts cross-checking
+    // 2. END-C with E10-A@v1 & E10-B@v1 READ but T09 NOT resolved -> prompts cross-checking
     const cReadPending = buildDynamicFalseEndingFeedback(
       CASE_001_CONTENT_PACK,
       stateC,
-      ['E05-B', 'E08-A', 'E09-A', 'E09-B', 'E10-A', 'E10-B', 'E10-C'],
+      [
+        'E05-B@v1',
+        'E08-A@v1',
+        'E09-A@v1',
+        'E09-B@v1',
+        'E10-A@v1',
+        'E10-B@v1',
+        'E10-C@v1',
+      ],
       endC,
       { ...endC.expectedVerdict, citations: [] },
     );
@@ -285,7 +293,15 @@ describe('Task 13 Legacy Fixes — END-B Verdict Consistency & Dynamic Ending Fe
     const cContradiction = buildDynamicFalseEndingFeedback(
       CASE_001_CONTENT_PACK,
       stateCAfterChecks,
-      ['E05-B', 'E08-A', 'E09-A', 'E09-B', 'E10-A', 'E10-B', 'E10-C'],
+      [
+        'E05-B@v1',
+        'E08-A@v1',
+        'E09-A@v1',
+        'E09-B@v1',
+        'E10-A@v1',
+        'E10-B@v1',
+        'E10-C@v1',
+      ],
       endC,
       { ...endC.expectedVerdict, citations: [] },
     );
@@ -306,7 +322,7 @@ describe('Task 13 Legacy Fixes — END-B Verdict Consistency & Dynamic Ending Fe
     const aFeedback = buildDynamicFalseEndingFeedback(
       CASE_001_CONTENT_PACK,
       stateA,
-      ['E03-C', 'E04-B'],
+      ['E03-C@v1', 'E04-B@v1'],
       endA,
       { ...endA.expectedVerdict, citations: [] },
     );
@@ -339,6 +355,14 @@ describe('Task 14 — Spoiler-Safe Interactive Timeline & Unified Source', () =>
     expect(serialized).not.toContain('CHAR-DANIEL');
     expect(serialized).not.toContain('改变死者身体外观');
 
+    // TL-01 is strictly masked before E05-A unlocks (E04-B v1 does not prove 20:40)
+    const tl01 = events.find((e) => e.id === 'TL-01')!;
+    expect(tl01.isTimeRevealed).toBe(false);
+    expect(tl01.timeKind).toBe('pending');
+    expect(tl01.startMinute).toBeNull();
+    expect(tl01.endMinute).toBeNull();
+    expect(serialized).not.toContain('20:40');
+
     // TL-07 is strictly masked as pending review window
     const tl07 = events.find((e) => e.id === 'TL-07')!;
     expect(tl07.isTimeRevealed).toBe(false);
@@ -347,9 +371,12 @@ describe('Task 14 — Spoiler-Safe Interactive Timeline & Unified Source', () =>
     expect(tl07.endMinute).toBeNull();
     expect(tl07.isForensicEstimate).toBe(false);
 
-    // Filters strictly omit locked characters and locked forensic intervals
+    // Filters strictly omit locked characters, pre_incident, and locked forensic intervals
     expect(getTimelineFilterCharacters(events)).toEqual(['CHAR-ALEX']);
-    expect(getTimelineFilterTimeRanges(events)).not.toContain('core_window');
+    expect(getTimelineFilterTimeRanges(events)).toEqual([
+      'post_incident',
+      'pending_review',
+    ]);
     expect(getTimelineFilterSourceCategories(events)).not.toContain('research');
     expect(getTimelineFilterSourceCategories(events)).not.toContain('audit');
 
@@ -405,12 +432,27 @@ describe('Task 14 — Spoiler-Safe Interactive Timeline & Unified Source', () =>
     expect(midTl09.epistemicStatus).toBe('witness_testimony');
     expect(midTl09.interpretationHistory).toHaveLength(3);
 
-    // Pre-confession full progress (NO T07!) verifies ALL 10 events cleanly!
+    // Pre-confession full progress (NO T07!) projects ALL 10 events cleanly!
     const preFull = buildPreConfessionFullProgress();
     expect(preFull.resolvedTriggerIds).not.toContain('T07');
     const preEvents = projectTimelineEvents(CASE_001_CONTENT_PACK, preFull);
     expect(preEvents).toHaveLength(10);
-    expect(preEvents.every((e) => e.isTrueEventVerified)).toBe(true);
+    // Fix C: ONLY objectively verified facts & final conclusions set isTrueEventVerified=true
+    const verifiedIds = preEvents.filter((e) => e.isTrueEventVerified).map((e) => e.id);
+    expect(verifiedIds).toEqual([
+      'TL-01',
+      'TL-02',
+      'TL-03',
+      'TL-04',
+      'TL-05',
+      'TL-06',
+      'TL-07',
+    ]);
+    const testimonyIds = preEvents
+      .filter((e) => e.epistemicStatus === 'witness_testimony')
+      .map((e) => e.id);
+    expect(testimonyIds).toEqual(['TL-08', 'TL-09', 'TL-10']);
+    expect(preEvents.find((e) => e.id === 'TL-09')?.isDeathPrecedenceVerified).toBe(true);
     expect(
       preEvents.find((e) => e.id === 'TL-04')?.currentInterpretation['zh-CN'],
     ).toContain('Daniel Reed');
@@ -448,14 +490,14 @@ describe('Task 14 — Spoiler-Safe Interactive Timeline & Unified Source', () =>
     expect(screen.getByTestId('timeline-panel')).toBeInTheDocument();
     expect(screen.getByTestId('timeline-visible-count').textContent).toBe('5');
     expect(screen.getByTestId('timeline-precision-TL-07').textContent).toContain(
-      '待复核',
+      '待核实',
     );
     expect(screen.getByTestId('timeline-panel').textContent).not.toContain('20:52—21:00');
     expect(screen.getByTestId('timeline-panel').textContent).not.toContain('R-8841');
 
-    // Compare TL-01 and TL-08 (must NOT trigger any deduction)
-    await user.click(screen.getByTestId('timeline-compare-btn-TL-01'));
+    // Compare TL-08 and TL-09 (both revealed at Stage 1; must NOT trigger any deduction)
     await user.click(screen.getByTestId('timeline-compare-btn-TL-08'));
+    await user.click(screen.getByTestId('timeline-compare-btn-TL-09'));
     expect(screen.getByTestId('timeline-compare-result')).toBeInTheDocument();
     expect(screen.getByTestId('timeline-compare-result').textContent).toContain(
       '前者早于后者',

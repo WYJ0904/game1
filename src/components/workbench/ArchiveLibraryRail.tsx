@@ -1,5 +1,5 @@
 import { getRecordMedia } from '@/app/recordMedia';
-import type { EvidenceItemCategory, EvidenceItemId } from '@/content';
+import { versionKey, type EvidenceItemCategory, type EvidenceItemId } from '@/content';
 import type { EvidencePackageId } from '@/content/schema';
 import { useI18n } from '@/modules/i18n';
 import type {
@@ -17,6 +17,7 @@ interface ArchiveLibraryRailProps {
   readonly categoryFilter: WorkbenchCategoryFilter;
   readonly selectedItemId: EvidenceItemId | null;
   readonly readItemIds: readonly EvidenceItemId[];
+  readonly readVersionKeys: readonly string[];
   readonly pinnedItems: readonly PinnedEvidenceItem[];
   readonly visibleVersionCounts: Readonly<Record<EvidenceItemId, number>>;
   readonly onSelectPackage: (packageId: EvidencePackageId | 'all') => void;
@@ -33,6 +34,7 @@ export function ArchiveLibraryRail({
   categoryFilter,
   selectedItemId,
   readItemIds,
+  readVersionKeys,
   pinnedItems,
   visibleVersionCounts,
   onSelectPackage,
@@ -120,11 +122,24 @@ export function ArchiveLibraryRail({
               <div className="filmstrip-list">
                 {items.map((item) => {
                   const isSelected = item.id === selectedItemId;
-                  const isRead = readItemIds.includes(item.id);
+                  const readVersionCount = item.versions.filter((v) =>
+                    readVersionKeys.includes(versionKey(item.id, v.versionId)),
+                  ).length;
+                  const hasUnreadVersion = readVersionCount < item.versions.length;
+                  const isRead = readVersionCount > 0 || readItemIds.includes(item.id);
                   const pinnedEntry = pinnedItems.find((p) => p.itemId === item.id);
                   const isPinned = pinnedEntry !== undefined;
-                  const versionCount = visibleVersionCounts[item.id] ?? 1;
+                  const versionCount =
+                    visibleVersionCounts[item.id] ?? item.versions.length;
                   const media = getRecordMedia(item.id);
+
+                  const stateLabel = isPinned
+                    ? `${messages.recordPinnedTag} · ${pinnedEntry.versionId}`
+                    : isRead && hasUnreadVersion
+                      ? `${messages.recordNewVersionUnreadTag} (${readVersionCount}/${versionCount})`
+                      : isRead
+                        ? messages.recordReadTag
+                        : messages.recordUnreadTag;
 
                   return (
                     <button
@@ -140,13 +155,9 @@ export function ArchiveLibraryRail({
                       <div className="filmstrip-meta">
                         <span className="filmstrip-code">{item.code}</span>
                         <span
-                          className={`filmstrip-state${isPinned ? ' is-pinned' : ''}`}
+                          className={`filmstrip-state${isPinned ? ' is-pinned' : isRead && hasUnreadVersion ? ' is-new-unread' : ''}`}
                         >
-                          {isPinned
-                            ? `${messages.recordPinnedTag} · ${pinnedEntry.versionId}`
-                            : isRead
-                              ? messages.recordReadTag
-                              : messages.recordUnreadTag}
+                          {stateLabel}
                         </span>
                       </div>
                       <span className="filmstrip-title">{pick(item.title)}</span>
