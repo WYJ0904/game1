@@ -93,6 +93,15 @@ export const MEDIA_ELLIOT_THUMB: RecordMediaAsset = {
   isAtmospheric: false,
 };
 
+export const MEDIA_DANIEL_THUMB: RecordMediaAsset = {
+  src: '/assets/characters/daniel_reed.jpg',
+  alt: {
+    'zh-CN': 'Daniel Reed 正式人物肖像',
+    'en-US': 'Daniel Reed official portrait',
+  },
+  isAtmospheric: false,
+};
+
 const RECORD_MEDIA_MAP: Readonly<Record<string, RecordMediaAsset>> = {
   // Formal Case 001 packages (E01–E10)
   E01: SCENE_FLOORPLAN_MEDIA,
@@ -117,6 +126,7 @@ const RECORD_MEDIA_MAP: Readonly<Record<string, RecordMediaAsset>> = {
   'E04-A': MEDIA_STREET,
   'E04-B': MEDIA_ROBIN_PUBLIC_THUMB,
   'E07-B': MEDIA_ELLIOT_THUMB,
+  'E10-C': MEDIA_DANIEL_THUMB,
 
   // Task 01 synthetic fixtures (retained solely for legacy unit tests)
   'DEMO-01': MEDIA_CORRIDOR,

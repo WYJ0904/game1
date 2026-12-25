@@ -1,6 +1,7 @@
 import type {
   AssetId,
   CaseProgressState,
+  CeoInterviewTopicId,
   CharacterRelationship,
   DeductionPropositionId,
   EvidenceCitation,
@@ -34,6 +35,11 @@ export interface PartnerInterviewUiState {
 export interface LawyerInterviewUiState {
   readonly activeTopicId: LawyerInterviewTopicId;
   readonly askedTopicIds: readonly LawyerInterviewTopicId[];
+}
+
+export interface CeoInterviewUiState {
+  readonly activeTopicId: CeoInterviewTopicId;
+  readonly askedTopicIds: readonly CeoInterviewTopicId[];
 }
 
 /**
@@ -76,6 +82,7 @@ export interface InvestigationWorkbenchState {
   readonly openingBeat: number;
   readonly partnerInterview: PartnerInterviewUiState;
   readonly lawyerInterview: LawyerInterviewUiState;
+  readonly ceoInterview: CeoInterviewUiState;
   readonly deathTimingReviewRequested: boolean;
 }
 

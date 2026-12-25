@@ -4,6 +4,7 @@ export {
   getCurrentStage,
   getPackPackageCount,
   getVisibleCategories,
+  getVisibleCeoInterviewNodes,
   getVisibleCharacterRelationships,
   getVisibleCharacters,
   getVisibleEvidenceItemDetail,
@@ -14,6 +15,7 @@ export {
   getVisiblePartnerInterviewNodes,
   getVisibleStages,
   isAlexAlternatePortraitUnlocked,
+  isCeoInterviewNodeUnlocked,
   isItemUnlocked,
   isLawyerInterviewNodeUnlocked,
   isPartnerInterviewNodeUnlocked,
@@ -40,6 +42,7 @@ export {
   resetArchiveFilters,
   returnToArchiveList,
   saveReaderScrollPosition,
+  selectCeoInterviewTopic,
   selectCharacter,
   selectEvidenceItem,
   selectEvidenceVersion,
@@ -57,6 +60,7 @@ export {
   togglePinEvidence,
 } from './state';
 export type {
+  CeoInterviewUiState,
   InvestigationWorkbenchState,
   LawyerInterviewUiState,
   PartnerInterviewUiState,

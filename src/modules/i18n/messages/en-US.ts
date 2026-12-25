@@ -573,4 +573,79 @@ export const enUS: MessageDictionary = {
   e08DraftOpenActiveAction: 'Compare Legally Active Will (E08-A)',
   e08DraftOpenContactsAction: 'Cross-Check Private Contact Log (E07-A)',
   e08DraftOpenInterviewAction: 'Open Elliot Shaw Interview (E07-B)',
+
+  // Task 11 — E09 Maintenance & Accident Forensics, E10-C CEO Interview & Confession, Non-Linear Audit Links
+  deductionOpenCeoConfessionAction: 'Inspect CEO Confession (E10-C v2)',
+  deductionOpenDanielProfileAction: 'Open Daniel Reed Dossier',
+  deductionOpenE10AAction: 'Inspect Management Audit (E10-A)',
+  deductionOpenE10BAction: 'Inspect Device-Tier Audit (E10-B)',
+  charactersOpenCeoInterviewAction: 'Open Daniel Reed Interview (E10-C)',
+
+  e09MaintenanceHeading: 'Facility Maintenance History & Risk Sign-Off Archive',
+  e09MaintenanceSubtitle:
+    'Prior smart-glass assembly inspections, high-risk warnings, and executive receipts (fictional facility records)',
+  e09MaintenanceRiskStamp: 'HIGH RISK · PENDING REPLACEMENT',
+  e09MaintenanceFilterAll: 'All Work Orders',
+  e09MaintenanceFilterRisk: 'Risk Warnings',
+  e09MaintenanceFilterReceipt: 'Executive Receipt',
+  e09MaintenanceDetailDateLabel: 'Logged Date',
+  e09MaintenanceDetailSeverityLabel: 'Risk Rating',
+  e09MaintenanceDetailOwnerLabel: 'Assigned Team / Status',
+  e09MaintenanceDetailReceiptLabel: 'Distribution & Receipt',
+  e09MaintenanceDetailNotesLabel: 'Inspection Summary & Notes',
+  e09MaintenanceSafetyNote:
+    'Safety & scope boundary: strictly fictional facility records containing zero real hardware models, wiring diagrams, or hazardous parameters. Executive sign-off proves prior awareness only and must be cross-checked with engineering forensics and system logs.',
+  e09MaintenancePinAction: 'Pin Work Order (E09-A v1) to Comparison',
+  e09MaintenancePinnedTag: 'Pinned (E09-A v1)',
+  e09MaintenanceOpenForensicsAction: 'Inspect Engineering Forensics (E09-B)',
+  e09MaintenanceOpenActiveWillAction: 'Compare Active IP & Will (E08-A)',
+  e09MaintenanceOpenCeoInterviewAction: 'Open CEO Interview (E10-C)',
+  e09MaintenanceOpenDanielProfileAction: 'Open Daniel Reed Dossier',
+
+  e09ForensicsHeading: 'Independent Engineering Safety Review Summary',
+  e09ForensicsSubtitle:
+    'Independent panel review of physical traces, safety records, and prior risk tickets (directly accessible)',
+  e09ForensicsStatusTag: 'INDEPENDENT REVIEW · COMPLETE',
+  e09ForensicsMechanismLabel: 'Failure Mechanism',
+  e09ForensicsMechanismValue:
+    'Internal electrical fault + panel fracture compound accident',
+  e09ForensicsTimestampLabel: 'Incident Timestamp',
+  e09ForensicsTimestampValue: '20:52 (during independent automated environmental task)',
+  e09ForensicsExternalRoleLabel: 'External Request Role',
+  e09ForensicsExternalRoleValue:
+    'No evidence supporting causal contribution from unexecuted request',
+  e09ForensicsConsistencyLabel: 'Prior Ticket Alignment',
+  e09ForensicsConsistencyValue: 'Failure signatures match prior high-risk ticket E09-A',
+  e09ForensicsSafetyNote:
+    'Safety & scope boundary: summarizes fictional worldbuilding status and causation findings only, with zero actionable hazard instructions. Cross-check against automated task logs and both audit tiers.',
+  e09ForensicsOpenWorkOrderAction: 'Cross-Check Prior Risk Ticket (E09-A)',
+  e09ForensicsOpenAutoTaskAction: 'Inspect Automated Task Log (E05-B)',
+  e09ForensicsOpenDeviceAuditAction: 'Inspect Local Device Audit (E10-B)',
+  e09ForensicsOpenMgmtAuditAction: 'Inspect Management Audit (E10-A)',
+
+  e10CompanionBarLabel: 'E10 Package Quick Switch',
+  e10CompanionMgmtTab: 'E10-A · Management Audit',
+  e10CompanionDeviceTab: 'E10-B · Local Device Audit',
+  e10CompanionInterviewTab: 'E10-C · CEO Interview',
+  e10CompanionScopeHint:
+    'Both management-tier and local device-tier logs remain directly accessible at this stage without waiting for later transcripts.',
+
+  ceoInterviewHeading: 'CEO Daniel Reed Interview Room',
+  ceoInterviewSubtitle:
+    'Fixed-script branching inquiry · Examine the 20:50 lookup, prior risk receipt, and subsequent statements (100% client-side)',
+  ceoInterviewPhaseInitial: 'Initial Interview · v1',
+  ceoInterviewPhaseT07: 'Confrontation & Confession · v2',
+  ceoInterviewTopicsHeading: 'Inquiry Topics & Follow-Ups',
+  ceoInterviewSpeakerDaniel: 'Daniel Reed · Co-Founder & CEO',
+  ceoInterviewPortraitTag: 'Official Portrait',
+  ceoInterviewT07Banner:
+    'Confession statement (v2) filed separately: Daniel admits submitting unauthorized hazardous request R-8841 at 20:51 amid core IP conflict and prior risk awareness, believing he caused the death. Initial interview v1 remains intact.',
+  ceoInterviewT07Caution:
+    'Verification caution: a sincere confession proves motive, intent, attempt, and subjective belief — never objective causation. Stage 5 is now open; keep checking management (E10-A), local device (E10-B), and engineering forensics (E09-B).',
+  ceoInterviewCompareV1V2Action: 'Compare v1 vs. v2 Statements',
+  ceoInterviewOpenMgmtAuditAction: 'Inspect Management Audit (E10-A)',
+  ceoInterviewOpenDeviceAuditAction: 'Verify Device-Tier Audit (E10-B)',
+  ceoInterviewOpenForensicsAction: 'Inspect Engineering Forensics (E09-B)',
+  ceoInterviewOpenDanielProfileAction: 'Open Daniel Reed Dossier',
+  ceoInterviewPinnedVersionTag: 'Statement Version Pinned',
 };

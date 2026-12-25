@@ -1,6 +1,8 @@
 import {
+  CASE_001_CEO_INTERVIEW_NODES,
   CASE_001_LAWYER_INTERVIEW_NODES,
   CASE_001_PARTNER_INTERVIEW_NODES,
+  INITIAL_CEO_INTERVIEW_TOPIC_ID,
   INITIAL_LAWYER_INTERVIEW_TOPIC_ID,
   INITIAL_PARTNER_INTERVIEW_TOPIC_ID,
   createInitialCaseProgress,
@@ -8,6 +10,7 @@ import {
 import type {
   CaseContentPack,
   CaseProgressState,
+  CeoInterviewTopicId,
   DeductionPropositionId,
   EvidenceCitation,
   EvidenceItemId,
@@ -18,10 +21,12 @@ import type {
 import type { CharacterId, EvidencePackageId } from '@/content/schema';
 import { submitFormalDeduction } from '@/modules/deduction';
 import {
+  getVisibleCeoInterviewNodes,
   getVisibleEvidenceItems,
   getVisibleEvidenceItemDetail,
   getVisibleLawyerInterviewNodes,
   getVisiblePartnerInterviewNodes,
+  isCeoInterviewNodeUnlocked,
   isItemUnlocked,
   isLawyerInterviewNodeUnlocked,
   isPartnerInterviewNodeUnlocked,
@@ -29,6 +34,7 @@ import {
   isVersionUnlocked,
 } from './selectors';
 import type {
+  CeoInterviewUiState,
   InvestigationWorkbenchState,
   LawyerInterviewUiState,
   PartnerInterviewUiState,
@@ -89,6 +95,22 @@ function createInitialLawyerInterviewState(
   };
 }
 
+function createInitialCeoInterviewState(
+  progress: CaseProgressState,
+): CeoInterviewUiState {
+  const hasT07 = progress.resolvedTriggerIds.includes('T07');
+  if (hasT07) {
+    return {
+      activeTopicId: 'CI-T07-CONFESS',
+      askedTopicIds: [INITIAL_CEO_INTERVIEW_TOPIC_ID, 'CI-T07-CONFESS'],
+    };
+  }
+  return {
+    activeTopicId: INITIAL_CEO_INTERVIEW_TOPIC_ID,
+    askedTopicIds: [INITIAL_CEO_INTERVIEW_TOPIC_ID],
+  };
+}
+
 export function createInitialWorkbenchState(
   pack: CaseContentPack,
   initialProgress?: CaseProgressState,
@@ -125,6 +147,7 @@ export function createInitialWorkbenchState(
     openingBeat: 0,
     partnerInterview: createInitialPartnerInterviewState(progress),
     lawyerInterview: createInitialLawyerInterviewState(progress),
+    ceoInterview: createInitialCeoInterviewState(progress),
     deathTimingReviewRequested: false,
   };
 }
@@ -566,6 +589,34 @@ export function selectLawyerInterviewTopic(
 }
 
 /**
+ * Selects a fixed-script branching topic in the E10-C CEO Interview (Daniel Reed).
+ * Strictly ignores locked or unreachable confession nodes before T07 resolves.
+ */
+export function selectCeoInterviewTopic(
+  state: InvestigationWorkbenchState,
+  topicId: CeoInterviewTopicId,
+): InvestigationWorkbenchState {
+  const visibleNodes = getVisibleCeoInterviewNodes(
+    state.progress,
+    state.ceoInterview.askedTopicIds,
+  );
+  if (!visibleNodes.some((node) => node.id === topicId)) return state;
+
+  const alreadyAsked = state.ceoInterview.askedTopicIds.includes(topicId);
+  const nextAsked = alreadyAsked
+    ? state.ceoInterview.askedTopicIds
+    : [...state.ceoInterview.askedTopicIds, topicId];
+
+  return {
+    ...state,
+    ceoInterview: {
+      activeTopicId: topicId,
+      askedTopicIds: nextAsked,
+    },
+  };
+}
+
+/**
  * Toggles Robin Hale's displayed portrait in the E04 interview stage.
  * Strictly refuses 'private' before ASSET-CHAR-ROBIN-PRIVATE unlocks via T02.
  */
@@ -773,6 +824,35 @@ export function applyCaseProgressUpdate(
     }
   }
 
+  const ceoNodeById = new Map(
+    CASE_001_CEO_INTERVIEW_NODES.map((node) => [node.id, node]),
+  );
+  const retainedCeoAskedTopics = state.ceoInterview.askedTopicIds.filter((topicId) => {
+    const node = ceoNodeById.get(topicId);
+    return node !== undefined && isCeoInterviewNodeUnlocked(nextProgress, node);
+  });
+  const baseCeoAskedTopics: CeoInterviewTopicId[] =
+    retainedCeoAskedTopics.length > 0
+      ? [...retainedCeoAskedTopics]
+      : [INITIAL_CEO_INTERVIEW_TOPIC_ID];
+
+  const t07NewlyResolved =
+    !state.progress.resolvedTriggerIds.includes('T07') &&
+    nextProgress.resolvedTriggerIds.includes('T07');
+
+  let nextCeoActiveTopicId = state.ceoInterview.activeTopicId;
+  if (t07NewlyResolved) {
+    nextCeoActiveTopicId = 'CI-T07-CONFESS';
+    if (!baseCeoAskedTopics.includes('CI-T07-CONFESS')) {
+      baseCeoAskedTopics.push('CI-T07-CONFESS');
+    }
+  } else {
+    const nextCeoVisible = getVisibleCeoInterviewNodes(nextProgress, baseCeoAskedTopics);
+    if (!nextCeoVisible.some((node) => node.id === nextCeoActiveTopicId)) {
+      nextCeoActiveTopicId = nextCeoVisible[0]?.id ?? INITIAL_CEO_INTERVIEW_TOPIC_ID;
+    }
+  }
+
   const retainDeathTimingRequest =
     state.deathTimingReviewRequested &&
     nextProgress.resolvedTriggerIds.includes('T05') &&
@@ -796,6 +876,10 @@ export function applyCaseProgressUpdate(
     lawyerInterview: {
       activeTopicId: nextLawyerActiveTopicId,
       askedTopicIds: baseLawyerAskedTopics,
+    },
+    ceoInterview: {
+      activeTopicId: nextCeoActiveTopicId,
+      askedTopicIds: baseCeoAskedTopics,
     },
     deathTimingReviewRequested: retainDeathTimingRequest,
     pinNotice: null,

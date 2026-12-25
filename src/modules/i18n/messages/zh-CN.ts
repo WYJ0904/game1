@@ -542,4 +542,77 @@ export const zhCN: MessageDictionary = {
   e08DraftOpenActiveAction: '对照查阅现行有效遗嘱（E08-A）',
   e08DraftOpenContactsAction: '对照律师私下接触记录（E07-A）',
   e08DraftOpenInterviewAction: '前往律师 Elliot Shaw 询问（E07-B）',
+
+  // Task 11 — E09 Maintenance & Accident Forensics, E10-C CEO Interview & Confession, Non-Linear Audit Links
+  deductionOpenCeoConfessionAction: '查阅 CEO 认罪笔录（E10-C v2）',
+  deductionOpenDanielProfileAction: '查阅 Daniel Reed 人物档案',
+  deductionOpenE10AAction: '查阅管理端审计（E10-A）',
+  deductionOpenE10BAction: '查阅设备端底层审计（E10-B）',
+  charactersOpenCeoInterviewAction: '前往 CEO Daniel Reed 访谈（E10-C）',
+
+  e09MaintenanceHeading: '设施维修历史与风险签收档案',
+  e09MaintenanceSubtitle:
+    'CTO 办公室智能玻璃组件过往巡检、高风险预警及管理层签收记录（虚构设施档案）',
+  e09MaintenanceRiskStamp: '高风险 · 待更换',
+  e09MaintenanceFilterAll: '全部工单',
+  e09MaintenanceFilterRisk: '风险预警',
+  e09MaintenanceFilterReceipt: '管理层签收',
+  e09MaintenanceDetailDateLabel: '工单记录时间',
+  e09MaintenanceDetailSeverityLabel: '风险评级',
+  e09MaintenanceDetailOwnerLabel: '责任部门 / 处理状态',
+  e09MaintenanceDetailReceiptLabel: '抄送与签收情况',
+  e09MaintenanceDetailNotesLabel: '巡检摘要与备注',
+  e09MaintenanceSafetyNote:
+    '安全与核验边界：本档案为纯虚构设施记录，不含任何现实硬件型号、接线图或危险参数；风险签收证明管理层事前知情，但须与工程事故复核及系统日志交叉验证。',
+  e09MaintenancePinAction: '固定维修工单（E09-A v1）至比对栏',
+  e09MaintenancePinnedTag: '已固定（E09-A v1）',
+  e09MaintenanceOpenForensicsAction: '查阅工程安全事故复核（E09-B）',
+  e09MaintenanceOpenActiveWillAction: '对照现行核心权益与遗嘱（E08-A）',
+  e09MaintenanceOpenCeoInterviewAction: '前往 CEO 访谈质证（E10-C）',
+  e09MaintenanceOpenDanielProfileAction: '查阅 Daniel Reed 人物档案',
+
+  e09ForensicsHeading: '独立工程安全事故复核摘要',
+  e09ForensicsSubtitle:
+    '独立复核组对现场组件残骸、保护记录与历史风险工单的交叉鉴定（可直接查阅）',
+  e09ForensicsStatusTag: '独立鉴定 · 复核完成',
+  e09ForensicsMechanismLabel: '事故机理摘要',
+  e09ForensicsMechanismValue: '组件自身电气故障＋面板破裂复合事故',
+  e09ForensicsTimestampLabel: '事故发生时刻',
+  e09ForensicsTimestampValue: '20:52（独立自动环境任务运行期间）',
+  e09ForensicsExternalRoleLabel: '外部管理请求参与度',
+  e09ForensicsExternalRoleValue: '鉴定不支持外部未执行请求参与形成致命后果',
+  e09ForensicsConsistencyLabel: '与历史工单匹配度',
+  e09ForensicsConsistencyValue: '损坏特征与 E09-A 历史高风险工单高度吻合',
+  e09ForensicsSafetyNote:
+    '安全与核验边界：本报告仅呈报虚构世界中的状态与因果复核结论，不包含任何现实危险装置操作或复用信息。可与自动任务日志及双层审计记录对照验证。',
+  e09ForensicsOpenWorkOrderAction: '对照历史维修风险工单（E09-A）',
+  e09ForensicsOpenAutoTaskAction: '查阅自动环境任务日志（E05-B）',
+  e09ForensicsOpenDeviceAuditAction: '查阅本地设备端审计（E10-B）',
+  e09ForensicsOpenMgmtAuditAction: '查阅管理端审计（E10-A）',
+
+  e10CompanionBarLabel: 'E10 同卷档案快捷切换',
+  e10CompanionMgmtTab: 'E10-A · 管理端审计',
+  e10CompanionDeviceTab: 'E10-B · 本地设备端审计',
+  e10CompanionInterviewTab: 'E10-C · CEO 访谈笔录',
+  e10CompanionScopeHint:
+    '管理端状态与底层设备记录均可在当前调查阶段直接对照查阅，无需等待后续笔录更新。',
+
+  ceoInterviewHeading: 'CEO Daniel Reed 访谈室',
+  ceoInterviewSubtitle:
+    '固定剧本分支问询 · 核查 20:50 管理查看、风险知情与后续补充陈述（纯本地交互）',
+  ceoInterviewPhaseInitial: '初次访谈 · v1',
+  ceoInterviewPhaseT07: '质证与认罪 · v2',
+  ceoInterviewTopicsHeading: '问询议题与追问分支',
+  ceoInterviewSpeakerDaniel: 'Daniel Reed · 联合创始人 / CEO',
+  ceoInterviewPortraitTag: '正式人物肖像',
+  ceoInterviewT07Banner:
+    '已归档认罪笔录（v2）：Daniel 承认因核心权益与离职压力，在知悉玻璃组件风险的情况下于 20:51 提交危险请求 R-8841，并认定自己造成死亡。初始访谈（v1）仍完整保留。',
+  ceoInterviewT07Caution:
+    '审慎核验提示：认罪笔录仅证实动机、意图、企图及主观认知，不能替代客观因果证明。此时已进入阶段 5，请继续独立核查管理端（E10-A）、本地设备端（E10-B）与工程事故复核（E09-B）。',
+  ceoInterviewCompareV1V2Action: '对照 v1 / v2 笔录',
+  ceoInterviewOpenMgmtAuditAction: '查阅管理端审计（E10-A）',
+  ceoInterviewOpenDeviceAuditAction: '核验设备端底层审计（E10-B）',
+  ceoInterviewOpenForensicsAction: '查阅工程事故复核（E09-B）',
+  ceoInterviewOpenDanielProfileAction: '查阅 Daniel Reed 人物档案',
+  ceoInterviewPinnedVersionTag: '已固定此版笔录',
 };

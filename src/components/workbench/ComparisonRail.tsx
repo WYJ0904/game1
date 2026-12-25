@@ -44,6 +44,7 @@ interface ComparisonRailProps {
   readonly onSubmit: () => void;
   readonly onOpenAlexProfile?: () => void;
   readonly onOpenElliotProfile?: () => void;
+  readonly onOpenDanielProfile?: () => void;
 }
 
 export function ComparisonRail({
@@ -61,6 +62,7 @@ export function ComparisonRail({
   onSubmit,
   onOpenAlexProfile,
   onOpenElliotProfile,
+  onOpenDanielProfile,
 }: ComparisonRailProps) {
   const { messages, pick } = useI18n();
   const pinnedCount = resolvedPins.filter(Boolean).length;
@@ -249,6 +251,45 @@ export function ComparisonRail({
                   {messages.deductionOpenElliotProfileAction} →
                 </button>
               ) : null}
+            </div>
+          ) : null}
+
+          {feedback.triggerId === 'T07' ? (
+            <div className="feedback-follow-action">
+              <button
+                type="button"
+                className="btn-text is-bright feedback-jump-link"
+                onClick={() => onLocate({ itemId: 'E10-C', versionId: 'v2' })}
+                data-testid="t07-open-ceo-confession-btn"
+              >
+                {messages.deductionOpenCeoConfessionAction} →
+              </button>
+              {onOpenDanielProfile ? (
+                <button
+                  type="button"
+                  className="btn-text is-bright feedback-jump-link"
+                  onClick={onOpenDanielProfile}
+                  data-testid="t07-open-daniel-profile-btn"
+                >
+                  {messages.deductionOpenDanielProfileAction} →
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className="btn-text is-bright feedback-jump-link"
+                onClick={() => onLocate({ itemId: 'E10-A', versionId: 'v1' })}
+                data-testid="t07-open-e10a-btn"
+              >
+                {messages.deductionOpenE10AAction} →
+              </button>
+              <button
+                type="button"
+                className="btn-text is-bright feedback-jump-link"
+                onClick={() => onLocate({ itemId: 'E10-B', versionId: 'v1' })}
+                data-testid="t07-open-e10b-btn"
+              >
+                {messages.deductionOpenE10BAction} →
+              </button>
             </div>
           ) : null}
         </div>

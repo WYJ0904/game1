@@ -503,4 +503,69 @@ export interface MessageDictionary {
   readonly e08DraftOpenActiveAction: string;
   readonly e08DraftOpenContactsAction: string;
   readonly e08DraftOpenInterviewAction: string;
+
+  // Task 11 — E09 Maintenance & Accident Forensics, E10-C CEO Interview & Confession, Non-Linear Audit Links
+  readonly deductionOpenCeoConfessionAction: string;
+  readonly deductionOpenDanielProfileAction: string;
+  readonly deductionOpenE10AAction: string;
+  readonly deductionOpenE10BAction: string;
+  readonly charactersOpenCeoInterviewAction: string;
+
+  readonly e09MaintenanceHeading: string;
+  readonly e09MaintenanceSubtitle: string;
+  readonly e09MaintenanceRiskStamp: string;
+  readonly e09MaintenanceFilterAll: string;
+  readonly e09MaintenanceFilterRisk: string;
+  readonly e09MaintenanceFilterReceipt: string;
+  readonly e09MaintenanceDetailDateLabel: string;
+  readonly e09MaintenanceDetailSeverityLabel: string;
+  readonly e09MaintenanceDetailOwnerLabel: string;
+  readonly e09MaintenanceDetailReceiptLabel: string;
+  readonly e09MaintenanceDetailNotesLabel: string;
+  readonly e09MaintenanceSafetyNote: string;
+  readonly e09MaintenancePinAction: string;
+  readonly e09MaintenancePinnedTag: string;
+  readonly e09MaintenanceOpenForensicsAction: string;
+  readonly e09MaintenanceOpenActiveWillAction: string;
+  readonly e09MaintenanceOpenCeoInterviewAction: string;
+  readonly e09MaintenanceOpenDanielProfileAction: string;
+
+  readonly e09ForensicsHeading: string;
+  readonly e09ForensicsSubtitle: string;
+  readonly e09ForensicsStatusTag: string;
+  readonly e09ForensicsMechanismLabel: string;
+  readonly e09ForensicsMechanismValue: string;
+  readonly e09ForensicsTimestampLabel: string;
+  readonly e09ForensicsTimestampValue: string;
+  readonly e09ForensicsExternalRoleLabel: string;
+  readonly e09ForensicsExternalRoleValue: string;
+  readonly e09ForensicsConsistencyLabel: string;
+  readonly e09ForensicsConsistencyValue: string;
+  readonly e09ForensicsSafetyNote: string;
+  readonly e09ForensicsOpenWorkOrderAction: string;
+  readonly e09ForensicsOpenAutoTaskAction: string;
+  readonly e09ForensicsOpenDeviceAuditAction: string;
+  readonly e09ForensicsOpenMgmtAuditAction: string;
+
+  readonly e10CompanionBarLabel: string;
+  readonly e10CompanionMgmtTab: string;
+  readonly e10CompanionDeviceTab: string;
+  readonly e10CompanionInterviewTab: string;
+  readonly e10CompanionScopeHint: string;
+
+  readonly ceoInterviewHeading: string;
+  readonly ceoInterviewSubtitle: string;
+  readonly ceoInterviewPhaseInitial: string;
+  readonly ceoInterviewPhaseT07: string;
+  readonly ceoInterviewTopicsHeading: string;
+  readonly ceoInterviewSpeakerDaniel: string;
+  readonly ceoInterviewPortraitTag: string;
+  readonly ceoInterviewT07Banner: string;
+  readonly ceoInterviewT07Caution: string;
+  readonly ceoInterviewCompareV1V2Action: string;
+  readonly ceoInterviewOpenMgmtAuditAction: string;
+  readonly ceoInterviewOpenDeviceAuditAction: string;
+  readonly ceoInterviewOpenForensicsAction: string;
+  readonly ceoInterviewOpenDanielProfileAction: string;
+  readonly ceoInterviewPinnedVersionTag: string;
 }

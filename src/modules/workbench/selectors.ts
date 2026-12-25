@@ -1,4 +1,5 @@
 import {
+  CASE_001_CEO_INTERVIEW_NODES,
   CASE_001_LAWYER_INTERVIEW_NODES,
   CASE_001_PARTNER_INTERVIEW_NODES,
   getVisibleCharacterState,
@@ -10,6 +11,8 @@ import type {
   CaseContentPack,
   CaseProgressState,
   CaseStage,
+  CeoInterviewNode,
+  CeoInterviewTopicId,
   CharacterRelationship,
   EvidenceItem,
   EvidenceItemCategory,
@@ -355,6 +358,30 @@ export function getVisibleLawyerInterviewNodes(
   const askedSet = new Set(askedTopicIds);
   return CASE_001_LAWYER_INTERVIEW_NODES.filter((node) => {
     if (!isLawyerInterviewNodeUnlocked(progress, node)) return false;
+    if (node.parentTopicId && !askedSet.has(node.parentTopicId)) return false;
+    return true;
+  });
+}
+
+export function isCeoInterviewNodeUnlocked(
+  progress: CaseProgressState,
+  node: CeoInterviewNode,
+): boolean {
+  return isUnlockConditionSatisfied(node.unlockCondition, progress);
+}
+
+/**
+ * Returns only unlocked CEO interview nodes whose prerequisite branch topic
+ * (if any) has been explored. Strictly prevents post-T07 confession nodes
+ * from leaking before formal T07 resolves.
+ */
+export function getVisibleCeoInterviewNodes(
+  progress: CaseProgressState,
+  askedTopicIds: readonly CeoInterviewTopicId[],
+): readonly CeoInterviewNode[] {
+  const askedSet = new Set(askedTopicIds);
+  return CASE_001_CEO_INTERVIEW_NODES.filter((node) => {
+    if (!isCeoInterviewNodeUnlocked(progress, node)) return false;
     if (node.parentTopicId && !askedSet.has(node.parentTopicId)) return false;
     return true;
   });

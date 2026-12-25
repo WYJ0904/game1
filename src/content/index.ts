@@ -23,6 +23,17 @@ export type {
   LawyerInterviewTopicId,
 } from './case001/lawyerInterview.ts';
 export {
+  CASE_001_CEO_INTERVIEW_NODES,
+  INITIAL_CEO_INTERVIEW_TOPIC_ID,
+} from './case001/ceoInterview.ts';
+export type {
+  CeoInterviewLinkedEvidence,
+  CeoInterviewNode,
+  CeoInterviewPhase,
+  CeoInterviewPinShortcut,
+  CeoInterviewTopicId,
+} from './case001/ceoInterview.ts';
+export {
   createInitialCaseProgress,
   evaluateCaseReport,
   evaluateCaseTrigger,
