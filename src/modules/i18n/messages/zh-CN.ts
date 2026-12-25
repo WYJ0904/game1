@@ -665,7 +665,7 @@ export const zhCN: MessageDictionary = {
   endgameProgressLabel: '已完成关键链',
   endgameReadyTitle: '已具备完整真结局报告条件',
   endgameReadyBody:
-    '四条必要事实链及相关关键证据版本均已齐备，可进入后续结案报告阶段（完整结案与多结局界面将于后续版本接入）。',
+    '四条必要事实链及相关关键证据版本均已齐备，可前往结案报告完成结论填写与证据引用后提交。',
   endgameIncompleteTitle: '尚未齐备完整真结局报告条件',
   endgameIncompleteBody:
     '单个独立指证成立仅代表对应事实链推进；仍须补齐其余未完成事实链与必要证据版本。',
@@ -697,4 +697,130 @@ export const zhCN: MessageDictionary = {
   ceoInterviewOpenForensicsAction: '查阅工程事故复核（E09-B）',
   ceoInterviewOpenDanielProfileAction: '查阅 Daniel Reed 人物档案',
   ceoInterviewPinnedVersionTag: '已固定此版笔录',
+
+  // Task 13 — Structured Closing Report, Citations, Four Endings & History
+  workbenchViewReport: '结案报告',
+  tabReport: '结案',
+  endgameOpenReportAction: '前往结案报告',
+  endgameCitationsReadyTag: '报告引用已齐备',
+  endgameCitationsPendingTag: '待完善报告引用',
+  endgameFactReadyLabel: '调查事实状态',
+  endgameCitationStatusLabel: '报告引用状态',
+
+  reportHeading: '结构化结案报告',
+  reportSubtitle:
+    '请分别就死亡性质与三名相关人员的行为及责任边界作出独立判断，并主动引用已解锁档案的具体版本。',
+  reportBoundaryNote:
+    '所有选项初始均保持未选择状态；未引用的已解锁档案不会自动计入报告依据。本报告仅在当前会话内存中评估与保存版本。',
+  reportStepFill: '填写',
+  reportStepCheck: '检查',
+  reportStepPreview: '预览',
+  reportBackToInvestigationAction: '返回调查（保留草稿）',
+  reportBackToEditAction: '返回修改',
+  reportGoToCheckAction: '检查报告完整性',
+  reportGoToPreviewAction: '进入提交预览',
+  reportSubmitAction: '确认提交结案报告',
+  reportVersionPrefix: '报告版本',
+  reportUnselectedTag: '未选择',
+  reportChoiceYes: '是',
+  reportChoiceNo: '否',
+
+  reportDeathNatureHeading: '一、死亡性质判断',
+  reportDeathNatureHint: '请选择你目前认为最符合已核验证据的死亡性质结论。',
+  reportDeathNatureHomicide: '故意杀人',
+  reportDeathNatureAccident: '意外死亡',
+  reportDeathNatureInsufficient: '材料不足',
+
+  reportCeoHeading: '二、CEO Daniel Reed',
+  reportCeoHasIntentLabel: '是否具有犯罪意图',
+  reportCeoCommittedAttemptLabel: '是否实施犯罪企图',
+  reportCeoCausedDeathLabel: '是否实际造成死亡',
+
+  reportPartnerHeading: '三、伴侣 Robin Hale',
+  reportPartnerIsFirstResponderLabel: '是否为第一发现人',
+  reportPartnerConcealedLabel: '是否隐瞒到访或改变现场',
+  reportPartnerCausedDeathLabel: '是否造成死亡',
+
+  reportLawyerHeading: '四、律师 Elliot Shaw',
+  reportLawyerLeakedLabel: '是否泄露消息',
+  reportLawyerKnewIntentLabel: '是否知晓犯罪意图',
+  reportLawyerCausedDeathLabel: '是否造成死亡',
+
+  reportCitationsHeading: '五、证据引用清单',
+  reportCitationsSubtitle:
+    '仅支持引用已解锁档案及具体历史版本。切换或补充引用时，请核对档案编号与版本号。',
+  reportUnlockedCountLabel: '已解锁条目',
+  reportCitedCountLabel: '已主动引用',
+  reportSelectItemLabel: '选择已解锁档案',
+  reportSelectVersionLabel: '选择已解锁版本',
+  reportAddCitationAction: '添加引用',
+  reportClearCitationsAction: '清空引用',
+  reportLocateCitationAction: '定位原文',
+  reportRemoveCitationAction: '移除',
+  reportCitationsEmpty: '尚未添加任何证据引用。已解锁证据不会自动附带到报告中。',
+  reportCitationAddedNotice: '已将所选档案版本加入报告引用清单。',
+  reportCitationRemovedNotice: '已从报告引用清单中移除该引用。',
+  reportCitationDuplicateNotice: '该档案与版本已在引用清单中。',
+  reportCitationInvalidNotice: '仅可引用当前已解锁且存在的档案与版本。',
+
+  reportCheckHeading: '提交前结构检查',
+  reportCheckCompleteTitle: '报告结构已完整',
+  reportCheckCompleteBody:
+    '全部判断项均已完成选择，且已附带有效的已解锁版本引用。此检查仅核验格式完整性，不评判结论正误。',
+  reportCheckIncompleteTitle: '尚有待补全的结构项',
+  reportCheckIncompleteBody:
+    '请先补齐未选择的判断项并添加至少一条有效的已解锁证据引用，再进入预览与提交。',
+  reportCheckMissingFieldsLabel: '待选择判断项',
+  reportCheckNoCitationsWarning: '当前未引用任何证据条目。',
+  reportCheckInvalidCitationWarning: '引用清单中存在无效或未解锁的条目，请先移除。',
+  reportCheckDisclaimerNote:
+    '提示：本步骤只检查填写是否完整，不会提前透露任何案件真相或必需证据清单。',
+
+  reportPreviewHeading: '结案报告提交预览',
+  reportPreviewSubtitle: '请最后核对即将提交的十项结论与引用版本。',
+  reportPreviewConclusionsHeading: '拟提交结论',
+  reportPreviewCitationsHeading: '拟提交证据引用',
+  reportPreviewSubmitCaution:
+    '提交前将自动保存当前会话快照。若结论不足或属于错误结案方向，你仍可返回提交前继续调查。',
+
+  reportInsufficientHeading: '材料不足，继续调查（未计为正式结局）',
+  reportInsufficientReasonDeathMarked: '你将死亡性质标记为“材料不足”。',
+  reportInsufficientReasonNoCitations: '报告未主动引用任何证据版本。',
+  reportInsufficientReasonInvalidCitation: '报告包含无效或尚未解锁的证据版本引用。',
+  reportInsufficientReasonVerdictUnmatched: '当前结论组合尚无法对应任何可核验结案方向。',
+  reportInsufficientReasonMissingDeductions: '支撑该结论所需的关键推理核验尚未完成。',
+  reportInsufficientReasonMissingEvidence: '支撑该结论所需的必要档案或版本尚未解锁。',
+  reportInsufficientReasonMissingCitations:
+    '已解锁材料中尚缺少主动引用至本报告的关键依据。',
+  reportInsufficientReasonVersionMismatch:
+    '部分已引用档案使用了与结论要求不符的历史版本。',
+
+  reportHistoryHeading: '报告提交版本历史',
+  reportHistoryEmpty: '当前会话尚未提交过结案报告。',
+  reportHistoryStatusInsufficient: '材料不足（未结案）',
+  reportHistoryStatusFalseEnding: '错误结案方向',
+  reportHistoryStatusTrueEnding: '真相复核完成',
+  reportHistoryCitationsSuffix: '条引用',
+  reportHistoryViewSnapshotNote: '所有历史版本与提交前快照均保留于本次会话内存中。',
+
+  reportRestartAction: '重新开始游戏',
+  reportRestartConfirmTitle: '确认清空当前会话进度？',
+  reportRestartConfirmBody:
+    '重新开始将清空本次浏览中的已解锁档案、推理记录、报告草稿与全部历史版本，且无法撤销。',
+  reportRestartConfirmAction: '确认重新开始',
+  reportRestartCancelAction: '取消',
+
+  endingFalseKicker: '结案报告复核 · 错误推断警示',
+  endingTrueKicker: '真相复核完成 · 正式结案档案',
+  endingTruePathConfessionLabel: '抵达路径：认罪后继续调查并完成客观复核',
+  endingTruePathObjectiveLabel: '抵达路径：未依赖认罪供述 · 完整客观证据链',
+  endingSubmittedVerdictHeading: '本次提交结论',
+  endingSubmittedCitationsHeading: '本次引用证据版本',
+  endingTimelineHeading: '经核验事件时间线',
+  endingGuidanceHeading: '复核指引',
+  endingReturnToSnapshotAction: '返回提交前继续调查',
+  endingReturnToReportAction: '返回结案报告草稿',
+  endingViewHistoryAction: '查看报告版本历史',
+  endingShareCardHeading: '无剧透完成记录',
+  endingShareCardNote: '本摘要不包含真实死因、人物秘密或关键反转答案。',
 };

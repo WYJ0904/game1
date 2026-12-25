@@ -352,6 +352,18 @@ export interface ReportSubmission extends ExpectedReportVerdict {
   readonly citations: readonly EvidenceCitation[];
 }
 
+export type EndingVerificationPathId = 'post_confession' | 'objective_pre_confession';
+
+export interface EndingVerificationPath {
+  readonly id: EndingVerificationPathId;
+  readonly requiresTriggerIds?: readonly TriggerId[];
+  readonly requiredTriggerIds: readonly TriggerId[];
+  readonly requiredItemIds: readonly EvidenceItemId[];
+  readonly requiredVersions?: Readonly<Record<EvidenceItemId, EvidenceVersionId>>;
+  readonly summary: LocalizedText;
+  readonly narrative: LocalizedText;
+}
+
 export interface CaseEnding {
   readonly id: EndingId;
   readonly kind: 'false' | 'true';
@@ -362,6 +374,7 @@ export interface CaseEnding {
   readonly requiredTriggerIds: readonly TriggerId[];
   readonly requiredItemIds: readonly EvidenceItemId[];
   readonly requiredVersions?: Readonly<Record<EvidenceItemId, EvidenceVersionId>>;
+  readonly verificationPaths?: readonly EndingVerificationPath[];
   readonly summary: LocalizedText;
   readonly narrative: LocalizedText;
   readonly postEndingGuidance: LocalizedText;

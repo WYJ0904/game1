@@ -7,6 +7,8 @@ import type {
   CharacterHiddenFact,
   CharacterProfile,
   DeductionPropositionId,
+  EndingVerificationPath,
+  EndingVerificationPathId,
   EvidenceCitation,
   EvidenceItemId,
   EvidenceVersion,
@@ -115,12 +117,66 @@ export type ReportEvaluationResult =
   | {
       readonly status: 'ending_reached';
       readonly ending: CaseEnding;
+      readonly matchedPathId?: EndingVerificationPathId;
+      readonly resolvedSummary: LocalizedText;
+      readonly resolvedNarrative: LocalizedText;
     }
   | {
       readonly status: 'insufficient';
       readonly feedback: InsufficientReportFeedback;
       readonly reasons: readonly ReportFailureReasonCode[];
     };
+
+export interface ResolvedEndingRequirements {
+  readonly pathId?: EndingVerificationPathId;
+  readonly requiredTriggerIds: readonly TriggerId[];
+  readonly requiredItemIds: readonly EvidenceItemId[];
+  readonly requiredVersions: Readonly<Record<EvidenceItemId, EvidenceVersionId>>;
+  readonly summary: LocalizedText;
+  readonly narrative: LocalizedText;
+}
+
+/**
+ * Single source of truth selecting the active verification path for an ending.
+ * For END-D, selects `post_confession` when T07 is resolved, or `objective_pre_confession`
+ * when T07 has not been resolved.
+ */
+export function resolveEndingVerificationPath(
+  ending: CaseEnding,
+  progress: CaseProgressState,
+): ResolvedEndingRequirements {
+  const paths: readonly EndingVerificationPath[] | undefined = ending.verificationPaths;
+  if (paths && paths.length > 0) {
+    const resolvedSet = new Set(progress.resolvedTriggerIds);
+    const preferred =
+      paths.find(
+        (path) =>
+          path.requiresTriggerIds !== undefined &&
+          path.requiresTriggerIds.length > 0 &&
+          path.requiresTriggerIds.every((id) => resolvedSet.has(id)),
+      ) ??
+      paths.find(
+        (path) =>
+          path.requiresTriggerIds === undefined || path.requiresTriggerIds.length === 0,
+      ) ??
+      paths[0]!;
+    return {
+      pathId: preferred.id,
+      requiredTriggerIds: preferred.requiredTriggerIds,
+      requiredItemIds: preferred.requiredItemIds,
+      requiredVersions: preferred.requiredVersions ?? {},
+      summary: preferred.summary,
+      narrative: preferred.narrative,
+    };
+  }
+  return {
+    requiredTriggerIds: ending.requiredTriggerIds,
+    requiredItemIds: ending.requiredItemIds,
+    requiredVersions: ending.requiredVersions ?? {},
+    summary: ending.summary,
+    narrative: ending.narrative,
+  };
+}
 
 /**
  * Strictly filtered character view safe for UI rendering.
@@ -862,15 +918,16 @@ export function evaluateCaseReport(
     };
   }
 
+  const activeRequirements = resolveEndingVerificationPath(matchedEnding, progress);
   const reasons = new Set<ReportFailureReasonCode>();
 
-  for (const triggerId of matchedEnding.requiredTriggerIds) {
+  for (const triggerId of activeRequirements.requiredTriggerIds) {
     if (!progress.resolvedTriggerIds.includes(triggerId)) {
       reasons.add('missing_required_deductions');
     }
   }
 
-  for (const itemId of matchedEnding.requiredItemIds) {
+  for (const itemId of activeRequirements.requiredItemIds) {
     if (!progress.unlockedItemIds.includes(itemId)) {
       reasons.add('missing_required_evidence');
     } else if (!citedItemIds.has(itemId)) {
@@ -878,7 +935,7 @@ export function evaluateCaseReport(
     }
   }
 
-  for (const [itemId, reqVer] of Object.entries(matchedEnding.requiredVersions ?? {})) {
+  for (const [itemId, reqVer] of Object.entries(activeRequirements.requiredVersions)) {
     const key = versionKey(itemId, reqVer);
     if (!progress.unlockedVersionKeys.includes(key)) {
       reasons.add('missing_required_evidence');
@@ -902,6 +959,9 @@ export function evaluateCaseReport(
   return {
     status: 'ending_reached',
     ending: matchedEnding,
+    matchedPathId: activeRequirements.pathId,
+    resolvedSummary: activeRequirements.summary,
+    resolvedNarrative: activeRequirements.narrative,
   };
 }
 

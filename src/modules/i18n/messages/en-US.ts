@@ -700,7 +700,7 @@ export const enUS: MessageDictionary = {
   endgameProgressLabel: 'Verified Chains',
   endgameReadyTitle: 'Full True-Ending Report Criteria Met',
   endgameReadyBody:
-    'All four required fact chains and cited evidence versions are established for the upcoming closing-report stage (full report & four-ending UI reserved for a subsequent phase).',
+    'All four required fact chains and cited evidence versions are established. Proceed to the closing report to record your conclusions and attach citations.',
   endgameIncompleteTitle: 'True-Ending Report Criteria Not Yet Complete',
   endgameIncompleteBody:
     'Resolving a single deduction advances only its corresponding pillar; remaining fact chains and required evidence versions must still be verified.',
@@ -732,4 +732,145 @@ export const enUS: MessageDictionary = {
   ceoInterviewOpenForensicsAction: 'Inspect Engineering Forensics (E09-B)',
   ceoInterviewOpenDanielProfileAction: 'Open Daniel Reed Dossier',
   ceoInterviewPinnedVersionTag: 'Statement Version Pinned',
+
+  // Task 13 — Structured Closing Report, Citations, Four Endings & History
+  workbenchViewReport: 'Closing Report',
+  tabReport: 'Report',
+  endgameOpenReportAction: 'Open Closing Report',
+  endgameCitationsReadyTag: 'Report citations ready',
+  endgameCitationsPendingTag: 'Report citations pending',
+  endgameFactReadyLabel: 'Investigation Facts',
+  endgameCitationStatusLabel: 'Report Citations',
+
+  reportHeading: 'Structured Closing Report',
+  reportSubtitle:
+    'Record independent conclusions on the nature of death and each person’s conduct, and actively cite specific unlocked archive versions.',
+  reportBoundaryNote:
+    'All selections start blank. Unlocked records are never cited automatically. Report evaluation and version history stay strictly in-memory for this session.',
+  reportStepFill: 'Fill',
+  reportStepCheck: 'Check',
+  reportStepPreview: 'Preview',
+  reportBackToInvestigationAction: 'Return to Investigation (Keep Draft)',
+  reportBackToEditAction: 'Back to Edit',
+  reportGoToCheckAction: 'Check Completeness',
+  reportGoToPreviewAction: 'Proceed to Preview',
+  reportSubmitAction: 'Confirm & Submit Report',
+  reportVersionPrefix: 'Report Version',
+  reportUnselectedTag: 'Unselected',
+  reportChoiceYes: 'Yes',
+  reportChoiceNo: 'No',
+
+  reportDeathNatureHeading: '1. Nature of Death',
+  reportDeathNatureHint:
+    'Select the conclusion that best matches the evidence you have verified.',
+  reportDeathNatureHomicide: 'Intentional Homicide',
+  reportDeathNatureAccident: 'Accidental Death',
+  reportDeathNatureInsufficient: 'Insufficient Evidence',
+
+  reportCeoHeading: '2. CEO Daniel Reed',
+  reportCeoHasIntentLabel: 'Had criminal intent',
+  reportCeoCommittedAttemptLabel: 'Committed a criminal attempt',
+  reportCeoCausedDeathLabel: 'Actually caused the death',
+
+  reportPartnerHeading: '3. Partner Robin Hale',
+  reportPartnerIsFirstResponderLabel: 'Was the first finder on scene',
+  reportPartnerConcealedLabel: 'Concealed the visit or altered the scene',
+  reportPartnerCausedDeathLabel: 'Caused the death',
+
+  reportLawyerHeading: '4. Lawyer Elliot Shaw',
+  reportLawyerLeakedLabel: 'Disclosed private information',
+  reportLawyerKnewIntentLabel: 'Knew of any criminal intent',
+  reportLawyerCausedDeathLabel: 'Caused the death',
+
+  reportCitationsHeading: '5. Evidence Citations',
+  reportCitationsSubtitle:
+    'Cite specific unlocked records and historical versions. Check both the record code and version ID before adding.',
+  reportUnlockedCountLabel: 'Unlocked Records',
+  reportCitedCountLabel: 'Actively Cited',
+  reportSelectItemLabel: 'Unlocked Record',
+  reportSelectVersionLabel: 'Unlocked Version',
+  reportAddCitationAction: 'Add Citation',
+  reportClearCitationsAction: 'Clear Citations',
+  reportLocateCitationAction: 'Locate Source',
+  reportRemoveCitationAction: 'Remove',
+  reportCitationsEmpty:
+    'No citations added yet. Unlocked evidence is not automatically attached to the report.',
+  reportCitationAddedNotice: 'Added the selected record version to your citations.',
+  reportCitationRemovedNotice: 'Removed the citation from your report draft.',
+  reportCitationDuplicateNotice: 'That record and version are already cited.',
+  reportCitationInvalidNotice:
+    'Only existing, currently unlocked records and versions can be cited.',
+
+  reportCheckHeading: 'Pre-Submission Structural Check',
+  reportCheckCompleteTitle: 'Report Structure Complete',
+  reportCheckCompleteBody:
+    'Every conclusion field has been selected and valid unlocked citations are attached. This check confirms completeness only—it does not grade correctness.',
+  reportCheckIncompleteTitle: 'Incomplete Structural Fields',
+  reportCheckIncompleteBody:
+    'Complete all unselected fields and attach at least one valid unlocked citation before previewing and submitting.',
+  reportCheckMissingFieldsLabel: 'Unselected Fields',
+  reportCheckNoCitationsWarning: 'No evidence citations are attached yet.',
+  reportCheckInvalidCitationWarning:
+    'One or more cited entries are invalid or locked. Remove them to proceed.',
+  reportCheckDisclaimerNote:
+    'Note: structural checking verifies form completeness only and never reveals case answers or required citation lists.',
+
+  reportPreviewHeading: 'Closing Report Preview',
+  reportPreviewSubtitle:
+    'Review your ten selected conclusions and attached citations before submitting.',
+  reportPreviewConclusionsHeading: 'Proposed Conclusions',
+  reportPreviewCitationsHeading: 'Attached Evidence Citations',
+  reportPreviewSubmitCaution:
+    'An immutable session snapshot is captured before submission. If evidence is insufficient or an ending is flawed, you may return prior to submission and investigate further.',
+
+  reportInsufficientHeading:
+    'Insufficient Evidence — Continue Investigation (Not a Formal Ending)',
+  reportInsufficientReasonDeathMarked:
+    'You marked the nature of death as Insufficient Evidence.',
+  reportInsufficientReasonNoCitations: 'No evidence versions were cited in the report.',
+  reportInsufficientReasonInvalidCitation:
+    'The report contains an invalid or locked evidence citation.',
+  reportInsufficientReasonVerdictUnmatched:
+    'This combination of conclusions does not match any verifiable closing direction.',
+  reportInsufficientReasonMissingDeductions:
+    'Key deduction steps required to support this conclusion have not yet been completed.',
+  reportInsufficientReasonMissingEvidence:
+    'Required records or versions needed for this conclusion are not yet unlocked.',
+  reportInsufficientReasonMissingCitations:
+    'One or more unlocked key records are missing from this report’s active citations.',
+  reportInsufficientReasonVersionMismatch:
+    'A cited record uses a historical version that does not match what this conclusion requires.',
+
+  reportHistoryHeading: 'Report Version History',
+  reportHistoryEmpty: 'No closing reports have been submitted in this session yet.',
+  reportHistoryStatusInsufficient: 'Insufficient (Unclosed)',
+  reportHistoryStatusFalseEnding: 'False Closing Direction',
+  reportHistoryStatusTrueEnding: 'Truth Verified',
+  reportHistoryCitationsSuffix: 'citations',
+  reportHistoryViewSnapshotNote:
+    'All report versions and pre-submission snapshots remain in memory for this session only.',
+
+  reportRestartAction: 'Restart Case',
+  reportRestartConfirmTitle: 'Reset current session progress?',
+  reportRestartConfirmBody:
+    'Restarting clears unlocked archives, deduction progress, your closing report draft, and all report history for this session. This cannot be undone.',
+  reportRestartConfirmAction: 'Confirm Restart',
+  reportRestartCancelAction: 'Cancel',
+
+  endingFalseKicker: 'Closing Report Review · Reasoning Warning',
+  endingTrueKicker: 'Truth Verified · Formal Closing Record',
+  endingTruePathConfessionLabel:
+    'Path: Continued investigation after confession and verified objective evidence',
+  endingTruePathObjectiveLabel:
+    'Path: Verified strictly via objective evidence without a confession statement',
+  endingSubmittedVerdictHeading: 'Submitted Conclusions',
+  endingSubmittedCitationsHeading: 'Cited Evidence Versions',
+  endingTimelineHeading: 'Verified Event Timeline',
+  endingGuidanceHeading: 'Review Guidance',
+  endingReturnToSnapshotAction: 'Return Before Submission',
+  endingReturnToReportAction: 'Return to Report Draft',
+  endingViewHistoryAction: 'View Report History',
+  endingShareCardHeading: 'Spoiler-Free Summary',
+  endingShareCardNote:
+    'This summary excludes the true cause of death, hidden personal details, and twist answers.',
 };

@@ -1118,6 +1118,107 @@ export function validateCaseContentPack(pack: CaseContentPack): ContentValidatio
       );
     }
 
+    // Validate alternate verification paths (e.g., END-D post-confession vs objective pre-confession)
+    for (const path of ending.verificationPaths ?? []) {
+      for (const tId of [
+        ...(path.requiresTriggerIds ?? []),
+        ...path.requiredTriggerIds,
+      ]) {
+        if (!triggerIds.has(tId)) {
+          addError(
+            'BROKEN_REF',
+            `endings.${ending.id}.verificationPaths.${path.id}.requiredTriggerIds`,
+            `Unknown trigger ID: ${tId}`,
+          );
+        }
+      }
+      for (const iId of path.requiredItemIds) {
+        if (!itemIds.has(iId)) {
+          addError(
+            'BROKEN_REF',
+            `endings.${ending.id}.verificationPaths.${path.id}.requiredItemIds`,
+            `Unknown item ID: ${iId}`,
+          );
+        }
+      }
+      for (const [iId, ver] of Object.entries(path.requiredVersions ?? {})) {
+        if (!versionKeys.has(versionKey(iId, ver))) {
+          addError(
+            'BROKEN_REF',
+            `endings.${ending.id}.verificationPaths.${path.id}.requiredVersions`,
+            `Unknown version: ${iId}@${ver}`,
+          );
+        }
+        if (!path.requiredItemIds.includes(iId)) {
+          addError(
+            'ENDING_CITATION_MISMATCH',
+            `endings.${ending.id}.verificationPaths.${path.id}.requiredVersions`,
+            `Required version item ${iId} must also be listed in requiredItemIds.`,
+          );
+        }
+      }
+
+      const pathState = path.id === 'objective_pre_confession' ? preConfState : simState;
+      const pathCitations = path.requiredItemIds.map((itemId) => ({
+        itemId,
+        versionId: path.requiredVersions?.[itemId] ?? 'v1',
+      }));
+      const pathEval = evaluateCaseReport(pack, pathState, {
+        ...ending.expectedVerdict,
+        citations: pathCitations,
+      });
+      if (
+        pathEval.status !== 'ending_reached' ||
+        pathEval.ending.id !== ending.id ||
+        pathEval.matchedPathId !== path.id
+      ) {
+        addError(
+          'UNREACHABLE_ENDING_PATH',
+          `endings.${ending.id}.verificationPaths.${path.id}`,
+          `Ending ${ending.id} path "${path.id}" is not reachable from its expected progress state.`,
+        );
+      }
+
+      if (path.id === 'objective_pre_confession') {
+        const preZh = `${path.summary['zh-CN']} ${path.narrative['zh-CN']}`;
+        const preEn = `${path.summary['en-US']} ${path.narrative['en-US']}`.toLowerCase();
+        if (
+          preZh.includes('真诚认罪') ||
+          preZh.includes('E10-C v2') ||
+          preEn.includes('sincerely confessed') ||
+          preEn.includes('e10-c v2')
+        ) {
+          addError(
+            'PATH_NARRATIVE_MISMATCH',
+            `endings.${ending.id}.verificationPaths.${path.id}`,
+            'Pre-confession END-D narrative must not describe a CEO confession interview the player has not experienced.',
+          );
+        }
+      }
+
+      if (ending.kind === 'true') {
+        for (const skippedId of path.requiredTriggerIds) {
+          const reducedState = {
+            ...pathState,
+            resolvedTriggerIds: pathState.resolvedTriggerIds.filter(
+              (id) => id !== skippedId,
+            ),
+          };
+          const bypassAttempt = evaluateCaseReport(pack, reducedState, {
+            ...ending.expectedVerdict,
+            citations: pathCitations,
+          });
+          if (bypassAttempt.status === 'ending_reached') {
+            addError(
+              'TRUE_ENDING_BYPASS',
+              `endings.${ending.id}.verificationPaths.${path.id}`,
+              `True ending ${ending.id} path "${path.id}" can be bypassed without resolving ${skippedId}.`,
+            );
+          }
+        }
+      }
+    }
+
     // True ending MUST reject verdict guessing, unrelated citations, wrong versions, or skipped triggers
     if (ending.kind === 'true') {
       const freshAttempt = evaluateCaseReport(pack, createInitialCaseProgress(pack), {

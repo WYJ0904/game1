@@ -20,6 +20,7 @@ import type {
 } from '@/content';
 import type { CharacterId, EvidencePackageId } from '@/content/schema';
 import { submitFormalDeduction } from '@/modules/deduction';
+import { createInitialClosingReportState } from './closingReport';
 import {
   getVisibleCeoInterviewNodes,
   getVisibleEvidenceItems,
@@ -149,6 +150,7 @@ export function createInitialWorkbenchState(
     lawyerInterview: createInitialLawyerInterviewState(progress),
     ceoInterview: createInitialCeoInterviewState(progress),
     deathTimingReviewRequested: false,
+    closingReport: createInitialClosingReportState(),
   };
 }
 
@@ -417,10 +419,16 @@ export function setViewMode(
   state: InvestigationWorkbenchState,
   viewMode: WorkbenchViewMode,
 ): InvestigationWorkbenchState {
+  const mobileTab: WorkbenchMobileTab =
+    viewMode === 'characters'
+      ? 'characters'
+      : viewMode === 'report'
+        ? 'report'
+        : 'reader';
   return {
     ...state,
     viewMode,
-    mobileTab: viewMode === 'characters' ? 'characters' : 'reader',
+    mobileTab,
   };
 }
 
@@ -441,7 +449,11 @@ export function setMobileTab(
   mobileTab: WorkbenchMobileTab,
 ): InvestigationWorkbenchState {
   const viewMode: WorkbenchViewMode =
-    mobileTab === 'characters' ? 'characters' : 'evidence';
+    mobileTab === 'characters'
+      ? 'characters'
+      : mobileTab === 'report'
+        ? 'report'
+        : 'evidence';
   return { ...state, mobileTab, viewMode };
 }
 
@@ -858,6 +870,10 @@ export function applyCaseProgressUpdate(
     nextProgress.resolvedTriggerIds.includes('T05') &&
     isVersionUnlocked(pack, nextProgress, 'E02-A', 'v2');
 
+  const retainedCitations = state.closingReport.draft.citations.filter((cit) =>
+    isVersionUnlocked(pack, nextProgress, cit.itemId, cit.versionId),
+  );
+
   return {
     ...state,
     progress: nextProgress,
@@ -882,6 +898,16 @@ export function applyCaseProgressUpdate(
       askedTopicIds: baseCeoAskedTopics,
     },
     deathTimingReviewRequested: retainDeathTimingRequest,
+    closingReport:
+      retainedCitations.length === state.closingReport.draft.citations.length
+        ? state.closingReport
+        : {
+            ...state.closingReport,
+            draft: {
+              ...state.closingReport.draft,
+              citations: retainedCitations,
+            },
+          },
     pinNotice: null,
   };
 }

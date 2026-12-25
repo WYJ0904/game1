@@ -92,6 +92,15 @@ export function InvestigationHeader({
           </button>
           <button
             type="button"
+            className={`view-mode-link${viewMode === 'report' ? ' active' : ''}`}
+            aria-pressed={viewMode === 'report'}
+            data-testid="nav-closing-report-btn"
+            onClick={() => onChangeViewMode('report')}
+          >
+            {messages.workbenchViewReport}
+          </button>
+          <button
+            type="button"
             className="view-mode-link view-mode-replay"
             onClick={onReplayOpening}
             data-testid="replay-opening-btn"

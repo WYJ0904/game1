@@ -3,7 +3,9 @@ import type {
   CaseProgressState,
   CeoInterviewTopicId,
   CharacterRelationship,
+  DeathNatureChoice,
   DeductionPropositionId,
+  EndingVerificationPathId,
   EvidenceCitation,
   EvidenceItem,
   EvidenceItemCategory,
@@ -11,18 +13,121 @@ import type {
   EvidencePackage,
   EvidenceVersion,
   EvidenceVersionId,
+  InsufficientReportFeedback,
   LawyerInterviewTopicId,
   MediaAssetEntry,
   PartnerInterviewTopicId,
+  ReportFailureReasonCode,
+  ReportSubmission,
 } from '@/content';
-import type { CharacterId, EvidencePackageId } from '@/content/schema';
+import type { CharacterId, EndingId, EvidencePackageId } from '@/content/schema';
 import type { DeductionFeedbackRecord } from '@/modules/deduction';
+import type { LocalizedText } from '@/modules/i18n/types';
 
 export type WorkbenchCategoryFilter = 'all' | EvidenceItemCategory;
 
-export type WorkbenchViewMode = 'evidence' | 'characters';
+export type WorkbenchViewMode = 'evidence' | 'characters' | 'report';
 
-export type WorkbenchMobileTab = 'records' | 'reader' | 'characters' | 'comparison';
+export type WorkbenchMobileTab =
+  'records' | 'reader' | 'characters' | 'comparison' | 'report';
+
+export type ReportWorkflowStep = 'fill' | 'check' | 'preview';
+
+export interface ReportDraftPersonState {
+  readonly ceo: {
+    readonly hasIntent: boolean | null;
+    readonly committedAttempt: boolean | null;
+    readonly causedDeath: boolean | null;
+  };
+  readonly partner: {
+    readonly isFirstResponder: boolean | null;
+    readonly concealedOrAlteredScene: boolean | null;
+    readonly causedDeath: boolean | null;
+  };
+  readonly lawyer: {
+    readonly leakedInfo: boolean | null;
+    readonly knewCriminalIntent: boolean | null;
+    readonly causedDeath: boolean | null;
+  };
+}
+
+export interface ReportDraftState extends ReportDraftPersonState {
+  readonly deathNature: DeathNatureChoice | null;
+  readonly citations: readonly EvidenceCitation[];
+}
+
+export type ReportCitationNoticeKind =
+  'invalid_or_locked' | 'duplicate' | 'added' | 'removed';
+
+export interface ReportCitationNotice {
+  readonly kind: ReportCitationNoticeKind;
+  readonly citation?: EvidenceCitation;
+}
+
+export interface ClosingReportSnapshot {
+  readonly id: string;
+  readonly reportVersionNumber: number;
+  readonly progress: CaseProgressState;
+  readonly pinnedItems: readonly PinnedEvidenceItem[];
+  readonly readItemIds: readonly EvidenceItemId[];
+  readonly selectedItemId: EvidenceItemId | null;
+  readonly selectedVersionByItem: Readonly<Record<EvidenceItemId, EvidenceVersionId>>;
+  readonly compareVersionByItem: Readonly<
+    Record<EvidenceItemId, EvidenceVersionId | null>
+  >;
+  readonly partnerInterview: PartnerInterviewUiState;
+  readonly lawyerInterview: LawyerInterviewUiState;
+  readonly ceoInterview: CeoInterviewUiState;
+  readonly deathTimingReviewRequested: boolean;
+  readonly reportDraft: ReportDraftState;
+}
+
+export type ReportHistoryOutcome =
+  | {
+      readonly status: 'insufficient';
+      readonly reasons: readonly ReportFailureReasonCode[];
+    }
+  | {
+      readonly status: 'ending_reached';
+      readonly endingId: EndingId;
+      readonly endingKind: 'false' | 'true';
+      readonly endingTitle: LocalizedText;
+      readonly endingInternalName: string;
+      readonly matchedPathId?: EndingVerificationPathId;
+    };
+
+export interface ReportHistoryEntry {
+  readonly versionNumber: number;
+  readonly snapshotId: string;
+  readonly submission: ReportSubmission;
+  readonly outcome: ReportHistoryOutcome;
+}
+
+export interface ActiveEndingViewState {
+  readonly endingId: EndingId;
+  readonly endingKind: 'false' | 'true';
+  readonly reportVersionNumber: number;
+  readonly snapshotId: string;
+  readonly matchedPathId?: EndingVerificationPathId;
+  readonly resolvedSummary: LocalizedText;
+  readonly resolvedNarrative: LocalizedText;
+  readonly submission: ReportSubmission;
+}
+
+export interface ClosingReportUiState {
+  readonly step: ReportWorkflowStep;
+  readonly draft: ReportDraftState;
+  readonly citationNotice: ReportCitationNotice | null;
+  readonly lastInsufficient: {
+    readonly reasons: readonly ReportFailureReasonCode[];
+    readonly feedback: InsufficientReportFeedback;
+    readonly reportVersionNumber: number;
+  } | null;
+  readonly activeEnding: ActiveEndingViewState | null;
+  readonly history: readonly ReportHistoryEntry[];
+  readonly snapshots: Readonly<Record<string, ClosingReportSnapshot>>;
+  readonly historySequence: number;
+}
 
 export type PartnerPortraitVariant = 'public' | 'private';
 
@@ -84,6 +189,7 @@ export interface InvestigationWorkbenchState {
   readonly lawyerInterview: LawyerInterviewUiState;
   readonly ceoInterview: CeoInterviewUiState;
   readonly deathTimingReviewRequested: boolean;
+  readonly closingReport: ClosingReportUiState;
 }
 
 export interface VisibleEvidencePackageView {

@@ -1,0 +1,300 @@
+import { useMemo, useState } from 'react';
+import type { CaseContentPack, DeathNatureChoice } from '@/content';
+import { versionKey } from '@/content';
+import { useI18n } from '@/modules/i18n';
+import type { MessageDictionary } from '@/modules/i18n/types';
+import type { ActiveEndingViewState, ReportHistoryEntry } from '@/modules/workbench';
+
+export interface ClosingEndingViewProps {
+  readonly pack: CaseContentPack;
+  readonly activeEnding: ActiveEndingViewState;
+  readonly history: readonly ReportHistoryEntry[];
+  readonly onReturnToInvestigation: () => void;
+  readonly onReturnToReport: () => void;
+  readonly onRestartCase: () => void;
+}
+
+function formatDeathNature(
+  messages: MessageDictionary,
+  value: DeathNatureChoice,
+): string {
+  if (value === 'intentional_homicide') return messages.reportDeathNatureHomicide;
+  if (value === 'accident') return messages.reportDeathNatureAccident;
+  return messages.reportDeathNatureInsufficient;
+}
+
+function formatBool(messages: MessageDictionary, value: boolean): string {
+  return value ? messages.reportChoiceYes : messages.reportChoiceNo;
+}
+
+/**
+ * Full-bleed cinematic ending screen adhering strictly to DESIGN.md (Runway × Ferrari).
+ * Never uses modal popups or dashboard chrome.
+ * True ending (END-D) adapts narrative & summary based on matchedPathId so players
+ * on the pre-confession objective path never read about an unvisited confession interview.
+ */
+export function ClosingEndingView({
+  pack,
+  activeEnding,
+  history,
+  onReturnToInvestigation,
+  onReturnToReport,
+  onRestartCase,
+}: ClosingEndingViewProps) {
+  const { messages, pick } = useI18n();
+  const [confirmRestartOpen, setConfirmRestartOpen] = useState(false);
+
+  const endingDef = useMemo(
+    () => pack.endings.find((e) => e.id === activeEnding.endingId),
+    [pack.endings, activeEnding.endingId],
+  );
+
+  const itemById = useMemo(
+    () => new Map(pack.evidenceItems.map((item) => [item.id, item])),
+    [pack.evidenceItems],
+  );
+
+  const isTrueEnding = activeEnding.endingKind === 'true';
+
+  const orderedTimeline = useMemo(
+    () => pack.timeline.slice().sort((a, b) => a.order - b.order),
+    [pack.timeline],
+  );
+
+  return (
+    <section
+      className={`closing-ending-stage${isTrueEnding ? ' is-true' : ' is-false'}`}
+      aria-labelledby="closing-ending-title"
+      data-testid="closing-ending-view"
+      data-ending-id={activeEnding.endingId}
+      data-ending-kind={activeEnding.endingKind}
+      data-matched-path={activeEnding.matchedPathId ?? 'default'}
+    >
+      <div className="closing-ending-inner">
+        <p className="closing-ending-kicker">
+          <span>
+            {isTrueEnding ? messages.endingTrueKicker : messages.endingFalseKicker}
+          </span>
+          <span className="closing-ending-sep" aria-hidden="true">
+            /
+          </span>
+          <span>
+            {activeEnding.endingId} · {messages.reportVersionPrefix} R
+            {activeEnding.reportVersionNumber}
+          </span>
+        </p>
+
+        <h1 id="closing-ending-title" className="closing-ending-title">
+          {endingDef ? pick(endingDef.title) : activeEnding.endingId}
+        </h1>
+
+        {endingDef ? (
+          <p className="closing-ending-codename">{endingDef.internalName}</p>
+        ) : null}
+
+        {isTrueEnding && activeEnding.matchedPathId ? (
+          <p className="closing-ending-path-note" data-testid="closing-ending-path-note">
+            {activeEnding.matchedPathId === 'post_confession'
+              ? messages.endingTruePathConfessionLabel
+              : messages.endingTruePathObjectiveLabel}
+          </p>
+        ) : null}
+
+        <p className="closing-ending-summary" data-testid="closing-ending-summary">
+          {pick(activeEnding.resolvedSummary)}
+        </p>
+
+        <div className="closing-ending-narrative-block">
+          <p className="closing-ending-narrative" data-testid="closing-ending-narrative">
+            {pick(activeEnding.resolvedNarrative)}
+          </p>
+        </div>
+
+        {endingDef ? (
+          <div className="closing-ending-section">
+            <h2 className="closing-ending-subheading">
+              {messages.endingGuidanceHeading}
+            </h2>
+            <p className="closing-ending-guidance">
+              {pick(endingDef.postEndingGuidance)}
+            </p>
+          </div>
+        ) : null}
+
+        {isTrueEnding ? (
+          <div className="closing-ending-section" data-testid="closing-ending-timeline">
+            <h2 className="closing-ending-subheading">
+              {messages.endingTimelineHeading}
+            </h2>
+            <ol className="closing-timeline-list">
+              {orderedTimeline.map((event) => (
+                <li key={event.id} className="closing-timeline-row">
+                  <span className="closing-timeline-time">{event.displayTime}</span>
+                  <div className="closing-timeline-copy">
+                    <p className="closing-timeline-event">{pick(event.trueEvent)}</p>
+                    <p className="closing-timeline-source">
+                      {pick(event.source)}
+                      {event.supportingItemIds.length > 0
+                        ? ` · ${event.supportingItemIds.join(', ')}`
+                        : ''}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        ) : null}
+
+        <div className="closing-ending-grid">
+          <div className="closing-ending-section">
+            <h2 className="closing-ending-subheading">
+              {messages.endingSubmittedVerdictHeading}
+            </h2>
+            <dl className="report-summary-dl">
+              <div className="report-summary-row">
+                <dt>{messages.reportDeathNatureHeading}</dt>
+                <dd>
+                  {formatDeathNature(messages, activeEnding.submission.deathNature)}
+                </dd>
+              </div>
+              <div className="report-summary-row">
+                <dt>{messages.reportCeoHeading}</dt>
+                <dd>
+                  {messages.reportCeoHasIntentLabel}:{' '}
+                  {formatBool(messages, activeEnding.submission.ceo.hasIntent)} ·{' '}
+                  {messages.reportCeoCommittedAttemptLabel}:{' '}
+                  {formatBool(messages, activeEnding.submission.ceo.committedAttempt)} ·{' '}
+                  {messages.reportCeoCausedDeathLabel}:{' '}
+                  {formatBool(messages, activeEnding.submission.ceo.causedDeath)}
+                </dd>
+              </div>
+              <div className="report-summary-row">
+                <dt>{messages.reportPartnerHeading}</dt>
+                <dd>
+                  {messages.reportPartnerIsFirstResponderLabel}:{' '}
+                  {formatBool(messages, activeEnding.submission.partner.isFirstResponder)}{' '}
+                  · {messages.reportPartnerConcealedLabel}:{' '}
+                  {formatBool(
+                    messages,
+                    activeEnding.submission.partner.concealedOrAlteredScene,
+                  )}{' '}
+                  · {messages.reportPartnerCausedDeathLabel}:{' '}
+                  {formatBool(messages, activeEnding.submission.partner.causedDeath)}
+                </dd>
+              </div>
+              <div className="report-summary-row">
+                <dt>{messages.reportLawyerHeading}</dt>
+                <dd>
+                  {messages.reportLawyerLeakedLabel}:{' '}
+                  {formatBool(messages, activeEnding.submission.lawyer.leakedInfo)} ·{' '}
+                  {messages.reportLawyerKnewIntentLabel}:{' '}
+                  {formatBool(
+                    messages,
+                    activeEnding.submission.lawyer.knewCriminalIntent,
+                  )}{' '}
+                  · {messages.reportLawyerCausedDeathLabel}:{' '}
+                  {formatBool(messages, activeEnding.submission.lawyer.causedDeath)}
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          <div className="closing-ending-section">
+            <h2 className="closing-ending-subheading">
+              {messages.endingSubmittedCitationsHeading} (
+              {activeEnding.submission.citations.length})
+            </h2>
+            <ul className="report-preview-citations">
+              {activeEnding.submission.citations.map((cit) => {
+                const item = itemById.get(cit.itemId);
+                return (
+                  <li key={versionKey(cit.itemId, cit.versionId)}>
+                    <span className="report-citation-code">
+                      {item?.code ?? cit.itemId} · {cit.versionId}
+                    </span>{' '}
+                    <span className="report-citation-title">
+                      {item ? pick(item.title) : cit.itemId}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
+
+        <div className="closing-ending-section closing-ending-share">
+          <h2 className="closing-ending-subheading">{messages.endingShareCardHeading}</h2>
+          <p className="closing-ending-share-label">
+            {pick(pack.metadata.publicTitle)} —{' '}
+            {endingDef ? pick(endingDef.shareCardStatusLabel) : ''}
+          </p>
+          <p className="report-boundary-note">{messages.endingShareCardNote}</p>
+        </div>
+
+        <div className="closing-ending-actions">
+          <button
+            type="button"
+            className="btn-cta"
+            data-testid="ending-return-snapshot-btn"
+            onClick={onReturnToInvestigation}
+          >
+            {messages.endingReturnToSnapshotAction}
+          </button>
+          <button
+            type="button"
+            className="btn-text is-bright"
+            data-testid="ending-return-report-btn"
+            onClick={onReturnToReport}
+          >
+            {messages.endingReturnToReportAction} ({history.length})
+          </button>
+          {!confirmRestartOpen ? (
+            <button
+              type="button"
+              className="btn-text"
+              data-testid="ending-restart-btn"
+              onClick={() => setConfirmRestartOpen(true)}
+            >
+              {messages.reportRestartAction}
+            </button>
+          ) : null}
+        </div>
+
+        {confirmRestartOpen ? (
+          <div
+            className="report-restart-confirm"
+            role="alertdialog"
+            aria-labelledby="ending-restart-confirm-title"
+            data-testid="ending-restart-confirm-panel"
+          >
+            <h3 id="ending-restart-confirm-title" className="report-restart-title">
+              {messages.reportRestartConfirmTitle}
+            </h3>
+            <p className="report-section-hint">{messages.reportRestartConfirmBody}</p>
+            <div className="report-banner-actions">
+              <button
+                type="button"
+                className="btn-cta"
+                data-testid="ending-restart-confirm-btn"
+                onClick={() => {
+                  setConfirmRestartOpen(false);
+                  onRestartCase();
+                }}
+              >
+                {messages.reportRestartConfirmAction}
+              </button>
+              <button
+                type="button"
+                className="btn-text is-bright"
+                data-testid="ending-restart-cancel-btn"
+                onClick={() => setConfirmRestartOpen(false)}
+              >
+                {messages.reportRestartCancelAction}
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </div>
+    </section>
+  );
+}
