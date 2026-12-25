@@ -5,6 +5,7 @@ import {
 } from 'react-router-dom';
 import { HomePage } from '@/pages/HomePage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
+import { LazyPrototypePage } from './LazyPrototype';
 import { RetryableLazyWorkbench, type WorkbenchLoader } from './LazyWorkbench';
 import {
   resolveRouterBasename,
@@ -27,6 +28,10 @@ export function createAppRoutes(
         {
           path: 'workbench',
           element: <RetryableLazyWorkbench loader={workbenchLoader} />,
+        },
+        {
+          path: 'prototype',
+          element: <LazyPrototypePage />,
         },
         { path: '*', element: <NotFoundPage /> },
       ],
