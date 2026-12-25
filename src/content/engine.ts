@@ -524,7 +524,16 @@ export function evaluateCaseTriggerCitations(
       !currentState.unlockedVersionKeys.includes(versionKey(itemId, reqVer)),
   );
 
-  if (missingVersions.length > 0) {
+  const requiredOptionEntries = Object.entries(trigger.requiredVersionOptions ?? {});
+  const missingOptionVersions = requiredOptionEntries.filter(
+    ([itemId, allowedVers]) =>
+      !allowedVers.some((ver) =>
+        currentState.unlockedVersionKeys.includes(versionKey(itemId, ver)),
+      ),
+  );
+
+  const totalMissingVersions = missingVersions.length + missingOptionVersions.length;
+  if (totalMissingVersions > 0) {
     return {
       nextState: {
         ...currentState,
@@ -532,13 +541,14 @@ export function evaluateCaseTriggerCitations(
       },
       result: {
         status: 'required_version_locked',
-        missingVersionCount: missingVersions.length,
+        missingVersionCount: totalMissingVersions,
         resolvedTriggerIds: currentState.resolvedTriggerIds,
       },
     };
   }
 
-  // Strictly verify the player's actual cited version matches trigger.requiredVersions.
+  // Strictly verify the player's actual cited version matches trigger.requiredVersions
+  // and any allowed version sets in trigger.requiredVersionOptions.
   const citedByItem = new Map<EvidenceItemId, EvidenceVersionId>([
     [first.itemId, first.versionId],
     [second.itemId, second.versionId],
@@ -546,6 +556,21 @@ export function evaluateCaseTriggerCitations(
   for (const [reqItemId, reqVer] of requiredEntries) {
     const citedVer = citedByItem.get(reqItemId);
     if (citedVer !== undefined && citedVer !== reqVer) {
+      return {
+        nextState: {
+          ...currentState,
+          attemptCount: nextAttemptCount,
+        },
+        result: {
+          status: 'version_mismatch',
+          resolvedTriggerIds: currentState.resolvedTriggerIds,
+        },
+      };
+    }
+  }
+  for (const [reqItemId, allowedVers] of requiredOptionEntries) {
+    const citedVer = citedByItem.get(reqItemId);
+    if (citedVer !== undefined && !allowedVers.includes(citedVer)) {
       return {
         nextState: {
           ...currentState,
@@ -712,7 +737,15 @@ export function evaluateCaseTrigger(
     )
     .map(([itemId, versionId]) => ({ itemId, versionId }));
 
-  if (missingVersions.length > 0) {
+  const missingOptionCount = Object.entries(trigger.requiredVersionOptions ?? {}).filter(
+    ([itemId, allowedVers]) =>
+      !allowedVers.some((ver) =>
+        currentState.unlockedVersionKeys.includes(versionKey(itemId, ver)),
+      ),
+  ).length;
+
+  const totalMissingVersions = missingVersions.length + missingOptionCount;
+  if (totalMissingVersions > 0) {
     return {
       nextState: {
         ...currentState,
@@ -720,7 +753,7 @@ export function evaluateCaseTrigger(
       },
       result: {
         status: 'required_version_locked',
-        missingVersionCount: missingVersions.length,
+        missingVersionCount: totalMissingVersions,
         resolvedTriggerIds: currentState.resolvedTriggerIds,
       },
     };

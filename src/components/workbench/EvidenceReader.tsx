@@ -31,6 +31,7 @@ import { AccidentForensicsPanel } from './AccidentForensicsPanel';
 import { CeoInterviewPanel } from './CeoInterviewPanel';
 import { CrimeSceneFloorPlan } from './CrimeSceneFloorPlan';
 import { CctvPlayerPanel } from './CctvPlayerPanel';
+import { DigitalForensicsAuditPanel } from './DigitalForensicsAuditPanel';
 import { ForensicReviewPanel } from './ForensicReviewPanel';
 import { LawyerContactArchivePanel } from './LawyerContactArchivePanel';
 import { LawyerInterviewPanel } from './LawyerInterviewPanel';
@@ -93,6 +94,8 @@ export interface CeoInvestigationReaderContext {
   readonly activeTopicId: CeoInterviewTopicId;
   readonly askedTopicIds: readonly CeoInterviewTopicId[];
   readonly hasT07Confession: boolean;
+  readonly hasT09Resolved: boolean;
+  readonly hasT10Resolved: boolean;
   readonly unlockedItemIds: readonly EvidenceItemId[];
   readonly onSelectTopic: (topicId: CeoInterviewTopicId) => void;
   readonly onCompareV1AndV2: () => void;
@@ -543,9 +546,27 @@ export function EvidenceReader({
             />
           ) : null}
 
+          {(item.id === 'E10-A' || item.id === 'E10-B') && ceoInvestigation ? (
+            <DigitalForensicsAuditPanel
+              activeItemId={item.id}
+              unlockedItemIds={ceoInvestigation.unlockedItemIds}
+              pinnedItems={pinnedItems}
+              hasT09Resolved={ceoInvestigation.hasT09Resolved}
+              onTogglePinItem={(targetItemId, targetVersionId) =>
+                onTogglePin(targetItemId, targetVersionId)
+              }
+              onOpenEvidence={(targetItemId, targetVersionId) =>
+                onSelectItem(targetItemId, targetVersionId)
+              }
+            />
+          ) : null}
+
           {item.id === 'E09-B' ? (
             <AccidentForensicsPanel
               unlockedItemIds={ceoInvestigation?.unlockedItemIds ?? []}
+              hasT10Resolved={ceoInvestigation?.hasT10Resolved ?? false}
+              pinnedItems={pinnedItems}
+              onTogglePinE09B={() => onTogglePin('E09-B', 'v1')}
               onOpenEvidence={(targetItemId, targetVersionId) =>
                 onSelectItem(targetItemId, targetVersionId)
               }
@@ -556,6 +577,7 @@ export function EvidenceReader({
             <LegalRightsDossierPanel
               itemId={item.id}
               unlockedItemIds={lawyerMotive?.unlockedItemIds ?? []}
+              hasT06Disclosure={lawyerMotive?.hasT06Disclosure ?? false}
               onOpenEvidence={(targetItemId, targetVersionId) =>
                 onSelectItem(targetItemId, targetVersionId)
               }

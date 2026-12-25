@@ -631,15 +631,16 @@ export const CASE_001_TRIGGERS: readonly CaseTrigger[] = [
         'Under the exact same event ID R-8841, management logged Accepted while the device logged Not Executed / Terminated with zero delayed execution.',
     },
     resultConclusion: {
-      'zh-CN': '直接否定“CEO 请求造成本次事故”的推断，形成待验证的独立事故假说。',
+      'zh-CN':
+        '核实同一事件标识 R-8841 在管理端显示“已受理”、在设备端却“未执行／已终止”且无延迟执行。须明确区分：犯罪意图、犯罪企图与实际执行结果彼此独立——未执行请求并不等于责任人毫无过错，而真实死因仍需独立工程物证确认。',
       'en-US':
-        'Refutes the claim that the CEO’s request executed or caused the accident, framing an independent accident hypothesis.',
+        'Confirms shared event ID R-8841 showed Accepted in management yet Not Executed / Terminated on the device with zero delayed execution. Distinguishes intent, attempt, and actual outcome: an unexecuted request does not absolve improper intent or attempt, and actual cause of death still requires independent engineering forensics.',
     },
     successFeedback: {
       'zh-CN':
-        '核心反转成立：R-8841 未在设备端执行。请结合独立事故鉴定与实际自动任务记录确认真实事故链。',
+        '核心数字取证反转成立：R-8841 从未在设备端执行，亦无延迟执行。请继续结合独立工程鉴定与实际自动任务记录确认真实事故链；切勿将“未造成死亡”等同于“毫无责任”。',
       'en-US':
-        'Key contradiction verified: R-8841 never executed on the device. Now corroborate the active automated task with independent accident forensics.',
+        'Core digital forensics contradiction verified: R-8841 never executed on the device, with zero delayed execution. Now corroborate independent engineering forensics with active runtime logs; non-causation never means zero responsibility.',
     },
     insufficientHint: {
       'zh-CN': '必须将管理端与设备端两层记录按同一事件标识 R-8841 直接对照。',
@@ -768,6 +769,7 @@ export const CASE_001_TRIGGERS: readonly CaseTrigger[] = [
       ['E02-A', 'E04-B'],
     ],
     requiredVersions: { 'E02-A': 'v2' },
+    requiredVersionOptions: { 'E04-B': ['v2', 'v3'] },
     prerequisiteTriggerIds: ['T05'],
     canResolveBeforeConfession: true,
     epistemicStatus: 'final_conclusion',
@@ -790,9 +792,9 @@ export const CASE_001_TRIGGERS: readonly CaseTrigger[] = [
     },
     successFeedback: {
       'zh-CN':
-        '死亡时间与伴侣到访互证完成。所有核心事实链已齐备，可在结案报告中分别界定三人行为。',
+        '死亡时间与伴侣到访互证完成：伴侣到场前死亡已发生，其后续改变现场行为未造成本次死亡，但仍保留其隐瞒与改变现场的责任记录。其余事实链是否齐备，请查看终局事实链状态。',
       'en-US':
-        'Death-window cross-check complete. All core evidence chains are ready for your structured closing report.',
+        'Death-window and partner-arrival cross-check complete: death preceded arrival, so subsequent scene alteration did not cause death, while concealment and alteration remain recorded. Check endgame fact-chain readiness for overall closing requirements.',
     },
     insufficientHint: {
       'zh-CN':

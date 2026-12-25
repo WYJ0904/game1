@@ -303,6 +303,9 @@ export interface CaseTrigger {
   readonly stageId: CaseStageId;
   readonly acceptedPairs: ReadonlyArray<readonly [EvidenceItemId, EvidenceItemId]>;
   readonly requiredVersions?: Readonly<Record<EvidenceItemId, EvidenceVersionId>>;
+  readonly requiredVersionOptions?: Readonly<
+    Record<EvidenceItemId, readonly EvidenceVersionId[]>
+  >;
   readonly prerequisiteTriggerIds: readonly TriggerId[];
   readonly canResolveBeforeConfession: boolean;
   readonly epistemicStatus: EpistemicStatus;

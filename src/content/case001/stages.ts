@@ -171,9 +171,9 @@ export const CASE_001_STAGES: readonly CaseStage[] = [
     },
     summary: {
       'zh-CN':
-        '核查律师往来、现行遗嘱与未生效草案，区分不当泄密、私人信任与实质犯罪动机。',
+        '核查律师往来、现行遗嘱与未生效草案，区分私人联系、商业利益冲突与实际因果关系。',
       'en-US':
-        'Examine lawyer communications, the active will, and the draft amendment to distinguish improper disclosure from motive and causation.',
+        'Examine lawyer communications, the active will, and the draft amendment to distinguish private contacts, commercial conflict, and actual causation.',
     },
     objectives: [
       {

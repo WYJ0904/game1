@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CASE_001_CONTENT_PACK } from '@/content';
 import type { CaseContentPack, CaseProgressState, EvidenceItemId } from '@/content';
-import { deriveEpistemicBoard } from '@/modules/deduction';
+import { deriveEpistemicBoard, evaluateEndgameFactChain } from '@/modules/deduction';
 import { useI18n } from '@/modules/i18n';
 import {
   applyCaseProgressUpdate,
@@ -218,6 +218,11 @@ export function InvestigationWorkbench({
     [pack, state.progress],
   );
 
+  const endgameReadiness = useMemo(
+    () => evaluateEndgameFactChain(pack, state.progress),
+    [pack, state.progress],
+  );
+
   const unlockedDeltaDisplay = useMemo<UnlockedDeltaDisplay | null>(() => {
     if (state.deductionFeedback?.status !== 'matched') return null;
     const delta = state.deductionFeedback.unlockedDelta;
@@ -290,6 +295,14 @@ export function InvestigationWorkbench({
   const hasT05FinalStatement = state.progress.resolvedTriggerIds.includes('T05');
   const hasT06Disclosure = state.progress.resolvedTriggerIds.includes('T06');
   const hasT07Confession = state.progress.resolvedTriggerIds.includes('T07');
+  const hasT09Resolved = state.progress.resolvedTriggerIds.includes('T09');
+  const hasT10Resolved = state.progress.resolvedTriggerIds.includes('T10');
+  const showEndgameReadiness =
+    state.progress.unlockedStageIds.includes('S5') ||
+    state.progress.unlockedStageIds.includes('S6') ||
+    state.progress.resolvedTriggerIds.some(
+      (id) => id === 'T08' || id === 'T09' || id === 'T10' || id === 'T11',
+    );
   const hasE07BUnlocked = state.progress.unlockedItemIds.includes('E07-B');
   const hasE10CUnlocked = state.progress.unlockedItemIds.includes('E10-C');
   const canShowRobinAlternatePortrait = isRobinAlternatePortraitUnlocked(state.progress);
@@ -555,6 +568,8 @@ export function InvestigationWorkbench({
                 activeTopicId: state.ceoInterview.activeTopicId,
                 askedTopicIds: state.ceoInterview.askedTopicIds,
                 hasT07Confession,
+                hasT09Resolved,
+                hasT10Resolved,
                 unlockedItemIds: state.progress.unlockedItemIds,
                 onSelectTopic: (topicId) =>
                   updateState((prev) => selectCeoInterviewTopic(prev, topicId)),
@@ -607,6 +622,8 @@ export function InvestigationWorkbench({
             feedback={state.deductionFeedback}
             unlockedDeltaDisplay={unlockedDeltaDisplay}
             epistemicBoard={epistemicBoard}
+            endgameReadiness={endgameReadiness}
+            showEndgameReadiness={showEndgameReadiness}
             onSelectProposition={(propId) =>
               updateState((prev) => setDeductionProposition(prev, propId))
             }

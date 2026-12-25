@@ -607,31 +607,34 @@ export const CASE_001_ITEMS_PART2: readonly EvidenceItem[] = [
         versionOrder: 1,
         versionLabel: { 'zh-CN': 'v1 · 事故鉴定书', 'en-US': 'v1 · Forensics Report' },
         recordedAt: '事故复核完成',
-        epistemicStatus: 'final_conclusion',
+        epistemicStatus: 'objective_fact',
         visibility: 'initial',
         summary: {
           'zh-CN':
-            '独立工程安全鉴定确认：智能玻璃组件在自动运行期间发生自身电气故障与面板破裂复合事故，与外部未执行请求无因果联系。',
+            '独立工程鉴定记录了智能玻璃组件自身电气故障与面板破裂特征，并与历史风险工单及伤情相符；是否涉及外部管理请求须结合系统与设备日志交叉核验。',
           'en-US':
-            'Independent safety forensics confirm an internal electrical fault and panel fracture during the automated task—causally unrelated to the unexecuted external request.',
+            'Independent engineering forensics document an internal electrical fault and panel fracture matching prior risk tickets and injuries; whether any external request participated requires cross-checking system and device logs.',
         },
         body: {
           'zh-CN':
-            '现场残骸与保护记录鉴定结论：这套虚构智能玻璃组件于 20:52 在独立自动环境任务运行期间，发生了组件自身的电气故障及伴随面板破裂的复合事故。损坏特征与 E09-A 历史风险工单一致，并与 Alex 的伤情吻合；鉴定不支持任何外部管理请求参与形成致命后果。本报告仅呈现状态与结论，不提供任何现实危险装置操作或复用细节。',
+            '现场残骸与保护记录客观鉴定：这套虚构智能玻璃组件于 20:52 的运行窗口内出现了组件自身的电气故障及伴随面板破裂的复合损坏特征。损坏形态与 E09-A 历史风险工单记录一致，并与 Alex 的伤情特征相符。说明：本鉴定仅呈报现场物证、组件故障及伤情对应事实；若要确认外部管理请求是否参与本次事故，须与自动运行记录及双层系统审计日志（E05-B / E10-A / E10-B）交叉印证。不含任何现实危险装置参数、接线或操作指令。',
           'en-US':
-            'Physical trace and safety review conclusion: at 20:52, during the independent automated environmental task, the fictional smart-glass assembly experienced its own electrical fault accompanied by panel fracture. Failure signatures match prior risk ticket E09-A and Alex’s injuries; no external management request contributed to the fatal outcome. Contains zero actionable hazard instructions.',
+            'Objective physical trace and protection review: within the 20:52 operational window, the fictional smart-glass assembly exhibited an internal electrical fault accompanied by panel fracture. Failure signatures match prior risk ticket E09-A and Alex’s injury pattern. Note: this report documents physical traces, component failure, and injury correspondence only; determining whether any external management request participated requires cross-verification against runtime logs and both audit tiers (E05-B / E10-A / E10-B). Contains zero real-world hazard parameters, wiring, or operational instructions.',
         },
         keyFields: [
           {
             label: { 'zh-CN': '事故类型', 'en-US': 'Accident Mechanism' },
             value: {
-              'zh-CN': '自身电气故障＋面板破裂复合事故',
-              'en-US': 'Electrical fault + panel fracture',
+              'zh-CN': '自身电气故障＋面板破裂复合损坏特征',
+              'en-US': 'Electrical fault + panel fracture signatures',
             },
           },
           {
-            label: { 'zh-CN': '外部请求参与', 'en-US': 'External Request Role' },
-            value: { 'zh-CN': '不支持参与致命后果', 'en-US': 'No causal contribution' },
+            label: { 'zh-CN': '外部请求核验', 'en-US': 'External Request Check' },
+            value: {
+              'zh-CN': '须结合双层审计与运行日志交叉核验',
+              'en-US': 'Requires cross-check with audit & runtime logs',
+            },
           },
         ],
       },

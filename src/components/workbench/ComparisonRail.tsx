@@ -3,6 +3,7 @@ import type { DeductionPropositionId, EvidenceCitation } from '@/content';
 import {
   DEDUCTION_PROPOSITIONS,
   type DeductionFeedbackRecord,
+  type EndgameFactChainReadiness,
   type EpistemicBoardEntry,
   type EpistemicBoardView,
 } from '@/modules/deduction';
@@ -37,6 +38,8 @@ interface ComparisonRailProps {
   readonly feedback: DeductionFeedbackRecord | null;
   readonly unlockedDeltaDisplay: UnlockedDeltaDisplay | null;
   readonly epistemicBoard: EpistemicBoardView;
+  readonly endgameReadiness?: EndgameFactChainReadiness;
+  readonly showEndgameReadiness?: boolean;
   readonly onSelectProposition: (propositionId: DeductionPropositionId) => void;
   readonly onLocate: (citation: EvidenceCitation) => void;
   readonly onRemove: (citation: EvidenceCitation) => void;
@@ -55,6 +58,8 @@ export function ComparisonRail({
   feedback,
   unlockedDeltaDisplay,
   epistemicBoard,
+  endgameReadiness,
+  showEndgameReadiness = false,
   onSelectProposition,
   onLocate,
   onRemove,
@@ -292,6 +297,47 @@ export function ComparisonRail({
               </button>
             </div>
           ) : null}
+          {feedback.triggerId === 'T08' ? (
+            <div className="feedback-follow-action">
+              <button
+                type="button"
+                className="btn-text is-bright feedback-jump-link"
+                onClick={() => onLocate({ itemId: 'E10-B', versionId: 'v1' })}
+                data-testid="t08-open-e10b-btn"
+              >
+                {messages.deductionOpenE10BAction} →
+              </button>
+              <button
+                type="button"
+                className="btn-text is-bright feedback-jump-link"
+                onClick={() => onLocate({ itemId: 'E05-B', versionId: 'v1' })}
+                data-testid="t08-open-e05b-btn"
+              >
+                {messages.deductionOpenE05BAction} →
+              </button>
+            </div>
+          ) : null}
+
+          {feedback.triggerId === 'T09' ? (
+            <div className="feedback-follow-action">
+              <button
+                type="button"
+                className="btn-text is-bright feedback-jump-link"
+                onClick={() => onLocate({ itemId: 'E09-B', versionId: 'v1' })}
+                data-testid="t09-open-e09b-btn"
+              >
+                {messages.deductionOpenE09BAction} →
+              </button>
+              <button
+                type="button"
+                className="btn-text is-bright feedback-jump-link"
+                onClick={() => onLocate({ itemId: 'E05-B', versionId: 'v1' })}
+                data-testid="t09-open-e05b-btn"
+              >
+                {messages.deductionOpenE05BAction} →
+              </button>
+            </div>
+          ) : null}
         </div>
       );
     }
@@ -310,6 +356,47 @@ export function ComparisonRail({
           </p>
           <h4>{messages.deductionFeedbackAlreadyResolvedTitle}</h4>
           <p>{messages.deductionFeedbackAlreadyResolvedBody}</p>
+          {feedback.triggerId === 'T08' ? (
+            <div className="feedback-follow-action">
+              <button
+                type="button"
+                className="btn-text is-bright feedback-jump-link"
+                onClick={() => onLocate({ itemId: 'E10-B', versionId: 'v1' })}
+                data-testid="t08-open-e10b-btn"
+              >
+                {messages.deductionOpenE10BAction} →
+              </button>
+              <button
+                type="button"
+                className="btn-text is-bright feedback-jump-link"
+                onClick={() => onLocate({ itemId: 'E05-B', versionId: 'v1' })}
+                data-testid="t08-open-e05b-btn"
+              >
+                {messages.deductionOpenE05BAction} →
+              </button>
+            </div>
+          ) : null}
+
+          {feedback.triggerId === 'T09' ? (
+            <div className="feedback-follow-action">
+              <button
+                type="button"
+                className="btn-text is-bright feedback-jump-link"
+                onClick={() => onLocate({ itemId: 'E09-B', versionId: 'v1' })}
+                data-testid="t09-open-e09b-btn"
+              >
+                {messages.deductionOpenE09BAction} →
+              </button>
+              <button
+                type="button"
+                className="btn-text is-bright feedback-jump-link"
+                onClick={() => onLocate({ itemId: 'E05-B', versionId: 'v1' })}
+                data-testid="t09-open-e05b-btn"
+              >
+                {messages.deductionOpenE05BAction} →
+              </button>
+            </div>
+          ) : null}
         </div>
       );
     }
@@ -583,6 +670,55 @@ export function ComparisonRail({
             epistemicBoard.pendingHypotheses,
             'board-hypotheses',
           )}
+        </section>
+      ) : null}
+
+      {showEndgameReadiness && endgameReadiness ? (
+        <section
+          className={`endgame-readiness-section${endgameReadiness.readyForTrueEndingReport ? ' is-ready' : ''}`}
+          aria-labelledby="endgame-readiness-heading"
+          data-testid="endgame-readiness-panel"
+          data-ready={endgameReadiness.readyForTrueEndingReport ? 'true' : 'false'}
+        >
+          <div className="endgame-readiness-head">
+            <h3 id="endgame-readiness-heading" className="zone-heading">
+              {messages.endgameHeading}
+            </h3>
+            <span className="status-text" data-testid="endgame-readiness-count">
+              {messages.endgameProgressLabel}: {endgameReadiness.completedCount}/
+              {endgameReadiness.totalCount}
+            </span>
+          </div>
+          <p className="endgame-readiness-status">
+            {endgameReadiness.readyForTrueEndingReport
+              ? messages.endgameReadyTitle
+              : messages.endgameIncompleteTitle}
+          </p>
+          <p className="endgame-readiness-note">
+            {endgameReadiness.readyForTrueEndingReport
+              ? messages.endgameReadyBody
+              : messages.endgameIncompleteBody}
+          </p>
+          <ul className="endgame-pillar-list">
+            {endgameReadiness.pillars.map((pillar) => (
+              <li
+                key={pillar.id}
+                className={`endgame-pillar-row${pillar.completed ? ' is-done' : ''}`}
+                data-testid={`endgame-pillar-${pillar.id}`}
+                data-completed={pillar.completed ? 'true' : 'false'}
+              >
+                <div className="endgame-pillar-title-row">
+                  <span className="endgame-pillar-label">{pick(pillar.label)}</span>
+                  <span className="endgame-pillar-state">
+                    {pillar.completed
+                      ? messages.endgamePillarDoneTag
+                      : messages.endgamePillarPendingTag}
+                  </span>
+                </div>
+                <p className="endgame-pillar-summary">{pick(pillar.summary)}</p>
+              </li>
+            ))}
+          </ul>
         </section>
       ) : null}
 
