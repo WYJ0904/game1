@@ -12,6 +12,7 @@ import {
   filterVisibleEvidencePackages,
   getCurrentStage,
   getVisibleCategories,
+  getVisibleCeoInterviewNodes,
   getVisibleCharacterRelationships,
   getVisibleCharacters,
   getVisibleEvidenceItemDetail,
@@ -31,6 +32,7 @@ import {
   resolvePinnedItemView,
   returnToArchiveList,
   saveReaderScrollPosition,
+  selectCeoInterviewTopic,
   selectCharacter,
   selectEvidenceItem,
   selectEvidenceVersion,
@@ -278,11 +280,18 @@ export function InvestigationWorkbench({
     [state.progress, state.lawyerInterview.askedTopicIds],
   );
 
+  const visibleCeoInterviewNodes = useMemo(
+    () => getVisibleCeoInterviewNodes(state.progress, state.ceoInterview.askedTopicIds),
+    [state.progress, state.ceoInterview.askedTopicIds],
+  );
+
   const hasT01Hypothesis = state.progress.resolvedTriggerIds.includes('T01');
   const hasT02Reversal = state.progress.resolvedTriggerIds.includes('T02');
   const hasT05FinalStatement = state.progress.resolvedTriggerIds.includes('T05');
   const hasT06Disclosure = state.progress.resolvedTriggerIds.includes('T06');
+  const hasT07Confession = state.progress.resolvedTriggerIds.includes('T07');
   const hasE07BUnlocked = state.progress.unlockedItemIds.includes('E07-B');
+  const hasE10CUnlocked = state.progress.unlockedItemIds.includes('E10-C');
   const canShowRobinAlternatePortrait = isRobinAlternatePortraitUnlocked(state.progress);
   const canShowAlexAlternatePortrait = isAlexAlternatePortraitUnlocked(state.progress);
   const hasE05Unlocked = state.progress.unlockedItemIds.includes('E05-A');
@@ -326,10 +335,21 @@ export function InvestigationWorkbench({
     updateState((prev) => selectEvidenceItem(pack, prev, 'E07-B'));
   }, [pack, updateState]);
 
+  const handleOpenCeoInterview = useCallback(() => {
+    updateState((prev) => selectEvidenceItem(pack, prev, 'E10-C'));
+  }, [pack, updateState]);
+
   const handleCompareE07V1V2 = useCallback(() => {
     updateState((prev) => {
       const withV2 = selectEvidenceVersion(pack, prev, 'E07-B', 'v2');
       return setCompareVersion(pack, withV2, 'E07-B', 'v1');
+    });
+  }, [pack, updateState]);
+
+  const handleCompareE10V1V2 = useCallback(() => {
+    updateState((prev) => {
+      const withV2 = selectEvidenceVersion(pack, prev, 'E10-C', 'v2');
+      return setCompareVersion(pack, withV2, 'E10-C', 'v1');
     });
   }, [pack, updateState]);
 
@@ -478,6 +498,7 @@ export function InvestigationWorkbench({
               onOpenLawyerInterview={
                 hasE07BUnlocked ? handleOpenLawyerInterview : undefined
               }
+              onOpenCeoInterview={hasE10CUnlocked ? handleOpenCeoInterview : undefined}
               onBackToReader={() => updateState((prev) => setViewMode(prev, 'evidence'))}
             />
           ) : (
@@ -527,6 +548,17 @@ export function InvestigationWorkbench({
                   updateState((prev) => selectLawyerInterviewTopic(prev, topicId)),
                 onCompareV1AndV2: handleCompareE07V1V2,
                 onOpenElliotProfile: handleOpenElliotProfile,
+                onOpenDanielProfile: handleOpenDanielProfile,
+              }}
+              ceoInvestigation={{
+                visibleNodes: visibleCeoInterviewNodes,
+                activeTopicId: state.ceoInterview.activeTopicId,
+                askedTopicIds: state.ceoInterview.askedTopicIds,
+                hasT07Confession,
+                unlockedItemIds: state.progress.unlockedItemIds,
+                onSelectTopic: (topicId) =>
+                  updateState((prev) => selectCeoInterviewTopic(prev, topicId)),
+                onCompareV1AndV2: handleCompareE10V1V2,
                 onOpenDanielProfile: handleOpenDanielProfile,
               }}
               attachments={activeAttachments}
@@ -594,6 +626,7 @@ export function InvestigationWorkbench({
             }
             onOpenAlexProfile={handleOpenVictimProfile}
             onOpenElliotProfile={handleOpenElliotProfile}
+            onOpenDanielProfile={handleOpenDanielProfile}
           />
         </div>
       </section>

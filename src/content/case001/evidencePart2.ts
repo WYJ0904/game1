@@ -611,9 +611,9 @@ export const CASE_001_ITEMS_PART2: readonly EvidenceItem[] = [
         visibility: 'initial',
         summary: {
           'zh-CN':
-            '方案 B 独立鉴定确认：智能玻璃组件在自动运行期间发生自身电气故障与面板破裂复合事故，与外部未执行请求无因果联系。',
+            '独立工程安全鉴定确认：智能玻璃组件在自动运行期间发生自身电气故障与面板破裂复合事故，与外部未执行请求无因果联系。',
           'en-US':
-            'Independent Scheme B forensics confirm an internal electrical fault and panel fracture during the automated task—causally unrelated to the unexecuted external request.',
+            'Independent safety forensics confirm an internal electrical fault and panel fracture during the automated task—causally unrelated to the unexecuted external request.',
         },
         body: {
           'zh-CN':
@@ -880,9 +880,9 @@ export const CASE_001_ITEMS_PART2: readonly EvidenceItem[] = [
         unlockCondition: { triggersResolved: ['T07'] },
         supersedesVersionId: 'v1',
         changeReason: {
-          'zh-CN': '玩家结合现行遗嘱权益与维修风险知情记录（T07）向 CEO 提出质证。',
+          'zh-CN': '结合现行遗嘱权益与维修风险知情记录向 CEO 提出质证。',
           'en-US':
-            'Recorded after confronting Daniel with active will terms and prior maintenance risk awareness (T07).',
+            'Recorded after confronting Daniel with active will terms and prior maintenance risk awareness.',
         },
         summary: {
           'zh-CN':

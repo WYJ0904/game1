@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { getRecordMedia } from '@/app/recordMedia';
 import type {
+  CeoInterviewNode,
+  CeoInterviewTopicId,
   EvidenceCitation,
   EvidenceItemId,
   EvidenceVersion,
@@ -25,12 +27,15 @@ import {
   getEpistemicClass,
   getEpistemicLabel,
 } from './labels';
+import { AccidentForensicsPanel } from './AccidentForensicsPanel';
+import { CeoInterviewPanel } from './CeoInterviewPanel';
 import { CrimeSceneFloorPlan } from './CrimeSceneFloorPlan';
 import { CctvPlayerPanel } from './CctvPlayerPanel';
 import { ForensicReviewPanel } from './ForensicReviewPanel';
 import { LawyerContactArchivePanel } from './LawyerContactArchivePanel';
 import { LawyerInterviewPanel } from './LawyerInterviewPanel';
 import { LegalRightsDossierPanel } from './LegalRightsDossierPanel';
+import { MaintenanceWorkOrderPanel } from './MaintenanceWorkOrderPanel';
 import { PartnerInterviewPanel } from './PartnerInterviewPanel';
 import { ResearchDossierPanel } from './ResearchDossierPanel';
 import { TelemetryArchivePanel } from './TelemetryArchivePanel';
@@ -83,6 +88,17 @@ export interface LawyerMotiveReaderContext {
   readonly onOpenDanielProfile: () => void;
 }
 
+export interface CeoInvestigationReaderContext {
+  readonly visibleNodes: readonly CeoInterviewNode[];
+  readonly activeTopicId: CeoInterviewTopicId;
+  readonly askedTopicIds: readonly CeoInterviewTopicId[];
+  readonly hasT07Confession: boolean;
+  readonly unlockedItemIds: readonly EvidenceItemId[];
+  readonly onSelectTopic: (topicId: CeoInterviewTopicId) => void;
+  readonly onCompareV1AndV2: () => void;
+  readonly onOpenDanielProfile: () => void;
+}
+
 interface EvidenceReaderProps {
   readonly detail: VisibleEvidenceItemView | null;
   readonly activeVersion: EvidenceVersion | null;
@@ -96,6 +112,7 @@ interface EvidenceReaderProps {
   readonly partnerInterview?: PartnerInterviewReaderContext;
   readonly medicalResearch?: MedicalResearchReaderContext;
   readonly lawyerMotive?: LawyerMotiveReaderContext;
+  readonly ceoInvestigation?: CeoInvestigationReaderContext;
   readonly attachments: readonly VisibleAttachmentView[];
   readonly pinnedItems: readonly PinnedEvidenceItem[];
   readonly pinNotice: PinNoticeState | null;
@@ -125,6 +142,7 @@ export function EvidenceReader({
   partnerInterview,
   medicalResearch,
   lawyerMotive,
+  ceoInvestigation,
   attachments,
   pinnedItems,
   pinNotice,
@@ -175,6 +193,8 @@ export function EvidenceReader({
   const isCctvFeed = isCctvFeedItemId(item.id);
   const isPartnerInterview = item.id === 'E04-B' && partnerInterview !== undefined;
   const isLawyerInterview = item.id === 'E07-B' && lawyerMotive !== undefined;
+  const isCeoInterview = item.id === 'E10-C' && ceoInvestigation !== undefined;
+  const isE10Item = item.id === 'E10-A' || item.id === 'E10-B' || item.id === 'E10-C';
   const media = getRecordMedia(item.id);
   const pinnedForItem = pinnedItems.find((p) => p.itemId === item.id);
   const isCurrentVersionPinned = pinnedForItem?.versionId === activeVersion.versionId;
@@ -341,7 +361,10 @@ export function EvidenceReader({
               onOpenItem={onSelectItem}
               onOpenVictimProfile={onOpenVictimProfile}
             />
-          ) : isCctvFeed || isPartnerInterview || isLawyerInterview ? null : (
+          ) : isCctvFeed ||
+            isPartnerInterview ||
+            isLawyerInterview ||
+            isCeoInterview ? null : (
             <div className="stage-plate-wrap">
               <img
                 src={media.src}
@@ -433,6 +456,96 @@ export function EvidenceReader({
               unlockedItemIds={lawyerMotive?.unlockedItemIds ?? []}
               pinnedItems={pinnedItems}
               onTogglePinE07A={() => onTogglePin('E07-A', 'v1')}
+              onOpenEvidence={(targetItemId, targetVersionId) =>
+                onSelectItem(targetItemId, targetVersionId)
+              }
+            />
+          ) : null}
+
+          {isE10Item && ceoInvestigation ? (
+            <nav
+              className="e10-companion-bar"
+              aria-label={messages.e10CompanionBarLabel}
+              data-testid="e10-companion-bar"
+            >
+              <div className="e10-companion-tabs">
+                {ceoInvestigation.unlockedItemIds.includes('E10-A') ? (
+                  <button
+                    type="button"
+                    className={`archival-filter-tab${item.id === 'E10-A' ? ' active' : ''}`}
+                    aria-pressed={item.id === 'E10-A'}
+                    data-testid="e10-companion-tab-E10-A"
+                    onClick={() => onSelectItem('E10-A', 'v1')}
+                  >
+                    {messages.e10CompanionMgmtTab}
+                  </button>
+                ) : null}
+                {ceoInvestigation.unlockedItemIds.includes('E10-B') ? (
+                  <button
+                    type="button"
+                    className={`archival-filter-tab${item.id === 'E10-B' ? ' active' : ''}`}
+                    aria-pressed={item.id === 'E10-B'}
+                    data-testid="e10-companion-tab-E10-B"
+                    onClick={() => onSelectItem('E10-B', 'v1')}
+                  >
+                    {messages.e10CompanionDeviceTab}
+                  </button>
+                ) : null}
+                {ceoInvestigation.unlockedItemIds.includes('E10-C') ? (
+                  <button
+                    type="button"
+                    className={`archival-filter-tab${item.id === 'E10-C' ? ' active' : ''}`}
+                    aria-pressed={item.id === 'E10-C'}
+                    data-testid="e10-companion-tab-E10-C"
+                    onClick={() => onSelectItem('E10-C')}
+                  >
+                    {messages.e10CompanionInterviewTab}
+                  </button>
+                ) : null}
+              </div>
+              <p className="e10-companion-hint">{messages.e10CompanionScopeHint}</p>
+            </nav>
+          ) : null}
+
+          {isCeoInterview && ceoInvestigation ? (
+            <CeoInterviewPanel
+              visibleNodes={ceoInvestigation.visibleNodes}
+              activeTopicId={ceoInvestigation.activeTopicId}
+              askedTopicIds={ceoInvestigation.askedTopicIds}
+              hasT07Confession={ceoInvestigation.hasT07Confession}
+              pinnedItems={pinnedItems}
+              unlockedItemIds={ceoInvestigation.unlockedItemIds}
+              onSelectTopic={ceoInvestigation.onSelectTopic}
+              onOpenEvidence={(targetItemId, targetVersionId) =>
+                onSelectItem(targetItemId, targetVersionId)
+              }
+              onPinStatementVersion={(versionId) => {
+                if (pinnedForItem && pinnedForItem.versionId !== versionId) {
+                  onReplacePin('E10-C', versionId);
+                } else {
+                  onTogglePin('E10-C', versionId);
+                }
+              }}
+              onCompareV1AndV2={ceoInvestigation.onCompareV1AndV2}
+              onOpenDanielProfile={ceoInvestigation.onOpenDanielProfile}
+            />
+          ) : null}
+
+          {item.id === 'E09-A' ? (
+            <MaintenanceWorkOrderPanel
+              unlockedItemIds={ceoInvestigation?.unlockedItemIds ?? []}
+              pinnedItems={pinnedItems}
+              onTogglePinE09A={() => onTogglePin('E09-A', 'v1')}
+              onOpenEvidence={(targetItemId, targetVersionId) =>
+                onSelectItem(targetItemId, targetVersionId)
+              }
+              onOpenDanielProfile={ceoInvestigation?.onOpenDanielProfile ?? (() => {})}
+            />
+          ) : null}
+
+          {item.id === 'E09-B' ? (
+            <AccidentForensicsPanel
+              unlockedItemIds={ceoInvestigation?.unlockedItemIds ?? []}
               onOpenEvidence={(targetItemId, targetVersionId) =>
                 onSelectItem(targetItemId, targetVersionId)
               }
