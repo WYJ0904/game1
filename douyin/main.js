@@ -408,5 +408,8 @@ dy.onLifecycleChange(function (state) {
   }
   switchScene(state.scene ?? 'feed');
   if (readyCalled && state.type === 'show') setTimeout(prefetchDetailIfFeed, 0);
-  invalidate();
+  if (frameId === null) {
+    last = performance.now();
+    frameId = requestAnimationFrame(frame);
+  }
 });

@@ -44,7 +44,7 @@ export function createScene() {
     },
     onPointer(type, point, event) {
       controller.onPointer(type, point, event);
-      if (type !== 'pointermove') hostApp?.invalidate?.();
+      hostApp?.invalidate?.();
     },
     render(ctx) {
       controller.render(ctx);

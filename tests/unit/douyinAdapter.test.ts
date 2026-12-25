@@ -16,6 +16,7 @@ import {
 } from '../../douyin/core/detailView';
 
 function createMockCanvasContext() {
+  const drawnText: string[] = [];
   const ctx: Record<string, unknown> = {
     canvas: { width: 720, height: 1560 },
     fillStyle: '#000000',
@@ -35,7 +36,9 @@ function createMockCanvasContext() {
     lineTo: () => {},
     fillRect: () => {},
     strokeRect: () => {},
-    fillText: () => {},
+    fillText: (text: string) => {
+      drawnText.push(String(text));
+    },
     stroke: () => {},
     fill: () => {},
     setTransform: () => {},
@@ -43,11 +46,11 @@ function createMockCanvasContext() {
     drawImage: () => {},
     measureText: (text: string) => ({ width: text.length * 10 }),
   };
-  return ctx as unknown as CanvasRenderingContext2D;
+  return { ctx: ctx as unknown as CanvasRenderingContext2D, drawnText };
 }
 
 function createHarness() {
-  const ctx = createMockCanvasContext();
+  const { ctx, drawnText } = createMockCanvasContext();
   const host: DetailHostApp = {
     W: 720,
     H: 1560,
@@ -59,7 +62,10 @@ function createHarness() {
   };
   const ctrl = createDetailController(CASE_001_CONTENT_PACK);
   ctrl.mount(host);
-  const frame = () => ctrl.render(ctx);
+  const frame = () => {
+    drawnText.length = 0;
+    ctrl.render(ctx);
+  };
   const tap = (id: string) => {
     frame();
     const ok = ctrl.tapHit(id);
@@ -143,7 +149,15 @@ function createHarness() {
     tap('report:submit');
     return ctrl.getState().closingReport.activeEnding;
   };
-  return { ctrl, frame, tap, dismissBriefing, pinAndSubmit, fillAndSubmitReport };
+  return {
+    ctrl,
+    frame,
+    tap,
+    dismissBriefing,
+    pinAndSubmit,
+    fillAndSubmitReport,
+    drawnText,
+  };
 }
 
 function resolveAllUpToPreConfession(
@@ -349,29 +363,100 @@ describe('Douyin Canvas 2D runtime adapter (shared Case 001 engine)', () => {
     expect(ctrl.getState().closingReport.activeEnding).toBeNull();
   });
 
-  it('supports CCTV keyframe sequence, zoom, compare, transcript, and media error fallback', () => {
-    const { ctrl, frame, tap, dismissBriefing } = createHarness();
+  it('supports honest CCTV keyframe sequences, default-collapsed fair clues, no E03-B autoplay, and error auto-fallback', () => {
+    const { ctrl, frame, tap, dismissBriefing, drawnText } = createHarness();
     dismissBriefing();
+
+    // --- E03-A ---
     tap('tab:records');
     tap('record:E03-A');
     expect(ctrl.getActiveTab()).toBe('reader');
+    const e03aInitText = drawnText.join('\n');
+    expect(e03aInitText).toContain('案发监控关键帧序列');
+    expect(e03aInitText).not.toContain('连续监控录像');
+    // Clue-revealing summary/body/keyFields MUST be collapsed by default
+    expect(e03aInitText).not.toContain('抬腕轻触');
+    expect(e03aInitText).not.toContain('动作特征');
+    expect(ctrl.getHitIds()).toContain('cctv:step:E03-A');
+    expect(ctrl.getHitIds()).not.toContain('cctv:play:E03-A');
 
-    // Play & advance timer
-    tap('cctv:play:E03-A');
+    // Auto-step (honest keyframe stepping) advances E03-A
+    tap('cctv:step:E03-A');
     expect(ctrl.update(1.7)).toBe(true);
     frame();
 
-    // Direct frame switch, zoom cycle, dual compare, transcript
+    // Direct frame switch, zoom cycle, dual compare
     tap('cctv:frame:E03-A:2');
     tap('cctv:zoom:E03-A');
     tap('cctv:compare:E03-A');
-    tap('cctv:transcript:E03-A');
 
-    // Force media error and confirm graceful retry hit appears
-    const src = DOUYIN_CCTV_SPECS['E03-A'].keyframes[2]!.src;
-    ctrl.forceMediaError(src);
+    // Force media error while transcript is STILL collapsed -> MUST auto-expand full equivalent evidence
+    const srcA = DOUYIN_CCTV_SPECS['E03-A'].keyframes[2]!.src;
+    ctrl.forceMediaError(srcA);
     frame();
     expect(ctrl.getHitIds().some((id) => id.endsWith(':retry'))).toBe(true);
+    expect(drawnText.join('\n')).toContain('抬腕轻触');
+    expect(drawnText.join('\n')).toContain('动作特征');
+
+    // Retry clears error and returns to collapsed default since user hadn't manually toggled open
+    ctrl.retryMedia(srcA);
+    frame();
+    expect(drawnText.join('\n')).not.toContain('动作特征');
+
+    // Player can actively expand & collapse E03-A transcript
+    tap('cctv:transcript:E03-A');
+    expect(drawnText.join('\n')).toContain('动作特征');
+    tap('cctv:transcript:E03-A');
+    expect(drawnText.join('\n')).not.toContain('动作特征');
+
+    // --- E03-B ---
+    tap('tab:records');
+    tap('record:E03-B');
+    const e03bInitText = drawnText.join('\n');
+    expect(e03bInitText).toContain('历史监控关键帧序列');
+    expect(e03bInitText).toContain('未记录精确时刻');
+    expect(e03bInitText).not.toContain('反戴手表');
+    expect(e03bInitText).not.toContain('动作特征');
+    // E03-B MUST have NO play, pause, or autoplay control
+    expect(ctrl.getHitIds()).not.toContain('cctv:play:E03-B');
+    expect(ctrl.getHitIds()).not.toContain('cctv:step:E03-B');
+    expect(ctrl.update(5.0)).toBe(false);
+
+    // Frame-by-frame review works on E03-B
+    tap('cctv:next:E03-B');
+    tap('cctv:prev:E03-B');
+    tap('cctv:frame:E03-B:3');
+    tap('cctv:zoom:E03-B');
+    tap('cctv:compare:E03-B');
+
+    // Error auto-expands E03-B equivalent evidence
+    const srcB = DOUYIN_CCTV_SPECS['E03-B'].keyframes[3]!.src;
+    ctrl.forceMediaError(srcB);
+    frame();
+    expect(drawnText.join('\n')).toContain('反戴手表');
+    expect(ctrl.getHitIds().some((id) => id.endsWith(':retry'))).toBe(true);
+  });
+
+  it('synchronizes scrollY and hitboxes in the same frame when content height shrinks', () => {
+    const { ctrl, frame, tap, dismissBriefing, drawnText } = createHarness();
+    dismissBriefing();
+    tap('tab:report');
+    // Expand full evidence picker to make content tall
+    tap('report:picker-toggle');
+    // Real pointer drag to scroll deep down
+    ctrl.onPointer('pointerdown', { x: 360, y: 1200 }, { pointerId: 1 });
+    ctrl.onPointer('pointermove', { x: 360, y: 200 }, { pointerId: 1 });
+    ctrl.onPointer('pointerup', { x: 360, y: 200 }, { pointerId: 1 });
+    frame();
+    // Collapse picker via chrome tab toggle / report picker — content shrinks abruptly!
+    tap('tab:report');
+    // Re-open report and confirm submit hit is cleanly reachable after re-render
+    tap('report:picker-toggle');
+    expect(ctrl.getHitIds()).toContain('report:submit');
+    // Switching back to records and reader stays synchronized
+    tap('tab:records');
+    expect(drawnText.length).toBeGreaterThan(0);
+    expect(ctrl.getHitIds()).toContain('record:E01-A');
   });
 
   it('supports preset notes without free text, locale switch without state loss, and progressive hints', () => {

@@ -157,7 +157,7 @@ export interface DetailHostApp {
 }
 
 interface CctvUiState {
-  playing: boolean;
+  autoStepping: boolean;
   timer: number;
   frameIdx: number;
   zoom: 1 | 2 | 3;
@@ -232,7 +232,7 @@ export function createDetailController(
 
   const cctvState: Record<'E03-A' | 'E03-B', CctvUiState> = {
     'E03-A': {
-      playing: false,
+      autoStepping: false,
       timer: 0,
       frameIdx: 0,
       zoom: 1,
@@ -242,7 +242,7 @@ export function createDetailController(
       transcriptOpen: false,
     },
     'E03-B': {
-      playing: false,
+      autoStepping: false,
       timer: 0,
       frameIdx: 0,
       zoom: 1,
@@ -459,27 +459,28 @@ export function createDetailController(
 
     // Brand wordmark
     ctx.font = makeFont(24, 500, ff);
+    const brandText = isZh ? '裂痕档案' : 'CASE FRACTURE';
     ctx.fillStyle = PALETTE.inkPrimary;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText(isZh ? '裂痕档案' : 'CASE FRACTURE', left, top + barH / 2);
-
-    // Stage meta
-    if (stage) {
-      ctx.font = makeFont(14, 450, ff);
-      ctx.fillStyle = PALETTE.inkSecondary;
-      ctx.fillText(
-        `${isZh ? '阶段' : 'S'} ${stage.order}`,
-        left + (isZh ? 116 : 190),
-        top + barH / 2 + 1,
-      );
-    }
+    ctx.fillText(brandText, left, top + barH / 2);
+    const brandW = ctx.measureText(brandText).width;
 
     // Right inline text actions: 提示 | 指引 | 中/EN
     const btnW = 68;
     const langR: Rect = { x: left + width - btnW, y: top + 5, w: btnW, h: 44 };
     const guideR: Rect = { x: langR.x - btnW - 4, y: top + 5, w: btnW, h: 44 };
     const hintR: Rect = { x: guideR.x - btnW - 4, y: top + 5, w: btnW, h: 44 };
+
+    // Stage meta (only render when space permits without overlapping buttons)
+    if (stage) {
+      const stageX = left + brandW + 14;
+      if (stageX + 48 < hintR.x) {
+        ctx.font = makeFont(15, 450, ff);
+        ctx.fillStyle = PALETTE.inkSecondary;
+        ctx.fillText(`${isZh ? '阶段' : 'S'} ${stage.order}`, stageX, top + barH / 2 + 1);
+      }
+    }
     drawTextAction(ctx, hintR, isZh ? '提示' : 'Hint', ff, {
       active: hintsOpen,
       fontSize: 18,
@@ -1043,7 +1044,7 @@ export function createDetailController(
     x: number,
     y: number,
     w: number,
-  ): number {
+  ): { endY: number; hasLoadError: boolean } {
     const ff = fontFamily();
     const isZh = locale === 'zh-CN';
     const m = msg();
@@ -1052,34 +1053,58 @@ export function createDetailController(
     const frame = spec.keyframes[ui.frameIdx] ?? spec.keyframes[0]!;
     const otherId: 'E03-A' | 'E03-B' = feedId === 'E03-A' ? 'E03-B' : 'E03-A';
     const otherUnlocked = state.progress.unlockedItemIds.includes(otherId);
+    const otherSpec = DOUYIN_CCTV_SPECS[otherId];
+    const otherFrame =
+      otherSpec.keyframes[cctvState[otherId].frameIdx] ?? otherSpec.keyframes[0]!;
+
+    const mainFailed = imageCache.get(frame.src).status === 'error';
+    const compareOtherFailed =
+      ui.compareMode &&
+      otherUnlocked &&
+      imageCache.get(otherFrame.src).status === 'error';
+    const hasLoadError = mainFailed || compareOtherFailed;
 
     let curY = y;
-    const modeLabel = spec.isHistorical ? m.cctvModeKeyframesLabel : m.cctvModeVideoLabel;
-    ctx.font = makeFont(14, 500, ff);
-    ctx.fillStyle = PALETTE.inkMuted;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    ctx.fillText(
-      `${spec.cameraCode} · ${modeLabel} · ${frame.indexLabel}/0${spec.keyframes.length}`,
+    const modeLabel = spec.isHistorical
+      ? isZh
+        ? '历史监控关键帧序列（非连续录像）'
+        : 'Historical Keyframes (Still Sequence)'
+      : isZh
+        ? '案发监控关键帧序列（非连续录像）'
+        : 'Incident Keyframes (Still Sequence)';
+    curY = drawTextLines(
+      ctx,
+      wrapText(
+        ctx,
+        `${spec.cameraCode} · ${modeLabel} · ${frame.indexLabel}/0${spec.keyframes.length}`,
+        w,
+        makeFont(15, 500, ff),
+      ),
       x,
       curY,
+      22,
+      PALETTE.inkMuted,
+      makeFont(15, 500, ff),
     );
-    curY += 24;
+    curY += 6;
 
     if (ui.compareMode && otherUnlocked) {
-      const otherSpec = DOUYIN_CCTV_SPECS[otherId];
-      const otherFrame =
-        otherSpec.keyframes[cctvState[otherId].frameIdx] ?? otherSpec.keyframes[0]!;
       const colW = Math.floor((w - 8) / 2);
       const colH = Math.round(colW * 0.62);
       const r1: Rect = { x, y: curY, w: colW, h: colH };
       const r2: Rect = { x: x + colW + 8, y: curY, w: colW, h: colH };
       cctvViewportRect = null;
+      const cap1 = spec.isHistorical
+        ? `${feedId} · ${isZh ? '未记录时刻' : 'Unrecorded'} #${frame.indexLabel}`
+        : `${feedId} · ${isZh ? '关键帧' : 'Frame'} #${frame.indexLabel}`;
+      const cap2 = otherSpec.isHistorical
+        ? `${otherId} · ${isZh ? '未记录时刻' : 'Unrecorded'} #${otherFrame.indexLabel}`
+        : `${otherId} · ${isZh ? '关键帧' : 'Frame'} #${otherFrame.indexLabel}`;
       drawMediaPlate(
         ctx,
         r1,
         frame.src,
-        `${feedId} · #${frame.indexLabel}`,
+        cap1,
         `cctv:${feedId}:cmp1`,
         false,
         ui.zoom,
@@ -1090,7 +1115,7 @@ export function createDetailController(
         ctx,
         r2,
         otherFrame.src,
-        `${otherId} · #${otherFrame.indexLabel}`,
+        cap2,
         `cctv:${otherId}:cmp2`,
         false,
         1,
@@ -1102,7 +1127,9 @@ export function createDetailController(
       const vh = Math.round(w * 0.5625);
       const vr: Rect = { x, y: curY, w, h: vh };
       cctvViewportRect = vr;
-      const cap = `${spec.isHistorical ? m.cctvTimestampHistorical : m.cctvTimestampIncident} · #${frame.indexLabel} · ${ui.zoom}×`;
+      const cap = spec.isHistorical
+        ? `${m.cctvTimestampHistorical} · #${frame.indexLabel} · ${ui.zoom}×`
+        : `${m.cctvTimestampIncident} · ${isZh ? '关键帧' : 'Frame'} #${frame.indexLabel} · ${ui.zoom}×`;
       drawMediaPlate(
         ctx,
         vr,
@@ -1117,28 +1144,38 @@ export function createDetailController(
       curY += vh + 10;
     }
 
-    // Playback / frame / zoom / compare controls (all >= 48px high)
+    // E03-B MUST have NO play/pause/autoplay (frame-by-frame only).
+    // E03-A clearly labels stepping as Auto Step (not continuous video playback).
     const controls: Array<{
       id: string;
       label: string;
       active?: boolean;
       onTap: () => void;
-    }> = [
-      {
-        id: `cctv:play:${feedId}`,
-        label: ui.playing ? m.cctvPauseAction : m.cctvPlayAction,
-        active: ui.playing,
+    }> = [];
+    if (!spec.isHistorical) {
+      controls.push({
+        id: `cctv:step:${feedId}`,
+        label: ui.autoStepping
+          ? isZh
+            ? '暂停翻帧'
+            : 'Pause'
+          : isZh
+            ? '自动翻帧'
+            : 'Auto Step',
+        active: ui.autoStepping,
         onTap: () => {
-          ui.playing = !ui.playing;
+          ui.autoStepping = !ui.autoStepping;
           ui.timer = 0;
           app?.invalidate();
         },
-      },
+      });
+    }
+    controls.push(
       {
         id: `cctv:prev:${feedId}`,
         label: m.cctvPrevFrameAction,
         onTap: () => {
-          ui.playing = false;
+          ui.autoStepping = false;
           ui.frameIdx = (ui.frameIdx - 1 + spec.keyframes.length) % spec.keyframes.length;
           app?.invalidate();
         },
@@ -1147,7 +1184,7 @@ export function createDetailController(
         id: `cctv:next:${feedId}`,
         label: m.cctvNextFrameAction,
         onTap: () => {
-          ui.playing = false;
+          ui.autoStepping = false;
           ui.frameIdx = (ui.frameIdx + 1) % spec.keyframes.length;
           app?.invalidate();
         },
@@ -1163,7 +1200,7 @@ export function createDetailController(
           app?.invalidate();
         },
       },
-    ];
+    );
     if (otherUnlocked) {
       controls.push({
         id: `cctv:compare:${feedId}`,
@@ -1210,59 +1247,56 @@ export function createDetailController(
         underlineColor: PALETTE.accentRed,
       });
       addHit(hits, `cctv:frame:${feedId}:${i}`, fr, () => {
-        ui.playing = false;
+        ui.autoStepping = false;
         ui.frameIdx = i;
         app?.invalidate();
       });
     });
-    curY += 50;
+    curY += 52;
 
-    // Non-spoiler disclaimer + caption toggle
+    // Honest non-spoiler disclaimer (zero video pretense, zero fabricated historical timestamps)
     const disc = spec.isHistorical
-      ? m.cctvDurationDisclaimerHistorical
-      : m.cctvDurationDisclaimerIncident;
+      ? isZh
+        ? '归档仅留存 4 张历史关键帧，非连续录像，未记录精确时刻，仅支持逐帧查阅。放大后可拖动查看局部细节。'
+        : 'Archive retains 4 historical keyframes only—not continuous video, with no exact recorded timestamp. Frame-by-frame review only. Drag when zoomed.'
+      : isZh
+        ? '抖音版以 4 张案发当晚监控关键帧序列呈现（非连续录像），截取自约 21:10；访客全程停留时间（21:10—21:17）见校对时间日志 E03-C。放大后可拖动查看细节。'
+        : 'Douyin edition presents 4 incident-night CCTV keyframes (still sequence, not continuous video) excerpted around ~21:10; see E03-C for total stay (21:10–21:17). Drag when zoomed.';
     curY = drawTextLines(
       ctx,
-      wrapText(ctx, disc, w, makeFont(14, 450, ff)),
+      wrapText(ctx, disc, w, makeFont(15, 450, ff)),
       x,
       curY,
-      20,
+      22,
       PALETTE.inkSecondary,
-      makeFont(14, 450, ff),
+      makeFont(15, 450, ff),
     );
-    const transR: Rect = { x, y: curY + 6, w: w, h: 44 };
-    drawTextAction(
-      ctx,
-      transR,
-      ui.transcriptOpen ? m.cctvTranscriptHideAction : m.cctvTranscriptShowAction,
-      ff,
-      { align: 'left', bright: ui.transcriptOpen, fontSize: 16 },
-    );
-    addHit(hits, `cctv:transcript:${feedId}`, transR, () => {
-      ui.transcriptOpen = !ui.transcriptOpen;
-      app?.invalidate();
-    });
-    curY += 48;
 
-    if (ui.transcriptOpen) {
+    if (hasLoadError) {
+      curY += 8;
+      const errStartY = curY;
       curY = drawTextLines(
         ctx,
         wrapText(
           ctx,
-          `${m.cctvTranscriptNotice}\n${pick(frame.alt)}`,
-          w - 16,
-          makeFont(15, 450, ff),
+          isZh
+            ? '关键帧图像加载失败，已自动展开完整等效证据，仍可在上方点击「重试加载」。'
+            : 'Keyframe image failed to load. Full equivalent evidence is expanded automatically; retry remains available above.',
+          w - 24,
+          makeFont(16, 500, ff),
         ),
-        x + 8,
-        curY + 4,
-        22,
-        PALETTE.inkMuted,
-        makeFont(15, 450, ff),
+        x + 12,
+        curY + 10,
+        24,
+        PALETTE.accentRed,
+        makeFont(16, 500, ff),
       );
-      curY += 8;
+      curY += 10;
+      ctx.strokeStyle = PALETTE.accentRed;
+      ctx.strokeRect(x + 0.5, errStartY + 0.5, w - 1, curY - errStartY - 1);
     }
 
-    return curY + 10;
+    return { endY: curY + 12, hasLoadError };
   }
 
   function renderInterviewSection(
@@ -1550,8 +1584,18 @@ export function createDetailController(
     curY += 8;
 
     // Media area: CCTV sequence, Floorplan schematic, or Portrait/Atmospheric plate
-    if (isCctvItem(detail.item.id)) {
-      curY = renderCctvBlock(ctx, detail.item.id, x, curY, w);
+    const isCctv = isCctvItem(detail.item.id);
+    let cctvLoadError = false;
+    if (isCctv) {
+      const cctvRes = renderCctvBlock(
+        ctx,
+        detail.item.id as 'E03-A' | 'E03-B',
+        x,
+        curY,
+        w,
+      );
+      curY = cctvRes.endY;
+      cctvLoadError = cctvRes.hasLoadError;
     } else if (detail.item.id === 'E01-B') {
       const fpR: Rect = { x, y: curY, w, h: Math.round(w * 0.56) };
       const hotspots = drawFloorplanSchematic(ctx, fpR, detail.item.id, ff, locale);
@@ -1715,12 +1759,12 @@ export function createDetailController(
       curY += 50;
     }
 
-    // Source & timestamp
+    // Source & timestamp (always visible & non-spoiling)
     curY = drawTextLines(
       ctx,
       wrapText(
         ctx,
-        `${m.readerSourceLabel}: ${sanitizePlayerText(pick(detail.item.source))}\n${m.readerTimeLabel}: ${version.recordedAt}`,
+        `${m.readerSourceLabel}: ${sanitizePlayerText(pick(detail.item.source))}\n${m.readerTimeLabel}: ${isCctv && detail.item.id === 'E03-B' ? (isZh ? '案发前两周 · 未记录精确时刻' : 'Two weeks prior · time unrecorded') : version.recordedAt}`,
         w,
         makeFont(15, 450, ff),
       ),
@@ -1734,55 +1778,197 @@ export function createDetailController(
     drawHairline(ctx, x, curY, w);
     curY += 14;
 
-    // Summary & full paragraphs
-    curY = drawTextLines(
-      ctx,
-      wrapText(ctx, pick(version.summary), w, makeFont(20, 400, ff)),
-      x,
-      curY,
-      30,
-      PALETTE.inkPrimary,
-      makeFont(20, 400, ff),
-    );
-    curY += 12;
-    curY = drawTextLines(
-      ctx,
-      wrapText(ctx, sanitizePlayerText(pick(version.body)), w, makeFont(18, 400, ff)),
-      x,
-      curY,
-      28,
-      PALETTE.inkMuted,
-      makeFont(18, 400, ff),
-    );
-    curY += 10;
+    if (isCctv) {
+      // Fair deduction rule: E03-A/B text equivalent, gesture features, and clue-revealing
+      // body are collapsed by default. Players may actively toggle open, and image load
+      // failure automatically expands full equivalent evidence so progress is never blocked.
+      const feedId = detail.item.id as 'E03-A' | 'E03-B';
+      const ui = cctvState[feedId];
+      const spec = DOUYIN_CCTV_SPECS[feedId];
+      const frame = spec.keyframes[ui.frameIdx] ?? spec.keyframes[0]!;
+      const expanded = ui.transcriptOpen || cctvLoadError;
 
-    // Key structured fields
-    if (version.keyFields && version.keyFields.length > 0) {
-      curY += 8;
-      drawHairline(ctx, x, curY, w);
+      const toggleLabel = expanded
+        ? isZh
+          ? cctvLoadError && !ui.transcriptOpen
+            ? '▾ 等效文字记录与档案正文（因加载失败自动展开）'
+            : '▾ 收起等效文字记录与档案正文'
+          : cctvLoadError && !ui.transcriptOpen
+            ? '▾ Text Equivalent & Record Body (Auto-expanded on error)'
+            : '▾ Hide Text Equivalent & Record Body'
+        : isZh
+          ? '▸ 展开等效文字记录与档案正文（辅助阅读 / 无障碍）'
+          : '▸ Show Text Equivalent & Record Body (Accessibility)';
+      const toggleLines = wrapText(ctx, toggleLabel, w - 20, makeFont(17, 500, ff));
+      const toggleH = Math.max(48, toggleLines.length * 24 + 20);
+      const transR: Rect = { x, y: curY, w, h: toggleH };
+      ctx.fillStyle = expanded ? PALETTE.bgSurface : PALETTE.bgCanvas;
+      ctx.fillRect(transR.x, transR.y, transR.w, transR.h);
+      ctx.strokeStyle = cctvLoadError
+        ? PALETTE.accentRed
+        : expanded
+          ? PALETTE.ruleActive
+          : PALETTE.borderHairline;
+      ctx.strokeRect(transR.x + 0.5, transR.y + 0.5, transR.w - 1, transR.h - 1);
+      drawTextLines(
+        ctx,
+        toggleLines,
+        x + 12,
+        curY + 10,
+        24,
+        expanded ? PALETTE.inkPrimary : PALETTE.inkMuted,
+        makeFont(17, 500, ff),
+      );
+      addHit(hits, `cctv:transcript:${feedId}`, transR, () => {
+        ui.transcriptOpen = !ui.transcriptOpen;
+        app?.invalidate();
+      });
+      curY += toggleH + 10;
+
+      if (expanded) {
+        const panelStart = curY;
+        const noteText =
+          feedId === 'E03-A'
+            ? isZh
+              ? `${m.cctvTranscriptNotice}\n抖音版说明：E03-A 以 4 张案发当晚监控关键帧序列呈现（非连续录像）。\n当前帧：${pick(frame.alt)}`
+              : `${m.cctvTranscriptNotice}\nDouyin edition note: E03-A uses 4 incident-night keyframes (still sequence, not continuous video).\nCurrent frame: ${pick(frame.alt)}`
+            : `${m.cctvTranscriptNotice}\n${isZh ? '当前帧：' : 'Current frame: '}${pick(frame.alt)}`;
+        curY = drawTextLines(
+          ctx,
+          wrapText(ctx, noteText, w - 24, makeFont(15, 450, ff)),
+          x + 12,
+          curY + 10,
+          22,
+          PALETTE.inkSecondary,
+          makeFont(15, 450, ff),
+        );
+        curY += 10;
+        curY = drawTextLines(
+          ctx,
+          wrapText(ctx, pick(version.summary), w - 24, makeFont(19, 400, ff)),
+          x + 12,
+          curY,
+          28,
+          PALETTE.inkPrimary,
+          makeFont(19, 400, ff),
+        );
+        curY += 10;
+        curY = drawTextLines(
+          ctx,
+          wrapText(
+            ctx,
+            sanitizePlayerText(pick(version.body)),
+            w - 24,
+            makeFont(17, 400, ff),
+          ),
+          x + 12,
+          curY,
+          26,
+          PALETTE.inkMuted,
+          makeFont(17, 400, ff),
+        );
+        if (version.keyFields && version.keyFields.length > 0) {
+          curY += 10;
+          drawHairline(ctx, x + 12, curY, w - 24);
+          curY += 10;
+          curY = drawTextLines(
+            ctx,
+            [m.readerFieldsHeading],
+            x + 12,
+            curY,
+            24,
+            PALETTE.inkSecondary,
+            makeFont(15, 500, ff),
+          );
+          curY += 6;
+          for (const kf of version.keyFields) {
+            const line = `${pick(kf.label)}: ${pick(kf.value)}`;
+            curY = drawTextLines(
+              ctx,
+              wrapText(ctx, line, w - 24, makeFont(16, 450, ff)),
+              x + 12,
+              curY,
+              24,
+              PALETTE.inkPrimary,
+              makeFont(16, 450, ff),
+            );
+            curY += 6;
+          }
+        }
+        curY += 10;
+        ctx.strokeStyle = PALETTE.borderHairline;
+        ctx.strokeRect(x + 0.5, panelStart + 0.5, w - 1, curY - panelStart - 1);
+        curY += 12;
+      } else {
+        curY = drawTextLines(
+          ctx,
+          wrapText(
+            ctx,
+            isZh
+              ? '提示：请先通过上方关键帧、放大拖拽与双画面对照自行观察；如需辅助阅读可主动展开等效文字记录。'
+              : 'Tip: inspect the keyframes with zoom, drag, and dual compare first. Expand the text equivalent only if needed.',
+            w,
+            makeFont(15, 450, ff),
+          ),
+          x,
+          curY + 2,
+          22,
+          PALETTE.inkSecondary,
+          makeFont(15, 450, ff),
+        );
+        curY += 12;
+      }
+    } else {
+      // Summary & full paragraphs
+      curY = drawTextLines(
+        ctx,
+        wrapText(ctx, pick(version.summary), w, makeFont(20, 400, ff)),
+        x,
+        curY,
+        30,
+        PALETTE.inkPrimary,
+        makeFont(20, 400, ff),
+      );
       curY += 12;
       curY = drawTextLines(
         ctx,
-        [m.readerFieldsHeading],
+        wrapText(ctx, sanitizePlayerText(pick(version.body)), w, makeFont(18, 400, ff)),
         x,
         curY,
-        24,
-        PALETTE.inkSecondary,
-        makeFont(15, 500, ff),
+        28,
+        PALETTE.inkMuted,
+        makeFont(18, 400, ff),
       );
-      curY += 6;
-      for (const kf of version.keyFields) {
-        const line = `${pick(kf.label)}: ${pick(kf.value)}`;
+      curY += 10;
+
+      // Key structured fields
+      if (version.keyFields && version.keyFields.length > 0) {
+        curY += 8;
+        drawHairline(ctx, x, curY, w);
+        curY += 12;
         curY = drawTextLines(
           ctx,
-          wrapText(ctx, line, w, makeFont(16, 450, ff)),
+          [m.readerFieldsHeading],
           x,
           curY,
           24,
-          PALETTE.inkPrimary,
-          makeFont(16, 450, ff),
+          PALETTE.inkSecondary,
+          makeFont(15, 500, ff),
         );
         curY += 6;
+        for (const kf of version.keyFields) {
+          const line = `${pick(kf.label)}: ${pick(kf.value)}`;
+          curY = drawTextLines(
+            ctx,
+            wrapText(ctx, line, w, makeFont(16, 450, ff)),
+            x,
+            curY,
+            24,
+            PALETTE.inkPrimary,
+            makeFont(16, 450, ff),
+          );
+          curY += 6;
+        }
       }
     }
 
@@ -2254,9 +2440,11 @@ export function createDetailController(
 
       const nodePos = new Map<CharacterId, { px: number; py: number }>();
       for (const n of graph.nodes) {
+        const rawX = x + (n.x / 1000) * w;
+        const rawY = curY + (n.y / 600) * gh;
         nodePos.set(n.id, {
-          px: x + (n.x / 1000) * w,
-          py: curY + (n.y / 600) * gh,
+          px: Math.max(x + 60, Math.min(x + w - 60, rawX)),
+          py: Math.max(curY + 30, Math.min(curY + gh - 30, rawY)),
         });
       }
 
@@ -2577,6 +2765,10 @@ export function createDetailController(
     let fx = x;
     for (const opt of filterOpts) {
       const fw = Math.max(76, opt.label.length * 16 + 20);
+      if (fx + fw > x + w && fx > x) {
+        fx = x;
+        curY += 48;
+      }
       const fr: Rect = { x: fx, y: curY, w: fw, h: 44 };
       drawTextAction(ctx, fr, opt.label, ff, {
         active: f.eventType === opt.id,
@@ -2939,7 +3131,12 @@ export function createDetailController(
         let bx = x;
         for (const cit of note.citations) {
           const cl = `${cit.itemId}@${cit.versionId}`;
-          const cr: Rect = { x: bx, y: curY + 4, w: 120, h: 38 };
+          const cw = 128;
+          if (bx + cw > x + w && bx > x) {
+            bx = x;
+            curY += 42;
+          }
+          const cr: Rect = { x: bx, y: curY + 4, w: cw, h: 38 };
           drawTextAction(ctx, cr, cl, ff, {
             align: 'left',
             bright: true,
@@ -2950,9 +3147,9 @@ export function createDetailController(
             scrollY = 0;
             app?.invalidate();
           });
-          bx += 126;
+          bx += cw + 8;
         }
-        curY += 40;
+        curY += 44;
       }
       const delR: Rect = { x: x + w - 80, y: curY, w: 80, h: 40 };
       drawTextAction(ctx, delR, isZh ? '删除' : 'Delete', ff, {
@@ -3480,22 +3677,27 @@ export function createDetailController(
     return curY + 40;
   }
 
-  function render(ctx: CanvasRenderingContext2D): void {
-    if (!app) return;
+  function renderPass(ctx: CanvasRenderingContext2D): {
+    totalHeight: number;
+    nextMaxScrollY: number;
+    left: number;
+    width: number;
+    bottom: number;
+  } {
     hits = [];
     stickyHits = [];
     cctvViewportRect = null;
 
-    const W = app.W;
-    const H = app.H;
+    const W = app!.W;
+    const H = app!.H;
     const cw = ctx.canvas.width;
     const ch = ctx.canvas.height;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = PALETTE.bgCanvas;
     ctx.fillRect(0, 0, cw, ch);
 
-    app.applyDesignTransform(ctx);
-    const safe = app.box ?? app.safe;
+    app!.applyDesignTransform(ctx);
+    const safe = app!.box ?? app!.safe;
     const padX = 24;
     const left = Math.max(20, safe.left + (safe.right - safe.left > 560 ? padX : 8));
     const width = Math.max(
@@ -3558,11 +3760,25 @@ export function createDetailController(
       renderTopChrome(ctx, left, top, width);
     }
 
-    const totalHeight = endY - startY;
-    maxScrollY = Math.max(0, totalHeight - viewportRect.h);
-    if (scrollY > maxScrollY) {
-      scrollY = maxScrollY;
+    const totalHeight = Math.max(0, endY - startY);
+    const nextMaxScrollY = Math.max(0, totalHeight - viewportRect.h);
+    return { totalHeight, nextMaxScrollY, left, width, bottom };
+  }
+
+  function render(ctx: CanvasRenderingContext2D): void {
+    if (!app) return;
+    let metrics = renderPass(ctx);
+    const clampedScroll = Math.max(0, Math.min(metrics.nextMaxScrollY, scrollY));
+    if (Math.abs(clampedScroll - scrollY) > 0.5) {
+      // Content height shrunk below current scrollY: re-render ONCE in the exact same
+      // frame so pixels, hitboxes, scrollY, and scrollbar stay 100% synchronized.
+      scrollY = clampedScroll;
+      metrics = renderPass(ctx);
     }
+    maxScrollY = metrics.nextMaxScrollY;
+    scrollY = Math.max(0, Math.min(maxScrollY, scrollY));
+
+    const { totalHeight, left, width, bottom } = metrics;
 
     // Subtle scroll indicator hairline on right edge (no rounded scrollbar!)
     if (maxScrollY > 4) {
@@ -3575,17 +3791,27 @@ export function createDetailController(
 
     // Inline non-modal status banner (inside viewport, zero host toast/popup!)
     if (lastNotice) {
-      const bannerH = 44;
+      const noticeLines = wrapText(
+        ctx,
+        stripMarkup(lastNotice),
+        width - 28,
+        makeFont(16, 450, fontFamily()),
+      ).slice(0, 2);
+      const bannerH = Math.max(44, noticeLines.length * 22 + 20);
       const by = bottom - bannerH - 8;
       ctx.fillStyle = PALETTE.bgSurface;
       ctx.fillRect(left, by, width, bannerH);
       ctx.fillStyle = PALETTE.accentRed;
       ctx.fillRect(left, by, 3, bannerH);
-      ctx.font = makeFont(16, 450, fontFamily());
-      ctx.fillStyle = PALETTE.inkPrimary;
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(stripMarkup(lastNotice), left + 14, by + bannerH / 2);
+      drawTextLines(
+        ctx,
+        noticeLines,
+        left + 14,
+        by + 10,
+        22,
+        PALETTE.inkPrimary,
+        makeFont(16, 450, fontFamily()),
+      );
     }
   }
 
@@ -3609,8 +3835,8 @@ export function createDetailController(
       host.invalidate();
     },
     unmount() {
-      cctvState['E03-A'].playing = false;
-      cctvState['E03-B'].playing = false;
+      cctvState['E03-A'].autoStepping = false;
+      cctvState['E03-B'].autoStepping = false;
       drag = null;
       pressedHitId = null;
       app = null;
@@ -3621,8 +3847,8 @@ export function createDetailController(
     cancelPress() {
       drag = null;
       pressedHitId = null;
-      cctvState['E03-A'].playing = false;
-      cctvState['E03-B'].playing = false;
+      cctvState['E03-A'].autoStepping = false;
+      cctvState['E03-B'].autoStepping = false;
     },
     update(dt) {
       let dirty = false;
@@ -3634,12 +3860,13 @@ export function createDetailController(
         }
       }
       const key = activeCctvKey();
-      if (key && cctvState[key].playing) {
-        const ui = cctvState[key];
+      // E03-B strictly forbids autoplay; only E03-A supports keyframe auto-stepping.
+      if (key === 'E03-A' && cctvState['E03-A'].autoStepping) {
+        const ui = cctvState['E03-A'];
         ui.timer += dt;
         if (ui.timer >= CCTV_INTERVAL_SEC) {
           ui.timer = 0;
-          const count = DOUYIN_CCTV_SPECS[key].keyframes.length;
+          const count = DOUYIN_CCTV_SPECS['E03-A'].keyframes.length;
           ui.frameIdx = (ui.frameIdx + 1) % count;
         }
         return true;
@@ -3650,7 +3877,10 @@ export function createDetailController(
       const pid = e?.pointerId ?? 0;
       if (type === 'pointerdown') {
         const key = activeCctvKey();
+        const inViewport =
+          p.y >= viewportRect.y && p.y <= viewportRect.y + viewportRect.h;
         const panningCctv =
+          inViewport &&
           key !== null &&
           cctvState[key].zoom > 1 &&
           cctvViewportRect !== null &&

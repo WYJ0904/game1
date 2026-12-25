@@ -19,6 +19,8 @@ export interface DouyinCctvSpec {
   readonly itemId: 'E03-A' | 'E03-B';
   readonly cameraCode: string;
   readonly isHistorical: boolean;
+  readonly isContinuousVideo: false;
+  readonly mediaKind: 'keyframe_sequence';
   readonly keyframes: readonly DouyinCctvKeyframe[];
 }
 
@@ -130,6 +132,8 @@ export const DOUYIN_CCTV_SPECS: Readonly<Record<'E03-A' | 'E03-B', DouyinCctvSpe
     itemId: 'E03-A',
     cameraCode: 'CAM-ELEV-01',
     isHistorical: false,
+    isContinuousVideo: false,
+    mediaKind: 'keyframe_sequence',
     keyframes: [
       {
         id: 'e03a-f1',
@@ -177,6 +181,8 @@ export const DOUYIN_CCTV_SPECS: Readonly<Record<'E03-A' | 'E03-B', DouyinCctvSpe
     itemId: 'E03-B',
     cameraCode: 'CAM-ELEV-01',
     isHistorical: true,
+    isContinuousVideo: false,
+    mediaKind: 'keyframe_sequence',
     keyframes: [
       {
         id: 'e03b-f1',
