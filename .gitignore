@@ -5,9 +5,12 @@ node_modules/
 
 # Build outputs
 dist/
+dist-douyin/
+dist-embedded/
 dist-ssr/
 coverage/
 *.local
+.tmp-e2e-report/
 
 # Environment files (keep .env.example and non-secret mode templates committed)
 .env

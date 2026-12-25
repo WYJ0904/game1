@@ -1,4 +1,8 @@
 dist/
+dist-douyin/
+dist-embedded/
+douyin/vendor/
+.tmp-e2e-report/
 coverage/
 node_modules/
 package-lock.json
