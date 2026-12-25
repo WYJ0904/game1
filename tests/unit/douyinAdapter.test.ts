@@ -104,6 +104,22 @@ function createHarness() {
       if (ctrl.getHitIds().includes(verHit)) {
         tap(verHit);
       }
+      // Active clue extraction gate: extract a concrete neutral clue if not yet extracted/archived
+      const cluePrefix = `clue:opt:${itemId}:${verId}:`;
+      const existingClues = ctrl.getExtractedClues()[`${itemId}@${verId}`] ?? [];
+      const archived = ctrl
+        .getArchivedDeductions()
+        .some((e) =>
+          e.citations.some((c) => c.itemId === itemId && c.versionId === verId),
+        );
+      if (existingClues.length === 0 && !archived) {
+        const firstClueHit = ctrl.getHitIds().find((id) => id.startsWith(cluePrefix));
+        expect(
+          firstClueHit,
+          `Expected at least one clue extraction hit for ${itemId}@${verId}`,
+        ).toBeTruthy();
+        tap(firstClueHit!);
+      }
       tap(`pin:toggle:${itemId}:${verId}`);
     }
     tap('tab:comparison');
@@ -245,26 +261,61 @@ describe('Douyin Canvas 2D runtime adapter (shared Case 001 engine)', () => {
   });
 
   it('resolves all 11 triggers and reaches all 4 endings plus both true-ending paths via UI actions', () => {
-    const { ctrl, dismissBriefing, pinAndSubmit, tap, fillAndSubmitReport } =
-      createHarness();
+    const {
+      ctrl,
+      frame,
+      dismissBriefing,
+      pinAndSubmit,
+      tap,
+      fillAndSubmitReport,
+      drawnText,
+    } = createHarness();
     dismissBriefing();
+
+    // Lands on neutral mission desk with zero spoiled "建议优先" cues
+    expect(ctrl.getActiveTab()).toBe('desk');
+    frame();
+    const deskText = drawnText.join('\n');
+    expect(deskText).toContain('当前需要解决的问题');
+    expect(deskText).not.toContain('建议优先');
+
+    // Extraction gate blocks blind docking of fresh evidence versions
+    tap('desk:lead:E03-A');
+    tap('pin:toggle:E03-A:v1');
+    expect(ctrl.getState().pinnedItems.length).toBe(0);
+    expect(drawnText.join('\n')).toContain('请先在上方提取至少 1 处具体观察线索');
 
     // Wrong accusation / locked-evidence blocking before resolving T02
     expect(ctrl.getState().progress.unlockedItemIds).not.toContain('E07-A');
     expect(pinAndSubmit('E01-A', 'v1', 'E01-B', 'v1', 'identity_link')?.status).toBe(
       'insufficient',
     );
+    // Error MUST preserve current dock pair & proposition for adjustment
+    expect(ctrl.getState().pinnedItems.length).toBe(2);
+    expect(ctrl.getState().selectedPropositionId).toBe('identity_link');
+
     expect(pinAndSubmit('E03-A', 'v1', 'E03-B', 'v1', 'motive_or_contact')?.status).toBe(
       'proposition_mismatch',
     );
+    expect(ctrl.getState().pinnedItems.length).toBe(2);
 
-    // T01 + T02 -> test END-A (false ending)
+    // T01 + T02 -> auto-archives findings & clears dock!
     expect(pinAndSubmit('E03-A', 'v1', 'E03-B', 'v1', 'identity_link')?.status).toBe(
       'matched',
     );
+    expect(ctrl.getState().pinnedItems.length).toBe(0);
+    expect(ctrl.getState().selectedPropositionId).toBeNull();
+    expect(ctrl.getArchivedDeductions().map((d) => d.triggerId)).toContain('T01');
+
+    // Historical archived citation can be revisited directly from Desk
+    tap('tab:desk');
+    tap('desk:revisit:T01:E03-A:v1');
+    expect(ctrl.getActiveTab()).toBe('reader');
+
     expect(
       pinAndSubmit('E03-C', 'v1', 'E04-B', 'v1', 'testimony_contradiction')?.status,
     ).toBe('matched');
+    expect(ctrl.getArchivedDeductions().map((d) => d.triggerId)).toContain('T02');
     const endA = fillAndSubmitReport({
       deathNature: 'intentional_homicide',
       ceo: [false, false, false],

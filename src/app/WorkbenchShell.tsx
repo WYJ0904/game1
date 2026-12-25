@@ -13,6 +13,7 @@ export function WorkbenchShell() {
   const { pathname } = useLocation();
   const isHome = pathname === '/';
   const [sessionState, setSessionState] = useState<unknown>(null);
+  const [uxState, setUxState] = useState<unknown>(null);
 
   const handleSetState = useCallback((updater: unknown) => {
     if (typeof updater === 'function') {
@@ -22,9 +23,22 @@ export function WorkbenchShell() {
     }
   }, []);
 
+  const handleSetUxState = useCallback((updater: unknown) => {
+    if (typeof updater === 'function') {
+      setUxState((prev: unknown) => (updater as (p: unknown) => unknown)(prev));
+    } else {
+      setUxState(updater);
+    }
+  }, []);
+
   const slot = useMemo<WorkbenchSessionSlot>(
-    () => ({ state: sessionState, setState: handleSetState }),
-    [sessionState, handleSetState],
+    () => ({
+      state: sessionState,
+      setState: handleSetState,
+      uxState,
+      setUxState: handleSetUxState,
+    }),
+    [sessionState, handleSetState, uxState, handleSetUxState],
   );
 
   return (

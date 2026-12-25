@@ -32,18 +32,32 @@
   - `npm run typecheck`（Web + `tsconfig.douyin.json`）：通过
   - `npm run validate:content`：通过（`stages=6/6 items=23/23 versions=29/29 triggers=11/11`）
   - `npm run verify:media`：通过（`publicAssetFiles=21 cctvVerified=9 archivedOriginals=11`）
-  - `npm run test`：**23 个测试文件 / 122 项测试全部通过**（含新增 1 项 Canvas 滚动同步单测及增强后的 `E03-A/B` 公平性单测）
+  - `npm run test`：**24 个测试文件 / 125 项测试全部通过**（含原有 117 项经典工作台测试 + 3 项新版统一 6 阶段交互体验测试 + 5 项抖音适配器及公平性/滚动同步测试）
   - `npm run build:preview` 与 `npm run build`：通过
-  - `npm run build:douyin`：通过（`files=32`, `totalBytes=7882866` ≈ `7.52 MiB`, `originals=11`, `cctvKeyframes=8`, `engineSha256=8C174F7AEDC4C47C`）
+  - `npm run build:douyin`：通过（`files=32`, `totalBytes=7908742` ≈ `7.54 MiB`, `originals=11`, `cctvKeyframes=8`, `engineSha256=8BCDB69E49B5DAFE`）
 - **官方 CLI（`douyin-interact-bridge-cli 1.3.0` / `SDK 3.0.0`）**：
   - 目录 `check dist-douyin --json`：`ok: true`, `errors: []`, `warnings: 6`
   - `pack dist-douyin --out case-fracture-douyin-task21a-rc.zip --json`：`ok: true`
   - ZIP 二次 `check case-fracture-douyin-task21a-rc.zip --json`：`ok: true`, `errors: []`, `warnings: 6`
 - **候选 ZIP 信息**（位于工作区外独立发布目录，不提交至 Git）：
   - 路径：`C:\Users\78252\Documents\裂痕档案-Task21A-发布候选包\case-fracture-douyin-task21a-rc.zip`
-  - 文件大小：`7,240,052` bytes（`6.905 MiB`）
-  - SHA-256：`FF6058F729B85AB0A9EC44A85430ED4843C4F01D4E9C327B631BDE905170C0C3`
-  - 对应源码 Commit SHA：见 PR 最新 HEAD Commit（将在 PR 评论/最终交付消息中精确列出）
+  - 文件大小：`7,249,362` bytes（`6.914 MiB`）
+  - SHA-256：`EFD70B90B70D556F24ADCA81D09C1AB69FE3CFDF55699EC4E0FFFABAE65842A1`
+  - 对应源码 Commit SHA：见 PR #23 最新 HEAD Commit（将在 PR 评论/最终交付消息中精确列出）
+
+---
+
+## 2.1 全阶段任务驱动交互专项整改（S1–S6 三端同步）
+
+经原型审核通过后，已在 PR #23 分支将统一交互架构（`src/modules/investigation/*`）同步推广至全部六个调查阶段及三端（电脑网页 `/workbench`、移动网页 `360px` 窄屏、抖音 Canvas 2D 版）：
+
+- **主动观察与线索提取**：玩家必须先在监控画面中标记观察位置（或选择中性等效观察项），或在文档/日志/访谈中提取具体字段、审计行或核心摘录，才可将未归档的新版本放入检验台；零强制观看时长、零无意义点击、零答案预标。
+- **自动归档与清空检验台**：推理匹配成功后自动保存引用版本与结论，并清空当前检验台与待验证判断；历史证据仍可从「已归档推理」一键回查与重新引用。错误指证保留当前证据组合，便于调整后重试。
+- **非剧透、非引导式任务主台**：开局与阶段推进仅告知「当前需要解决的问题」及最多 3 项可执行行动，移除「建议优先」等答案暗示及停滞的 `1/6` 教程条；保留顶部「提示」入口按需调用三级渐进提示、完整「档案库」自由探索及认罪前真相路径。
+- **视觉与内容冻结**：保持全部剧情、11 条推理规则、4 种结局、正式人物/监控素材与 Runway × Ferrari 规范（`0px` 圆角、零阴影、既有字号体系不变）。
+- **验证覆盖**：
+  - 真实桌面浏览器（`1440×900`）与窄屏移动浏览器（`360×800`）Playwright 实测：零 console/page 错误、零横向溢出、提取门禁、空间标记、错误保留、匹配自动归档清空、历史回查及 `Stage 1 → Stage 2` 视觉复核全部通过。
+  - 抖音官方模拟器实测（`selftest-ux-desk`）：Feed 切卡 → 详情 → 跳过开场进入新版 8 页签「调查」主台（全部行动一屏可读）→ 点击行动打开 `E03-A`（验证关键帧序列标注、线索提取面板、等效文字默认折叠）→ 上滑滚动 → 「档案」辅助档案库 → 「比对」检验台 → 返回 Feed 再入详情，`exit_code: 0`。
 
 ---
 

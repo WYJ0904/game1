@@ -97,6 +97,20 @@ import {
   getCharacterInterviewItemId,
   projectRelationshipGraph,
 } from '@/modules/workbench/relationships';
+import {
+  addExtractedClue,
+  archiveMatchedDeduction,
+  buildStageMissionBrief,
+  createCctvFrameMarkClue,
+  createExtractedClueFromOption,
+  deriveInvestigationCue,
+  getExtractedCluesForVersion,
+  getNeutralClueOptionsForVersion,
+  hasExtractedClueForVersion,
+  removeExtractedClue,
+  type ArchivedDeduction,
+  type ExtractedClue,
+} from '@/modules/investigation';
 import type {
   DeductionNoteKind,
   InvestigationWorkbenchState,
@@ -126,9 +140,12 @@ import {
 } from './mediaMap';
 import { DOUYIN_NOTE_KIND_LABELS, DOUYIN_PRESET_NOTE_TEMPLATES } from './notePresets';
 
+type DouyinSurface = 'desk' | WorkbenchMobileTab;
+
 const CCTV_INTERVAL_SEC = 1.6;
 const TAP_SLOP_DESIGN = 18;
-const TAB_ORDER: readonly WorkbenchMobileTab[] = [
+const TAB_ORDER: readonly DouyinSurface[] = [
+  'desk',
   'records',
   'reader',
   'comparison',
@@ -200,7 +217,9 @@ export interface DetailController {
   render(ctx: CanvasRenderingContext2D): void;
   getState(): InvestigationWorkbenchState;
   getLocale(): Locale;
-  getActiveTab(): WorkbenchMobileTab;
+  getActiveTab(): DouyinSurface;
+  getExtractedClues(): Readonly<Record<string, readonly ExtractedClue[]>>;
+  getArchivedDeductions(): readonly ArchivedDeduction[];
   getHitIds(): readonly string[];
   tapHit(id: string): boolean;
   forceMediaError(src: string): void;
@@ -228,7 +247,17 @@ export function createDetailController(
   let lastNotice: string | null = null;
   let noticeTimer = 0;
   let portraitVariant: PortraitVariantUiState = { alex: 'public' };
-  const scrollByTab: Partial<Record<WorkbenchMobileTab, number>> = {};
+  let activeSurface: DouyinSurface = 'desk';
+  let extractedByVersion: Record<string, readonly ExtractedClue[]> = {};
+  let archivedDeductions: readonly ArchivedDeduction[] = [];
+  let archiveSeq = 0;
+  let recentStageAdvanced = false;
+  let pinBlockedNotice: string | null = null;
+  const frameMarkMode: Record<'E03-A' | 'E03-B', boolean> = {
+    'E03-A': false,
+    'E03-B': false,
+  };
+  const scrollByTab: Partial<Record<DouyinSurface, number>> = {};
 
   const cctvState: Record<'E03-A' | 'E03-B', CctvUiState> = {
     'E03-A': {
@@ -281,11 +310,51 @@ export function createDetailController(
     app?.invalidate();
   }
 
-  function switchTab(tab: WorkbenchMobileTab): void {
-    scrollByTab[state.mobileTab] = scrollY;
-    state = setMobileTab(state, tab);
+  function switchTab(tab: DouyinSurface): void {
+    scrollByTab[activeSurface] = scrollY;
+    activeSurface = tab;
+    if (tab !== 'desk') {
+      state = setMobileTab(state, tab);
+    }
+    if (tab === 'desk' || tab === 'reader' || tab === 'records') {
+      recentStageAdvanced = false;
+    }
+    pinBlockedNotice = null;
     scrollY = scrollByTab[tab] ?? 0;
     app?.invalidate();
+  }
+
+  function openEvidenceItem(itemId: string, versionId?: string): void {
+    scrollByTab[activeSurface] = scrollY;
+    state = selectEvidenceItem(
+      pack,
+      state,
+      itemId as Parameters<typeof selectEvidenceItem>[2],
+      versionId,
+    );
+    activeSurface = 'reader';
+    recentStageAdvanced = false;
+    pinBlockedNotice = null;
+    scrollY = 0;
+    app?.invalidate();
+  }
+
+  function isCitationArchivedReusable(itemId: string, versionId: string): boolean {
+    const key = versionKey(itemId, versionId);
+    return archivedDeductions.some((entry) =>
+      entry.citations.some((c) => versionKey(c.itemId, c.versionId) === key),
+    );
+  }
+
+  function isVersionExtractedOrReusable(itemId: string, versionId: string): boolean {
+    return (
+      hasExtractedClueForVersion(extractedByVersion, itemId, versionId) ||
+      isCitationArchivedReusable(itemId, versionId)
+    );
+  }
+
+  function totalExtractedClueCount(): number {
+    return Object.values(extractedByVersion).reduce((sum, list) => sum + list.length, 0);
   }
 
   function addHit(
@@ -304,27 +373,29 @@ export function createDetailController(
   }
 
   function activeCctvKey(): 'E03-A' | 'E03-B' | null {
-    if (state.mobileTab !== 'reader' || !state.selectedItemId) return null;
+    if (activeSurface !== 'reader' || !state.selectedItemId) return null;
     return isCctvItem(state.selectedItemId) ? state.selectedItemId : null;
   }
 
-  function getTabLabel(tab: WorkbenchMobileTab): string {
+  function getTabLabel(tab: DouyinSurface): string {
     const isZh = locale === 'zh-CN';
     switch (tab) {
+      case 'desk':
+        return isZh ? '调查' : 'Desk';
       case 'records':
         return isZh ? '档案' : 'Files';
       case 'reader':
         return isZh ? '阅卷' : 'Read';
       case 'comparison':
-        return isZh ? '比对' : 'Compare';
+        return isZh ? '比对' : 'Pair';
       case 'characters':
-        return isZh ? '人物' : 'People';
+        return isZh ? '人物' : 'Cast';
       case 'timeline':
         return isZh ? '时间' : 'Time';
       case 'notes':
-        return isZh ? '笔记' : 'Notes';
+        return isZh ? '笔记' : 'Note';
       case 'report':
-        return isZh ? '结案' : 'Report';
+        return isZh ? '结案' : 'End';
     }
   }
 
@@ -531,24 +602,25 @@ export function createDetailController(
 
     drawHairline(ctx, left, top + barH, width, PALETTE.borderHairline);
 
-    // 7 underline nav tabs
+    // 8 underline nav tabs
     const tabY = top + barH + 2;
     const tabH = 52;
     const tabW = width / TAB_ORDER.length;
     TAB_ORDER.forEach((tab, idx) => {
       const r: Rect = { x: left + idx * tabW, y: tabY, w: tabW, h: tabH };
-      const active = state.mobileTab === tab;
+      const active = activeSurface === tab;
       const badge =
         tab === 'comparison' && state.pinnedItems.length > 0
-          ? ` ${state.pinnedItems.length}`
+          ? `${state.pinnedItems.length}`
           : tab === 'report' && state.closingReport.activeEnding
-            ? ' ●'
+            ? '●'
             : '';
       drawTextAction(ctx, r, `${getTabLabel(tab)}${badge}`, ff, {
         active,
-        fontSize: 17,
+        fontSize: 15,
         underline: true,
         underlineColor: PALETTE.accentRed,
+        paddingX: 2,
       });
       addHit(stickyHits, `tab:${tab}`, r, () => switchTab(tab), true);
     });
@@ -824,7 +896,8 @@ export function createDetailController(
     );
     addHit(hits, 'opening:next', ctaRect, () => {
       if (isLast) {
-        state = dismissOpening(state);
+        state = skipWorkbenchTutorial(dismissOpening(state));
+        activeSurface = 'desk';
       } else {
         state = setOpeningBeat(state, beat + 1);
       }
@@ -839,7 +912,8 @@ export function createDetailController(
       fontSize: 18,
     });
     addHit(hits, 'opening:skip', skipR, () => {
-      state = dismissOpening(state);
+      state = skipWorkbenchTutorial(dismissOpening(state));
+      activeSurface = 'desk';
       scrollY = 0;
       app?.invalidate();
     });
@@ -855,6 +929,257 @@ export function createDetailController(
         app?.invalidate();
       });
     }
+
+    return curY + 72;
+  }
+
+  function drawLiveCue(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    w: number,
+    activeItemIsExtracted: boolean,
+  ): number {
+    const ff = fontFamily();
+    const cue = deriveInvestigationCue({
+      pinnedCount: state.pinnedItems.length,
+      extractedCount: totalExtractedClueCount(),
+      activeItemIsExtracted,
+      isInspectingEvidence: activeSurface === 'reader' || activeSurface === 'records',
+      archivedCount: archivedDeductions.length,
+      deductionOpen: activeSurface === 'comparison',
+      recentStageAdvanced,
+    });
+    const fullLine = `${pick(cue.prefix)} · ${pick(cue.text)}`;
+    const lines = wrapText(ctx, fullLine, w - 24, makeFont(15, 450, ff));
+    const h = Math.max(44, lines.length * 22 + 16);
+    ctx.fillStyle = cue.isTransition ? PALETTE.bgSurface : PALETTE.bgDeep;
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = cue.isTransition ? PALETTE.accentRed : PALETTE.ruleActive;
+    ctx.fillRect(x, y, 2, h);
+    drawTextLines(
+      ctx,
+      lines,
+      x + 12,
+      y + 8,
+      22,
+      cue.isTransition ? PALETTE.inkPrimary : PALETTE.inkMuted,
+      makeFont(15, 450, ff),
+    );
+    return y + h + 12;
+  }
+
+  function renderDeskTab(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    w: number,
+  ): number {
+    const ff = fontFamily();
+    const isZh = locale === 'zh-CN';
+    const stage = getCurrentStage(pack, state.progress);
+    const brief = buildStageMissionBrief(state.progress, state.readItemIds);
+    const allPkgs = getVisibleEvidencePackages(pack, state.progress);
+    const totalVisible = allPkgs.reduce((sum, entry) => sum + entry.items.length, 0);
+
+    let curY = y + 12;
+    curY = drawLiveCue(ctx, x, curY, w, false);
+
+    // Stage mission brief (neutral, zero spoiled priority badges)
+    curY = drawTextLines(
+      ctx,
+      [
+        `${stage ? pick(stage.title) : brief.stageId} · ${isZh ? '当前需要解决的问题' : 'QUESTION TO SOLVE'}`,
+      ],
+      x,
+      curY,
+      22,
+      PALETTE.inkSecondary,
+      makeFont(14, 500, ff),
+    );
+    curY = drawTextLines(
+      ctx,
+      wrapText(ctx, pick(brief.question), w, makeFont(26, 400, ff)),
+      x,
+      curY + 6,
+      34,
+      PALETTE.inkPrimary,
+      makeFont(26, 400, ff),
+    );
+    curY = drawTextLines(
+      ctx,
+      wrapText(ctx, pick(brief.context), w, makeFont(16, 400, ff)),
+      x,
+      curY + 8,
+      24,
+      PALETTE.inkMuted,
+      makeFont(16, 400, ff),
+    );
+    curY += 14;
+    drawHairline(ctx, x, curY, w);
+    curY += 14;
+
+    // Leads header + Library link
+    curY = drawTextLines(
+      ctx,
+      [isZh ? '可执行调查行动' : 'AVAILABLE ACTIONS'],
+      x,
+      curY,
+      22,
+      PALETTE.inkSecondary,
+      makeFont(14, 500, ff),
+    );
+    const libR: Rect = { x: x + w - 220, y: curY - 26, w: 220, h: 42 };
+    drawTextAction(
+      ctx,
+      libR,
+      isZh ? `全部档案 (${totalVisible}) →` : `Full Library (${totalVisible}) →`,
+      ff,
+      { align: 'right', bright: true, fontSize: 15 },
+    );
+    addHit(hits, 'desk:open-library', libR, () => switchTab('records'));
+    curY += 10;
+
+    for (const lead of brief.leads) {
+      const startY = curY;
+      const media = getDouyinRecordMedia(lead.itemId);
+      const descLines = wrapText(ctx, pick(lead.desc), w - 138, makeFont(15, 400, ff));
+      const rowH = Math.max(108, 66 + descLines.length * 21);
+      ctx.fillStyle = PALETTE.bgDeep;
+      ctx.fillRect(x, startY, w, rowH);
+      ctx.strokeStyle = PALETTE.borderHairline;
+      ctx.strokeRect(x + 0.5, startY + 0.5, w - 1, rowH - 1);
+
+      const thumbR: Rect = { x: x + 10, y: startY + 14, w: 108, h: 66 };
+      drawMediaPlate(ctx, thumbR, media.src, '', `desk-thumb:${lead.itemId}`, true);
+
+      const tx = thumbR.x + thumbR.w + 14;
+      const tw = w - (tx - x) - 10;
+      ctx.font = makeFont(13, 500, ff);
+      ctx.fillStyle = lead.isDone ? PALETTE.inkMuted : PALETTE.inkSecondary;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(
+        `${lead.indexLabel} · ${lead.itemId} · ${lead.isDone ? (isZh ? '已查阅' : 'Reviewed') : isZh ? '待查阅' : 'Open'}`,
+        tx,
+        startY + 12,
+      );
+      drawTextLines(
+        ctx,
+        wrapText(ctx, pick(lead.title), tw, makeFont(19, 500, ff)).slice(0, 1),
+        tx,
+        startY + 32,
+        24,
+        PALETTE.inkPrimary,
+        makeFont(19, 500, ff),
+      );
+      drawTextLines(
+        ctx,
+        descLines,
+        tx,
+        startY + 58,
+        21,
+        PALETTE.inkMuted,
+        makeFont(15, 400, ff),
+      );
+      addHit(hits, `desk:lead:${lead.itemId}`, { x, y: startY, w, h: rowH }, () =>
+        openEvidenceItem(lead.itemId),
+      );
+      curY += rowH + 10;
+    }
+
+    // Archived Findings section
+    if (archivedDeductions.length > 0) {
+      curY += 10;
+      drawHairline(ctx, x, curY, w);
+      curY += 12;
+      curY = drawTextLines(
+        ctx,
+        [
+          isZh
+            ? `已归档推理 (${archivedDeductions.length})`
+            : `ARCHIVED FINDINGS (${archivedDeductions.length})`,
+        ],
+        x,
+        curY,
+        24,
+        PALETTE.inkSecondary,
+        makeFont(15, 500, ff),
+      );
+      curY += 6;
+      for (const entry of archivedDeductions) {
+        const cardStart = curY;
+        curY = drawTextLines(
+          ctx,
+          [
+            `${entry.triggerId} · ${entry.citations.map((c) => `${c.itemId}@${c.versionId}`).join(' + ')}`,
+          ],
+          x + 12,
+          curY + 10,
+          20,
+          PALETTE.inkSecondary,
+          makeFont(14, 500, ff),
+        );
+        curY = drawTextLines(
+          ctx,
+          wrapText(ctx, pick(entry.conclusion), w - 24, makeFont(16, 400, ff)),
+          x + 12,
+          curY + 4,
+          23,
+          PALETTE.inkPrimary,
+          makeFont(16, 400, ff),
+        );
+        let bx = x + 12;
+        for (const cit of entry.citations) {
+          const cr: Rect = { x: bx, y: curY + 6, w: 152, h: 40 };
+          drawTextAction(
+            ctx,
+            cr,
+            isZh
+              ? `回查 ${cit.itemId} ${cit.versionId}`
+              : `Revisit ${cit.itemId} ${cit.versionId}`,
+            ff,
+            { align: 'left', bright: true, fontSize: 15 },
+          );
+          addHit(
+            hits,
+            `desk:revisit:${entry.triggerId}:${cit.itemId}:${cit.versionId}`,
+            cr,
+            () => openEvidenceItem(cit.itemId, cit.versionId),
+          );
+          bx += 160;
+        }
+        curY += 52;
+        ctx.strokeStyle = PALETTE.borderHairline;
+        ctx.strokeRect(x + 0.5, cardStart + 0.5, w - 1, curY - cardStart - 1);
+        ctx.fillStyle = PALETTE.ruleActive;
+        ctx.fillRect(x, cardStart, 2, curY - cardStart);
+        curY += 10;
+      }
+    }
+
+    // Bottom quick status & links
+    curY += 10;
+    drawHairline(ctx, x, curY, w);
+    curY += 12;
+    const goPairR: Rect = { x, y: curY, w: Math.floor((w - 16) / 3), h: 48 };
+    const goTimeR: Rect = { x: goPairR.x + goPairR.w + 8, y: curY, w: goPairR.w, h: 48 };
+    const goEndR: Rect = { x: goTimeR.x + goTimeR.w + 8, y: curY, w: goPairR.w, h: 48 };
+    drawTextAction(
+      ctx,
+      goPairR,
+      `${isZh ? '检验台' : 'Dock'} ${state.pinnedItems.length}/2`,
+      ff,
+      { bright: state.pinnedItems.length === 2, fontSize: 16 },
+    );
+    drawTextAction(ctx, goTimeR, isZh ? '时间线' : 'Timeline', ff, { fontSize: 16 });
+    drawTextAction(ctx, goEndR, isZh ? '结案报告 →' : 'Report →', ff, {
+      bright: true,
+      fontSize: 16,
+    });
+    addHit(hits, 'desk:go-compare', goPairR, () => switchTab('comparison'));
+    addHit(hits, 'desk:go-timeline', goTimeR, () => switchTab('timeline'));
+    addHit(hits, 'desk:go-report', goEndR, () => switchTab('report'));
 
     return curY + 72;
   }
@@ -1013,11 +1338,7 @@ export function createDetailController(
           makeFont(19, isSelected ? 500 : 400, ff),
         );
 
-        addHit(hits, `record:${item.id}`, rowR, () => {
-          state = selectEvidenceItem(pack, state, item.id);
-          scrollY = 0;
-          app?.invalidate();
-        });
+        addHit(hits, `record:${item.id}`, rowR, () => openEvidenceItem(item.id));
 
         curY += rowH;
         drawHairline(ctx, x, curY, w);
@@ -1141,6 +1462,26 @@ export function createDetailController(
         ui.panX,
         ui.panY,
       );
+      // Draw spatial frame-mark reticles (0px square Rosso Corsa outlines)
+      const activeVerId =
+        state.selectedVersionByItem[feedId] ??
+        pack.evidenceItems.find((e) => e.id === feedId)?.versions[0]?.versionId ??
+        'v1';
+      const clues = getExtractedCluesForVersion(extractedByVersion, feedId, activeVerId);
+      for (const c of clues) {
+        if (c.sourceKind === 'cctv_frame_mark' && c.framePoint) {
+          const mx = vr.x + c.framePoint.x * vr.w;
+          const my = vr.y + c.framePoint.y * vr.h;
+          ctx.strokeStyle = PALETTE.accentRed;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(mx - 10, my - 10, 20, 20);
+        }
+      }
+      if (frameMarkMode[feedId]) {
+        ctx.strokeStyle = PALETTE.accentRed;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(vr.x + 1, vr.y + 1, vr.w - 2, vr.h - 2);
+      }
       curY += vh + 10;
     }
 
@@ -1552,12 +1893,40 @@ export function createDetailController(
       : null;
 
     let curY = y + 14;
-    const backR: Rect = { x, y: curY, w: 180, h: 42 };
-    drawTextAction(ctx, backR, `← ${m.readerBackToList}`, ff, {
+    const isItemExtracted = isVersionExtractedOrReusable(
+      detail.item.id,
+      version.versionId,
+    );
+    curY = drawLiveCue(ctx, x, curY, w, isItemExtracted);
+
+    const backR: Rect = { x, y: curY, w: 156, h: 42 };
+    drawTextAction(ctx, backR, isZh ? '← 返回调查台' : '← Back to Desk', ff, {
       align: 'left',
+      bright: true,
       fontSize: 16,
     });
-    addHit(hits, 'reader:back', backR, () => switchTab('records'));
+    addHit(hits, 'reader:back', backR, () => switchTab('desk'));
+
+    if (detail.item.id.startsWith('E03')) {
+      const siblings: readonly ('E03-A' | 'E03-B' | 'E03-C')[] = [
+        'E03-A',
+        'E03-B',
+        'E03-C',
+      ];
+      let sx = x + w - 216;
+      for (const sid of siblings) {
+        if (!state.progress.unlockedItemIds.includes(sid)) continue;
+        const sr: Rect = { x: sx, y: curY, w: 68, h: 42 };
+        drawTextAction(ctx, sr, sid, ff, {
+          active: detail.item.id === sid,
+          underline: detail.item.id === sid,
+          fontSize: 14,
+          paddingX: 2,
+        });
+        addHit(hits, `reader:sib:${sid}`, sr, () => openEvidenceItem(sid));
+        sx += 72;
+      }
+    }
     curY += 46;
 
     // Metadata line
@@ -1602,9 +1971,7 @@ export function createDetailController(
       for (const hs of hotspots) {
         addHit(hits, `floorplan:${hs.itemId}`, hs.rect, () => {
           if (state.progress.unlockedItemIds.includes(hs.itemId)) {
-            state = selectEvidenceItem(pack, state, hs.itemId);
-            scrollY = 0;
-            app?.invalidate();
+            openEvidenceItem(hs.itemId);
           } else {
             showNotice(
               isZh
@@ -1705,7 +2072,142 @@ export function createDetailController(
       }
     }
 
-    // Pin / Unpin / Replace action
+    // Active Observation & Clue Extraction block (must extract >=1 concrete clue before docking fresh versions)
+    const activeClues = getExtractedCluesForVersion(
+      extractedByVersion,
+      detail.item.id,
+      version.versionId,
+    );
+    const neutralOptions = getNeutralClueOptionsForVersion(detail.item, version);
+    const isReusable = isCitationArchivedReusable(detail.item.id, version.versionId);
+    const canDockNow = activeClues.length > 0 || isReusable;
+
+    const extStartY = curY;
+    curY += 12;
+    curY = drawTextLines(
+      ctx,
+      [
+        isZh
+          ? `线索提取 · ${detail.item.code} ${version.versionId}（已提取 ${activeClues.length}）`
+          : `Extract Clues · ${detail.item.code} ${version.versionId} (${activeClues.length})`,
+      ],
+      x + 12,
+      curY,
+      24,
+      PALETTE.inkPrimary,
+      makeFont(17, 500, ff),
+    );
+    curY = drawTextLines(
+      ctx,
+      wrapText(
+        ctx,
+        isCctv
+          ? isZh
+            ? '可开启画面标记点选关键帧位置，或直接选择下方中性观察项。'
+            : 'Enable frame marking to tap a spot, or choose a neutral observation option below.'
+          : isZh
+            ? '点选具体字段、日志行或核心摘录，提取后即可加入检验台。'
+            : 'Select a concrete field, log row, or statement excerpt before docking.',
+        w - 24,
+        makeFont(14, 450, ff),
+      ),
+      x + 12,
+      curY + 4,
+      20,
+      PALETTE.inkSecondary,
+      makeFont(14, 450, ff),
+    );
+    curY += 8;
+
+    if (isCctv) {
+      const fId = detail.item.id as 'E03-A' | 'E03-B';
+      const fmR: Rect = { x: x + 12, y: curY, w: w - 24, h: 42 };
+      ctx.fillStyle = frameMarkMode[fId] ? PALETTE.bgSurface : PALETTE.bgCanvas;
+      ctx.fillRect(fmR.x, fmR.y, fmR.w, fmR.h);
+      ctx.strokeStyle = frameMarkMode[fId] ? PALETTE.accentRed : PALETTE.borderHairline;
+      ctx.strokeRect(fmR.x + 0.5, fmR.y + 0.5, fmR.w - 1, fmR.h - 1);
+      drawTextAction(
+        ctx,
+        fmR,
+        frameMarkMode[fId]
+          ? isZh
+            ? '■ 画面标记已开启（轻点上方关键帧记录坐标）'
+            : '■ Frame Marking Active (Tap frame above)'
+          : isZh
+            ? '□ 开启画面标记（在关键帧上直接标记细节）'
+            : '□ Enable Frame Marking (Tap on keyframe)',
+        ff,
+        { active: frameMarkMode[fId], bright: true, fontSize: 15 },
+      );
+      addHit(hits, `cctv:mark-mode:${fId}`, fmR, () => {
+        frameMarkMode[fId] = !frameMarkMode[fId];
+        app?.invalidate();
+      });
+      curY += 50;
+    }
+
+    for (const opt of neutralOptions) {
+      const active = activeClues.some((c) => c.id === opt.id);
+      const optLabel = `${active ? '■ ' : '□ '}${pick(opt.label)}`;
+      const optLines = wrapText(ctx, optLabel, w - 44, makeFont(15, 500, ff));
+      const optH = Math.max(46, optLines.length * 20 + 18);
+      const optR: Rect = { x: x + 12, y: curY, w: w - 24, h: optH };
+      ctx.fillStyle = active ? PALETTE.bgSurface : PALETTE.bgCanvas;
+      ctx.fillRect(optR.x, optR.y, optR.w, optR.h);
+      ctx.strokeStyle = active ? PALETTE.ruleActive : PALETTE.borderHairline;
+      ctx.strokeRect(optR.x + 0.5, optR.y + 0.5, optR.w - 1, optR.h - 1);
+      drawTextLines(
+        ctx,
+        optLines,
+        optR.x + 10,
+        optR.y + 9,
+        20,
+        active ? PALETTE.inkPrimary : PALETTE.inkMuted,
+        makeFont(15, 500, ff),
+      );
+      addHit(
+        hits,
+        `clue:opt:${detail.item.id}:${version.versionId}:${opt.id}`,
+        optR,
+        () => {
+          pinBlockedNotice = null;
+          if (active) {
+            extractedByVersion = removeExtractedClue(
+              extractedByVersion,
+              detail.item.id,
+              version.versionId,
+              opt.id,
+            );
+          } else {
+            extractedByVersion = addExtractedClue(
+              extractedByVersion,
+              createExtractedClueFromOption(detail.item.id, version.versionId, opt),
+            );
+          }
+          app?.invalidate();
+        },
+      );
+      curY += optH + 6;
+    }
+
+    if (pinBlockedNotice) {
+      curY = drawTextLines(
+        ctx,
+        wrapText(ctx, pinBlockedNotice, w - 24, makeFont(14, 500, ff)),
+        x + 12,
+        curY + 4,
+        20,
+        PALETTE.accentRed,
+        makeFont(14, 500, ff),
+      );
+      curY += 6;
+    }
+    curY += 8;
+    ctx.strokeStyle = PALETTE.borderHairline;
+    ctx.strokeRect(x + 0.5, extStartY + 0.5, w - 1, curY - extStartY - 1);
+    curY += 12;
+
+    // Pin / Unpin / Replace action (gated by active clue extraction for fresh versions)
     const exactPinned = state.pinnedItems.some(
       (p) => p.itemId === detail.item.id && p.versionId === version.versionId,
     );
@@ -1714,24 +2216,37 @@ export function createDetailController(
     );
     const pinLabel = exactPinned
       ? `${m.readerUnpinAction} (${detail.item.code} ${version.versionId})`
-      : `${m.readerPinAction} (${detail.item.code} ${version.versionId})`;
+      : `${isZh ? '放入检验台' : 'Add to Dock'} (${detail.item.code} ${version.versionId})`;
     const pinR: Rect = { x, y: curY, w, h: 52 };
     ctx.fillStyle = exactPinned ? PALETTE.bgSurface : PALETTE.bgCanvas;
     ctx.fillRect(pinR.x, pinR.y, pinR.w, pinR.h);
-    ctx.strokeStyle = exactPinned ? PALETTE.accentRed : PALETTE.ruleActive;
+    ctx.strokeStyle = exactPinned
+      ? PALETTE.accentRed
+      : canDockNow
+        ? PALETTE.ruleActive
+        : PALETTE.borderHairline;
     ctx.strokeRect(pinR.x + 0.5, pinR.y + 0.5, pinR.w - 1, pinR.h - 1);
     drawTextAction(ctx, pinR, pinLabel, ff, {
-      bright: true,
+      bright: exactPinned || canDockNow,
       accent: exactPinned,
       fontSize: 18,
     });
     addHit(hits, `pin:toggle:${detail.item.id}:${version.versionId}`, pinR, () => {
+      if (!exactPinned && !canDockNow) {
+        pinBlockedNotice = isZh
+          ? '请先在上方提取至少 1 处具体观察线索，再放入检验台。'
+          : 'Extract at least 1 concrete observation clue above before docking.';
+        showNotice(pinBlockedNotice);
+        app?.invalidate();
+        return;
+      }
+      pinBlockedNotice = null;
       const res = togglePinEvidence(pack, state, detail.item.id, version.versionId);
       state = res.state;
       if (res.status === 'pinned') {
-        showNotice(isZh ? '已固定至比对栏' : 'Pinned to Compare');
+        showNotice(isZh ? '已放入检验台' : 'Added to Dock');
       } else if (res.status === 'unpinned') {
-        showNotice(isZh ? '已移出比对栏' : 'Removed from Compare');
+        showNotice(isZh ? '已移出检验台' : 'Removed from Dock');
       } else if (res.status === 'full') {
         showNotice(m.readerPinFullHint);
       } else if (res.status === 'same_item_other_version') {
@@ -1751,6 +2266,15 @@ export function createDetailController(
         { align: 'left', accent: true, fontSize: 17 },
       );
       addHit(hits, `pin:replace:${detail.item.id}:${version.versionId}`, repR, () => {
+        if (!canDockNow) {
+          pinBlockedNotice = isZh
+            ? '请先提取此版本的至少 1 处线索，再替换检验台引用。'
+            : 'Extract at least 1 clue from this version before replacing the docked citation.';
+          showNotice(pinBlockedNotice);
+          app?.invalidate();
+          return;
+        }
+        pinBlockedNotice = null;
         const res = replacePinnedVersion(pack, state, detail.item.id, version.versionId);
         state = res.state;
         showNotice(isZh ? '已替换固定版本' : 'Pinned version replaced');
@@ -2142,6 +2666,7 @@ export function createDetailController(
         });
         addHit(hits, `cmp:locate:${slot}`, locR, () => {
           state = locatePinnedEvidence(pack, state, pin);
+          activeSurface = 'reader';
           scrollY = 0;
           app?.invalidate();
         });
@@ -2235,7 +2760,37 @@ export function createDetailController(
       pressed: pressedHitId === 'cmp:submit',
     });
     addHit(hits, 'cmp:submit', submitR, () => {
-      state = submitWorkbenchDeduction(pack, state);
+      const submittedProp = state.selectedPropositionId;
+      const submittedPins = state.pinnedItems.map((p) => ({
+        itemId: p.itemId,
+        versionId: p.versionId,
+      }));
+      const nextState = submitWorkbenchDeduction(pack, state);
+      const fb = nextState.deductionFeedback;
+      if (
+        fb &&
+        fb.status === 'matched' &&
+        submittedProp !== null &&
+        submittedPins.length === 2
+      ) {
+        archiveSeq += 1;
+        archivedDeductions = archiveMatchedDeduction(
+          archivedDeductions,
+          fb,
+          submittedProp,
+          [submittedPins[0]!, submittedPins[1]!],
+          archiveSeq,
+        );
+        recentStageAdvanced = true;
+        // Auto-archive & clear dock so the next investigation starts clean.
+        state = {
+          ...clearPinnedEvidence(nextState),
+          selectedPropositionId: null,
+        };
+      } else {
+        // Keep current evidence pair & claim intact on error for easy adjustment.
+        state = nextState;
+      }
       app?.invalidate();
     });
     curY += 78;
@@ -2315,11 +2870,7 @@ export function createDetailController(
               fontSize: 17,
             },
           );
-          addHit(hits, `cmp:jump:${newId}`, jr, () => {
-            state = selectEvidenceItem(pack, state, newId);
-            scrollY = 0;
-            app?.invalidate();
-          });
+          addHit(hits, `cmp:jump:${newId}`, jr, () => openEvidenceItem(newId));
           curY += 46;
         }
       }
@@ -2353,6 +2904,71 @@ export function createDetailController(
         p.completed ? PALETTE.inkPrimary : PALETTE.inkSecondary,
         makeFont(16, 450, ff),
       );
+    }
+
+    if (archivedDeductions.length > 0) {
+      curY += 14;
+      drawHairline(ctx, x, curY, w);
+      curY += 12;
+      curY = drawTextLines(
+        ctx,
+        [
+          isZh
+            ? `已归档推理 (${archivedDeductions.length})`
+            : `Archived Findings (${archivedDeductions.length})`,
+        ],
+        x,
+        curY,
+        24,
+        PALETTE.inkPrimary,
+        makeFont(18, 500, ff),
+      );
+      for (const entry of archivedDeductions) {
+        curY = drawTextLines(
+          ctx,
+          wrapText(
+            ctx,
+            `[${entry.triggerId}] ${entry.citations.map((c) => `${c.itemId}@${c.versionId}`).join(' + ')}`,
+            w,
+            makeFont(14, 500, ff),
+          ),
+          x,
+          curY + 8,
+          20,
+          PALETTE.inkSecondary,
+          makeFont(14, 500, ff),
+        );
+        curY = drawTextLines(
+          ctx,
+          wrapText(ctx, pick(entry.conclusion), w, makeFont(15, 400, ff)),
+          x,
+          curY + 2,
+          22,
+          PALETTE.inkMuted,
+          makeFont(15, 400, ff),
+        );
+        let rx = x;
+        for (const cit of entry.citations) {
+          const rr: Rect = { x: rx, y: curY + 2, w: 144, h: 38 };
+          drawTextAction(
+            ctx,
+            rr,
+            isZh
+              ? `回查 ${cit.itemId} ${cit.versionId}`
+              : `Open ${cit.itemId} ${cit.versionId}`,
+            ff,
+            { align: 'left', bright: true, fontSize: 14 },
+          );
+          addHit(
+            hits,
+            `cmp:revisit:${entry.triggerId}:${cit.itemId}:${cit.versionId}`,
+            rr,
+            () => openEvidenceItem(cit.itemId, cit.versionId),
+          );
+          rx += 152;
+        }
+        curY += 42;
+      }
     }
 
     if (board.allEntries.length > 0) {
@@ -2718,11 +3334,7 @@ export function createDetailController(
         ff,
         { align: 'left', bright: true, fontSize: 18 },
       );
-      addHit(hits, `char:interview:${intId}`, ir, () => {
-        state = selectEvidenceItem(pack, state, intId);
-        scrollY = 0;
-        app?.invalidate();
-      });
+      addHit(hits, `char:interview:${intId}`, ir, () => openEvidenceItem(intId));
       curY += 54;
     }
 
@@ -3144,6 +3756,7 @@ export function createDetailController(
           });
           addHit(hits, `note:cit:${note.id}:${cl}`, cr, () => {
             state = locatePinnedEvidence(pack, state, cit);
+            activeSurface = 'reader';
             scrollY = 0;
             app?.invalidate();
           });
@@ -3270,6 +3883,7 @@ export function createDetailController(
       addHit(hits, 'ending:return', retR, () => {
         endingConfirmRestart = false;
         state = returnToPreSubmissionSnapshot(state, end.snapshotId, 'evidence');
+        activeSurface = 'desk';
         scrollY = 0;
         app?.invalidate();
       });
@@ -3298,7 +3912,15 @@ export function createDetailController(
           return;
         }
         endingConfirmRestart = false;
-        state = restartWorkbenchCase(pack, state);
+        state = skipWorkbenchTutorial(restartWorkbenchCase(pack, state));
+        extractedByVersion = {};
+        archivedDeductions = [];
+        archiveSeq = 0;
+        recentStageAdvanced = false;
+        pinBlockedNotice = null;
+        frameMarkMode['E03-A'] = false;
+        frameMarkMode['E03-B'] = false;
+        activeSurface = 'desk';
         scrollY = 0;
         app?.invalidate();
       });
@@ -3727,7 +4349,10 @@ export function createDetailController(
       endY = renderOpeningBriefing(ctx, left, startY, width);
     } else {
       const curY = renderDrawerPanel(ctx, left, startY, width);
-      switch (state.mobileTab) {
+      switch (activeSurface) {
+        case 'desk':
+          endY = renderDeskTab(ctx, left, curY, width);
+          break;
         case 'records':
           endY = renderRecordsTab(ctx, left, curY, width);
           break;
@@ -3882,6 +4507,7 @@ export function createDetailController(
         const panningCctv =
           inViewport &&
           key !== null &&
+          !frameMarkMode[key] &&
           cctvState[key].zoom > 1 &&
           cctvViewportRect !== null &&
           hitContains(cctvViewportRect, p.x, p.y);
@@ -3941,6 +4567,31 @@ export function createDetailController(
           if (hit) {
             app?.vibrate?.();
             hit.onTap();
+          } else {
+            // Allow spatial CCTV frame marking directly by tapping the keyframe image.
+            const key = activeCctvKey();
+            if (
+              key &&
+              frameMarkMode[key] &&
+              cctvViewportRect &&
+              hitContains(cctvViewportRect, p.x, p.y)
+            ) {
+              const nx = (p.x - cctvViewportRect.x) / cctvViewportRect.w;
+              const ny = (p.y - cctvViewportRect.y) / cctvViewportRect.h;
+              const verId =
+                state.selectedVersionByItem[key] ??
+                pack.evidenceItems.find((e) => e.id === key)?.versions[0]?.versionId ??
+                'v1';
+              const clue = createCctvFrameMarkClue(key, verId, key, nx, ny);
+              extractedByVersion = addExtractedClue(extractedByVersion, clue);
+              pinBlockedNotice = null;
+              app?.vibrate?.();
+              showNotice(
+                locale === 'zh-CN'
+                  ? `已标记 ${key} 观察坐标`
+                  : `Marked observation spot on ${key}`,
+              );
+            }
           }
         }
         app?.invalidate();
@@ -3949,7 +4600,9 @@ export function createDetailController(
     render,
     getState: () => state,
     getLocale: () => locale,
-    getActiveTab: () => state.mobileTab,
+    getActiveTab: () => activeSurface,
+    getExtractedClues: () => extractedByVersion,
+    getArchivedDeductions: () => archivedDeductions,
     getHitIds: () => [...stickyHits.map((h) => h.id), ...hits.map((h) => h.id)],
     tapHit(id) {
       const found = stickyHits.find((h) => h.id === id) ?? hits.find((h) => h.id === id);

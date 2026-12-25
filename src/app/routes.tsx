@@ -1,7 +1,7 @@
 import type { RouteObject } from 'react-router-dom';
 import { WorkbenchShell } from './WorkbenchShell';
 import { HomePage } from '@/pages/HomePage';
-import { WorkbenchPage } from '@/pages/WorkbenchPage';
+import { ClassicWorkbenchPage } from '@/pages/ClassicWorkbenchPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 
 export const appRoutes: RouteObject[] = [
@@ -10,7 +10,7 @@ export const appRoutes: RouteObject[] = [
     element: <WorkbenchShell />,
     children: [
       { index: true, element: <HomePage /> },
-      { path: 'workbench', element: <WorkbenchPage /> },
+      { path: 'workbench', element: <ClassicWorkbenchPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

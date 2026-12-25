@@ -110,6 +110,20 @@ export {
   projectRelationshipGraph,
 } from '@/modules/workbench/relationships';
 export {
+  CCTV_NEUTRAL_CLUE_OPTIONS,
+  addExtractedClue,
+  archiveMatchedDeduction,
+  buildStageMissionBrief,
+  createCctvFrameMarkClue,
+  createExtractedClueFromOption,
+  deriveInvestigationCue,
+  getExtractedCluesForVersion,
+  getNeutralClueOptionsForVersion,
+  hasExtractedClueForVersion,
+  isCctvEvidenceItem,
+  removeExtractedClue,
+} from '@/modules/investigation';
+export {
   DOUYIN_CCTV_SPECS,
   DOUYIN_CHARACTER_MEDIA,
   DOUYIN_CORRIDOR_MEDIA,
