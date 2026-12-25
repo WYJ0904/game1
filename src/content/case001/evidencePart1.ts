@@ -198,8 +198,8 @@ export const CASE_001_ITEMS_PART1: readonly EvidenceItem[] = [
           {
             label: { 'zh-CN': '现场视觉', 'en-US': 'Visual Note' },
             value: {
-              'zh-CN': '非血腥示意（图件待 Task 18）',
-              'en-US': 'Non-graphic diagram (Task 18)',
+              'zh-CN': '非血腥示意（非实际现场照片）',
+              'en-US': 'Non-graphic schematic (not a photo)',
             },
           },
         ],
