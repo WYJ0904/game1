@@ -519,6 +519,8 @@ export function CharacterArchivePanel({
                       <img
                         src={latestPortrait.src}
                         alt={pick(latestPortrait.alt)}
+                        loading="lazy"
+                        decoding="async"
                         onError={() =>
                           setFailedSrcs((prev) =>
                             prev.includes(latestPortrait.src)
@@ -562,13 +564,26 @@ export function CharacterArchivePanel({
                   aria-pressed={isSelected}
                   onClick={() => onSelectCharacter(node.id)}
                 >
-                  {latestPortrait ? (
+                  {latestPortrait && !failedSrcs.includes(latestPortrait.src) ? (
                     <img
                       src={latestPortrait.src}
                       alt=""
                       className="rel-mobile-node-img"
+                      loading="lazy"
+                      decoding="async"
+                      onError={() =>
+                        setFailedSrcs((prev) =>
+                          prev.includes(latestPortrait.src)
+                            ? prev
+                            : [...prev, latestPortrait.src],
+                        )
+                      }
                     />
-                  ) : null}
+                  ) : (
+                    <span className="rel-node-fallback" aria-hidden="true">
+                      {pick(node.character.name).slice(0, 2)}
+                    </span>
+                  )}
                   <span className="rel-mobile-node-name">
                     {pick(node.character.name)}
                   </span>
@@ -676,6 +691,8 @@ export function CharacterArchivePanel({
                           src={activePortrait.src}
                           alt={pick(activePortrait.alt)}
                           className="character-portrait-img"
+                          loading="lazy"
+                          decoding="async"
                           data-testid={`character-portrait-${activeCharacter.id}`}
                           onError={() =>
                             setFailedSrcs((prev) =>

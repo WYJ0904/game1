@@ -262,9 +262,9 @@ export const CASE_001_PARTNER_INTERVIEW_NODES: readonly PartnerInterviewNode[] =
     },
     playerQuestion: {
       'zh-CN':
-        '我们比对了大楼电梯的历史影像与案发当晚片段。两位外观不同的来访者跨入轿厢时，都下意识抬起左腕轻触内侧——包括当晚未戴表的来访者。你对这个习惯怎么解释？',
+        '我们比对了大楼电梯的历史监控关键帧与案发当晚连续录像。两位外观不同的来访者跨入轿厢时，都下意识抬起左腕轻触内侧——包括当晚未戴表的来访者。你对这个习惯怎么解释？',
       'en-US':
-        'We compared historical elevator footage with the incident-night clip. Both visitors lift their left wrist to touch the inner dial position on entering—even when no watch is worn that night. How do you explain that?',
+        'We compared the historical elevator CCTV keyframes with the incident-night continuous video. Both visitors lift their left wrist to touch the inner dial position on entering—even when no watch is worn that night. How do you explain that?',
     },
     partnerReply: {
       'zh-CN':

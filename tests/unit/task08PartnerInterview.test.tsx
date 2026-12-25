@@ -43,7 +43,7 @@ describe('Task 08 Partner Interview (E04), Dinner Reservation Scope, T01->T02 Id
 
     // Official public portrait mounted; alternate portrait & switcher strictly hidden
     const portrait = screen.getByTestId('interview-portrait-img');
-    expect(portrait).toHaveAttribute('src', '/assets/characters/robin_public.jpg');
+    expect(portrait).toHaveAttribute('src', '/assets/characters/robin_public.webp');
     expect(screen.queryByTestId('interview-portrait-switcher')).not.toBeInTheDocument();
     expect(
       screen.queryByTestId('interview-group-t01_hypothesis'),
@@ -179,10 +179,10 @@ describe('Task 08 Partner Interview (E04), Dinner Reservation Scope, T01->T02 Id
     expect(screen.getByTestId('interview-t01-banner')).toBeInTheDocument();
     expect(screen.getByTestId('interview-group-t01_hypothesis')).toBeInTheDocument();
 
-    // T01 MUST NOT confirm identity, unlock v2, or unlock robin_private.jpg
+    // T01 MUST NOT confirm identity, unlock v2, or unlock robin_private.webp
     expect(screen.getByTestId('interview-portrait-img')).toHaveAttribute(
       'src',
-      '/assets/characters/robin_public.jpg',
+      '/assets/characters/robin_public.webp',
     );
     expect(screen.queryByTestId('interview-portrait-switcher')).not.toBeInTheDocument();
     expect(screen.queryByTestId('interview-group-t02_reversal')).not.toBeInTheDocument();
@@ -228,19 +228,19 @@ describe('Task 08 Partner Interview (E04), Dinner Reservation Scope, T01->T02 Id
     expect(screen.getByTestId('interview-t02-banner')).toBeInTheDocument();
     expect(screen.getByTestId('interview-portrait-img')).toHaveAttribute(
       'src',
-      '/assets/characters/robin_private.jpg',
+      '/assets/characters/robin_private.webp',
     );
 
     // Toggle portrait cleanly between public and private official portraits
     await user.click(screen.getByTestId('interview-portrait-tab-public'));
     expect(screen.getByTestId('interview-portrait-img')).toHaveAttribute(
       'src',
-      '/assets/characters/robin_public.jpg',
+      '/assets/characters/robin_public.webp',
     );
     await user.click(screen.getByTestId('interview-portrait-tab-private'));
     expect(screen.getByTestId('interview-portrait-img')).toHaveAttribute(
       'src',
-      '/assets/characters/robin_private.jpg',
+      '/assets/characters/robin_private.webp',
     );
 
     // Explore all post-T02 reversal branches (including appearance evasion & unresolved follow-up)
@@ -288,7 +288,7 @@ describe('Task 08 Partner Interview (E04), Dinner Reservation Scope, T01->T02 Id
     expect(screen.getByTestId('interview-beat-PI-T02-UNRESOLVED')).toBeInTheDocument();
     expect(screen.getByTestId('interview-portrait-img')).toHaveAttribute(
       'src',
-      '/assets/characters/robin_private.jpg',
+      '/assets/characters/robin_private.webp',
     );
     expect(screen.getByTestId('active-version-v2')).toBeInTheDocument();
     expect(screen.getByTestId('compare-version-v1')).toBeInTheDocument();
@@ -312,7 +312,7 @@ describe('Task 08 Partner Interview (E04), Dinner Reservation Scope, T01->T02 Id
     expect(screen.getByRole('heading', { name: 'Robin Hale' })).toBeInTheDocument();
     expect(screen.getByTestId('character-portrait-CHAR-ROBIN')).toHaveAttribute(
       'src',
-      '/assets/characters/robin_private.jpg',
+      '/assets/characters/robin_private.webp',
     );
     expect(
       screen.getByTestId('character-portrait-switcher-CHAR-ROBIN'),
@@ -320,7 +320,7 @@ describe('Task 08 Partner Interview (E04), Dinner Reservation Scope, T01->T02 Id
     await user.click(screen.getByTestId('character-portrait-tab-public'));
     expect(screen.getByTestId('character-portrait-CHAR-ROBIN')).toHaveAttribute(
       'src',
-      '/assets/characters/robin_public.jpg',
+      '/assets/characters/robin_public.webp',
     );
   });
 

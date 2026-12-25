@@ -81,7 +81,7 @@ describe('Case 001 formal content model & validator', () => {
     expect(report.stats.reachableVersions).toBe(report.stats.evidenceVersions);
   });
 
-  it('tracks physically verified local portraits separately from unmounted Drive originals and reference sheets', () => {
+  it('tracks all 14 physically verified character assets with reference sheets excluded from runtime', () => {
     const charAssets = CASE_001_CONTENT_PACK.assets.filter(
       (a) => a.kind === 'character_portrait' || a.kind === 'character_reference_sheet',
     );
@@ -98,14 +98,14 @@ describe('Case 001 formal content model & validator', () => {
     for (const asset of charAssets) {
       expect(asset.driveFolderUrl).toBe(DRIVE_CHARACTER_FOLDER_URL);
       expect(asset.verificationMeta.planRecorded).toBe(true);
+      expect(asset.status).toBe('physically_verified_local');
+      expect(asset.verificationMeta.physicallyInspectedThisSession).toBe(true);
       if (mountedPortraitIds.has(asset.id)) {
-        expect(asset.status).toBe('physically_verified_local');
-        expect(asset.verificationMeta.physicallyInspectedThisSession).toBe(true);
         expect(asset.runtimeVisible).toBe(true);
         expect(asset.referenceOnly).toBe(false);
       } else {
-        expect(asset.status).toBe('plan_recorded_drive_original');
-        expect(asset.verificationMeta.physicallyInspectedThisSession).toBe(false);
+        expect(asset.runtimeVisible).toBe(false);
+        expect(asset.referenceOnly).toBe(true);
       }
     }
     const sheets = charAssets.filter((a) => a.kind === 'character_reference_sheet');

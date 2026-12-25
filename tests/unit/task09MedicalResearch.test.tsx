@@ -67,11 +67,11 @@ describe('Task 09 — E05 Telemetry/Env, E06 Research Dossier, T03-T05 Deduction
     );
     expect(screen.queryByTestId('e02a-request-death-review-btn')).not.toBeInTheDocument();
 
-    // Check Alex Morgan dossier before T04: only public portrait, no switcher, no alex_private.jpg
+    // Check Alex Morgan dossier before T04: only public portrait, no switcher, no alex_private.webp
     await user.click(screen.getByRole('button', { name: '人物档案' }));
     expect(screen.getByTestId('character-portrait-CHAR-ALEX')).toHaveAttribute(
       'src',
-      '/assets/characters/alex_public.jpg',
+      '/assets/characters/alex_public.webp',
     );
     expect(
       screen.queryByTestId('character-portrait-switcher-CHAR-ALEX'),
@@ -219,12 +219,12 @@ describe('Task 09 — E05 Telemetry/Env, E06 Research Dossier, T03-T05 Deduction
     expect(screen.getByTestId('active-version-v2')).toBeInTheDocument();
     expect(screen.getByTestId('compare-version-v1')).toBeInTheDocument();
 
-    // Check CTO official alternate physical-state portrait (alex_private.jpg) unlocked in Character Archive!
+    // Check CTO official alternate physical-state portrait (alex_private.webp) unlocked in Character Archive!
     await user.click(screen.getByTestId('t04-open-alex-profile-btn'));
     expect(screen.getByRole('heading', { name: 'Alex Morgan' })).toBeInTheDocument();
     expect(screen.getByTestId('character-portrait-CHAR-ALEX')).toHaveAttribute(
       'src',
-      '/assets/characters/alex_private.jpg',
+      '/assets/characters/alex_private.webp',
     );
     expect(
       screen.getByTestId('character-portrait-switcher-CHAR-ALEX'),
@@ -234,12 +234,12 @@ describe('Task 09 — E05 Telemetry/Env, E06 Research Dossier, T03-T05 Deduction
     await user.click(screen.getByTestId('character-portrait-tab-public'));
     expect(screen.getByTestId('character-portrait-CHAR-ALEX')).toHaveAttribute(
       'src',
-      '/assets/characters/alex_public.jpg',
+      '/assets/characters/alex_public.webp',
     );
     await user.click(screen.getByTestId('character-portrait-tab-private'));
     expect(screen.getByTestId('character-portrait-CHAR-ALEX')).toHaveAttribute(
       'src',
-      '/assets/characters/alex_private.jpg',
+      '/assets/characters/alex_private.webp',
     );
     expect(document.body.innerHTML).not.toContain('_sheet.jpg');
 
