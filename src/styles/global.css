@@ -7349,3 +7349,413 @@ button {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Task 15 legacy fixes — unsaved draft banner & explicit relationship endpoints */
+.notes-discard-banner {
+  padding: var(--space-3);
+  border: 1px solid var(--color-accent-red);
+  border-left-width: 2px;
+  background: var(--color-bg-deep);
+  display: grid;
+  gap: 8px;
+}
+
+.notes-discard-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-ink-primary);
+}
+
+.notes-discard-body {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-ink-muted);
+}
+
+.notes-discard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding-top: 4px;
+}
+
+.notes-rel-endpoints-box {
+  display: grid;
+  gap: 10px;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-border-hairline);
+  border-bottom: 1px solid var(--color-border-hairline);
+}
+
+.notes-endpoint-error {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-ink-primary);
+  border-left: 2px solid var(--color-accent-red);
+  padding-left: 10px;
+}
+
+.notes-endpoint-summary {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-rule-active);
+}
+
+/* Task 17 — Inline Onboarding Tutorial Strip (non-blocking, Runway x Ferrari) */
+.tutorial-strip {
+  margin: 0 0 var(--space-3);
+  padding: 12px var(--space-3);
+  border: 1px solid var(--color-border-hairline);
+  border-left: 2px solid var(--color-accent-red);
+  background: var(--color-bg-deep);
+  display: grid;
+  gap: 6px;
+}
+
+.tutorial-strip-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.tutorial-strip-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tutorial-strip-counter {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-ink-tertiary);
+}
+
+.tutorial-strip-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-ink-primary);
+}
+
+.tutorial-strip-observed {
+  font-size: 11px;
+  color: var(--color-rule-active);
+}
+
+.tutorial-strip-skip {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.tutorial-strip-body {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--color-ink-muted);
+}
+
+.tutorial-strip-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--color-ink-tertiary);
+}
+
+.tutorial-strip-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding-top: 4px;
+}
+
+.tutorial-strip-ticks {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tutorial-strip-tick {
+  width: 24px;
+  height: 2px;
+  padding: 0;
+  border: 0;
+  background: var(--color-border-hairline);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-cinema);
+}
+
+.tutorial-strip-tick.is-observed {
+  background: var(--color-ink-secondary);
+}
+
+.tutorial-strip-tick.active {
+  background: var(--color-accent-red);
+}
+
+.tutorial-strip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.tutorial-strip-next {
+  min-height: 36px;
+  padding: 6px 14px;
+  font-size: 12px;
+}
+
+.tutorial-strip-note {
+  margin: 0;
+  font-size: 11px;
+  color: var(--color-ink-secondary);
+}
+
+/* Task 17 — Three-Tier Progressive Hints Bar & Drawer (collapsed by default) */
+.hints-bar {
+  margin-top: var(--space-4);
+  border-top: 1px solid var(--color-border-hairline);
+  padding-top: var(--space-3);
+  display: grid;
+  gap: var(--space-3);
+}
+
+.hints-bar.is-disabled {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.hints-disabled-text {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-ink-tertiary);
+}
+
+.hints-bar-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.hints-toggle-btn {
+  font-size: 13px;
+  font-weight: 500;
+  border-bottom: 1px solid var(--color-rule-active);
+  padding-bottom: 2px;
+}
+
+.hints-bar-meta {
+  font-size: 11px;
+  color: var(--color-ink-secondary);
+  flex: 1 1 auto;
+}
+
+.hints-disable-btn {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.hints-panel {
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-hairline);
+  background: var(--color-bg-deep);
+  display: grid;
+  gap: var(--space-3);
+}
+
+.hints-panel-head {
+  display: grid;
+  gap: 4px;
+}
+
+.hints-panel-heading {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-ink-primary);
+}
+
+.hints-panel-subtitle {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-ink-muted);
+}
+
+.hints-content {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.hints-direction-block {
+  display: grid;
+  gap: 8px;
+}
+
+.hints-label {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-ink-tertiary);
+}
+
+.hints-direction-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hints-direction-tab {
+  min-height: 36px;
+  font-size: 12px;
+}
+
+.hints-tier-count {
+  color: var(--color-ink-muted);
+  font-size: 11px;
+}
+
+.hints-detail {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border-hairline);
+  display: grid;
+  gap: 10px;
+}
+
+.hints-detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hints-detail-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-ink-primary);
+}
+
+.hints-independent-note {
+  font-size: 11px;
+  color: var(--color-ink-tertiary);
+  letter-spacing: 0.04em;
+}
+
+.hints-tier-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.hints-tier-item {
+  padding-left: 12px;
+  border-left: 1px solid var(--color-rule-active);
+  display: grid;
+  gap: 3px;
+}
+
+.hints-tier-label {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-rule-active);
+}
+
+.hints-tier-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--color-ink-primary);
+}
+
+.hints-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.hints-all-shown {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-ink-muted);
+}
+
+.hints-empty {
+  display: grid;
+  gap: 4px;
+}
+
+.hints-empty-title {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-ink-primary);
+}
+
+.hints-empty-body {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-ink-muted);
+}
+
+.hints-boundary-note {
+  margin: 0;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border-hairline);
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--color-ink-secondary);
+}
+
+@media (max-width: 640px) {
+  .workbench-header-meta-row {
+    row-gap: 6px;
+  }
+
+  .workbench-header-meta-row .workbench-guest-meta {
+    flex-basis: 100%;
+  }
+
+  .tutorial-strip {
+    padding: 10px 12px;
+  }
+
+  .tutorial-strip-tick {
+    width: 18px;
+  }
+
+  .hints-bar-top {
+    align-items: flex-start;
+  }
+
+  .hints-bar-meta {
+    flex-basis: 100%;
+    order: 3;
+  }
+
+  .hints-panel {
+    padding: 12px;
+  }
+}

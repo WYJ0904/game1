@@ -9,6 +9,7 @@ interface InvestigationHeaderProps {
   readonly viewMode: WorkbenchViewMode;
   readonly onChangeViewMode: (mode: WorkbenchViewMode) => void;
   readonly onReplayOpening: () => void;
+  readonly onReplayTutorial: () => void;
 }
 
 export function InvestigationHeader({
@@ -18,6 +19,7 @@ export function InvestigationHeader({
   viewMode,
   onChangeViewMode,
   onReplayOpening,
+  onReplayTutorial,
 }: InvestigationHeaderProps) {
   const { messages, pick } = useI18n();
 
@@ -120,6 +122,14 @@ export function InvestigationHeader({
           <button
             type="button"
             className="view-mode-link view-mode-replay"
+            onClick={onReplayTutorial}
+            data-testid="replay-tutorial-btn"
+          >
+            {messages.tutorialReplayAction}
+          </button>
+          <button
+            type="button"
+            className="view-mode-link view-mode-replay"
             onClick={onReplayOpening}
             data-testid="replay-opening-btn"
           >
@@ -127,6 +137,14 @@ export function InvestigationHeader({
           </button>
         </nav>
         <div className="workbench-header-meta-row">
+          <button
+            type="button"
+            className="btn-text mobile-replay-opening-btn"
+            onClick={onReplayTutorial}
+            data-testid="mobile-replay-tutorial-btn"
+          >
+            {messages.tutorialReplayAction}
+          </button>
           <button
             type="button"
             className="btn-text mobile-replay-opening-btn"

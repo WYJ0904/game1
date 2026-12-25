@@ -20,7 +20,9 @@ import {
   type DeductionNoteInput,
   type DeductionNoteKind,
   type DeductionNotesState,
+  type NoteComposerState,
   type NotesFilterState,
+  type RelationshipHypothesisEndpoints,
 } from '@/modules/workbench';
 
 export interface NotesPanelProps {
@@ -28,26 +30,25 @@ export interface NotesPanelProps {
   readonly progress: CaseProgressState;
   readonly notesState: DeductionNotesState;
   readonly epistemicBoard: EpistemicBoardView;
-  readonly onAddNote: (input: DeductionNoteInput) => void;
-  readonly onUpdateNote: (noteId: string, input: DeductionNoteInput) => void;
+  readonly composer: NoteComposerState;
+  readonly onUpdateComposer: (
+    updater: (prev: NoteComposerState) => NoteComposerState,
+  ) => void;
+  readonly onRequestNewComposer: () => void;
+  readonly onRequestEditComposer: (note: DeductionNote) => void;
+  readonly onRequestCloseComposer: () => void;
+  readonly onConfirmDiscard: () => void;
+  readonly onKeepEditing: () => void;
+  readonly onSaveNote: (editingNoteId: string | null, input: DeductionNoteInput) => void;
   readonly onDeleteNote: (noteId: string) => void;
   readonly onUpdateFilters: (patch: Partial<NotesFilterState>) => void;
   readonly onResetFilters: () => void;
-  readonly onStartEditing: (noteId: string | null) => void;
   readonly onOpenEvidenceVersion: (citation: EvidenceCitation) => void;
   readonly onOpenTimelineEvent: (eventId: TimelineEventId) => void;
   readonly onOpenRelationshipGraph: (characterIds: readonly CharacterId[]) => void;
   readonly onBackToEvidence: () => void;
   readonly onOpenCharacters: () => void;
   readonly onOpenReport: () => void;
-  /** Optional one-shot prefill trigger when navigating from Character or Timeline. */
-  readonly initialDraftPreset?: {
-    readonly kind?: DeductionNoteKind;
-    readonly characterIds?: readonly CharacterId[];
-    readonly timelineEventIds?: readonly TimelineEventId[];
-    readonly key: number;
-  } | null;
-  readonly onConsumePreset?: () => void;
 }
 
 function getNoteKindLabel(messages: MessageDictionary, kind: DeductionNoteKind): string {
@@ -68,20 +69,23 @@ export function NotesPanel({
   progress,
   notesState,
   epistemicBoard,
-  onAddNote,
-  onUpdateNote,
+  composer,
+  onUpdateComposer,
+  onRequestNewComposer,
+  onRequestEditComposer,
+  onRequestCloseComposer,
+  onConfirmDiscard,
+  onKeepEditing,
+  onSaveNote,
   onDeleteNote,
   onUpdateFilters,
   onResetFilters,
-  onStartEditing,
   onOpenEvidenceVersion,
   onOpenTimelineEvent,
   onOpenRelationshipGraph,
   onBackToEvidence,
   onOpenCharacters,
   onOpenReport,
-  initialDraftPreset,
-  onConsumePreset,
 }: NotesPanelProps) {
   const { locale, messages, pick } = useI18n();
 
@@ -110,45 +114,13 @@ export function NotesPanel({
     [visibleTimelineEvents],
   );
 
-  // Composer state (local UI only — never uploads or invokes AI)
-  const [composerOpen, setComposerOpen] = useState(
-    () => initialDraftPreset !== null && initialDraftPreset !== undefined,
-  );
-  const [draftTitle, setDraftTitle] = useState('');
-  const [draftBody, setDraftBody] = useState('');
-  const [draftKind, setDraftKind] = useState<DeductionNoteKind>(
-    () => initialDraftPreset?.kind ?? 'hypothesis',
-  );
-  const [draftCitations, setDraftCitations] = useState<readonly EvidenceCitation[]>([]);
-  const [draftCharacterIds, setDraftCharacterIds] = useState<readonly CharacterId[]>(
-    () => initialDraftPreset?.characterIds ?? [],
-  );
-  const [draftTimelineIds, setDraftTimelineIds] = useState<readonly TimelineEventId[]>(
-    () => initialDraftPreset?.timelineEventIds ?? [],
-  );
+  // Pure local UI picker state (never calls parent setState during render!)
   const [selectedCitationItemId, setSelectedCitationItemId] = useState<EvidenceItemId>(
     () => visibleItems[0]?.id ?? '',
   );
   const [selectedCitationVersionId, setSelectedCitationVersionId] =
     useState<EvidenceVersionId>(() => visibleItems[0]?.versions[0]?.versionId ?? '');
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
-  const [consumedPresetKey, setConsumedPresetKey] = useState<number | null>(() =>
-    initialDraftPreset ? initialDraftPreset.key : null,
-  );
-
-  // Apply new preset safely during render if key changed
-  if (initialDraftPreset && initialDraftPreset.key !== consumedPresetKey) {
-    setConsumedPresetKey(initialDraftPreset.key);
-    onStartEditing(null);
-    setComposerOpen(true);
-    setDraftTitle('');
-    setDraftBody('');
-    setDraftKind(initialDraftPreset.kind ?? 'hypothesis');
-    setDraftCitations([]);
-    setDraftCharacterIds(initialDraftPreset.characterIds ?? []);
-    setDraftTimelineIds(initialDraftPreset.timelineEventIds ?? []);
-    if (onConsumePreset) onConsumePreset();
-  }
 
   const effectiveCitationItem =
     itemById.get(selectedCitationItemId) ?? visibleItems[0] ?? null;
@@ -168,77 +140,103 @@ export function NotesPanel({
     notesState.filters.characterId !== 'all' ||
     notesState.filters.searchQuery.trim().length > 0;
 
-  const openNewComposer = () => {
-    onStartEditing(null);
-    setDraftTitle('');
-    setDraftBody('');
-    setDraftKind('hypothesis');
-    setDraftCitations([]);
-    setDraftCharacterIds([]);
-    setDraftTimelineIds([]);
-    setComposerOpen(true);
-  };
-
-  const openEditComposer = (note: DeductionNote) => {
-    onStartEditing(note.id);
-    setDraftTitle(note.title);
-    setDraftBody(note.body);
-    setDraftKind(note.kind);
-    setDraftCitations(note.citations);
-    setDraftCharacterIds(note.characterIds);
-    setDraftTimelineIds(note.timelineEventIds);
-    setComposerOpen(true);
-  };
-
-  const handleCloseComposer = () => {
-    setComposerOpen(false);
-    onStartEditing(null);
-  };
+  const isRelHypothesis = composer.kind === 'relationship_hypothesis';
+  const sameEndpointError =
+    isRelHypothesis &&
+    composer.relationshipFromId !== '' &&
+    composer.relationshipToId !== '' &&
+    composer.relationshipFromId === composer.relationshipToId;
 
   const handleSave = (event: React.FormEvent) => {
     event.preventDefault();
-    if (!draftTitle.trim() && !draftBody.trim()) return;
-    const payload: DeductionNoteInput = {
-      title: draftTitle,
-      body: draftBody,
-      kind: draftKind,
-      citations: draftCitations,
-      characterIds: draftCharacterIds,
-      timelineEventIds: draftTimelineIds,
-    };
-    if (notesState.editingNoteId) {
-      onUpdateNote(notesState.editingNoteId, payload);
-    } else {
-      onAddNote(payload);
+    if (!composer.title.trim() && !composer.body.trim()) return;
+    if (sameEndpointError) return;
+
+    let relationshipEndpoints: RelationshipHypothesisEndpoints | null = null;
+    if (
+      isRelHypothesis &&
+      composer.relationshipFromId !== '' &&
+      composer.relationshipToId !== '' &&
+      composer.relationshipFromId !== composer.relationshipToId
+    ) {
+      relationshipEndpoints = {
+        fromCharacterId: composer.relationshipFromId,
+        toCharacterId: composer.relationshipToId,
+      };
     }
-    setComposerOpen(false);
-    setDraftTitle('');
-    setDraftBody('');
-    setDraftCitations([]);
-    setDraftCharacterIds([]);
-    setDraftTimelineIds([]);
+
+    const mergedCharacterIds = relationshipEndpoints
+      ? Array.from(
+          new Set([
+            relationshipEndpoints.fromCharacterId,
+            relationshipEndpoints.toCharacterId,
+            ...composer.characterIds,
+          ]),
+        )
+      : composer.characterIds;
+
+    const payload: DeductionNoteInput = {
+      title: composer.title,
+      body: composer.body,
+      kind: composer.kind,
+      citations: composer.citations,
+      characterIds: mergedCharacterIds,
+      relationshipEndpoints,
+      timelineEventIds: composer.timelineEventIds,
+    };
+
+    // Explicitly pass composer.editingNoteId (null when creating a new note!)
+    // so New Note can NEVER overwrite an existing note.
+    onSaveNote(composer.editingNoteId, payload);
   };
 
   const handleAddDraftCitation = () => {
     if (!effectiveCitationItem || !effectiveCitationVersionId) return;
     const key = versionKey(effectiveCitationItem.id, effectiveCitationVersionId);
-    if (draftCitations.some((c) => versionKey(c.itemId, c.versionId) === key)) return;
-    setDraftCitations((prev) => [
-      ...prev,
-      { itemId: effectiveCitationItem.id, versionId: effectiveCitationVersionId },
-    ]);
+    onUpdateComposer((prev) => {
+      if (prev.citations.some((c) => versionKey(c.itemId, c.versionId) === key)) {
+        return prev;
+      }
+      return {
+        ...prev,
+        dirty: true,
+        citations: [
+          ...prev.citations,
+          { itemId: effectiveCitationItem.id, versionId: effectiveCitationVersionId },
+        ],
+      };
+    });
   };
 
   const toggleCharacterLink = (charId: CharacterId) => {
-    setDraftCharacterIds((prev) =>
-      prev.includes(charId) ? prev.filter((id) => id !== charId) : [...prev, charId],
-    );
+    onUpdateComposer((prev) => {
+      const exists = prev.characterIds.includes(charId);
+      const nextCharIds = exists
+        ? prev.characterIds.filter((id) => id !== charId)
+        : [...prev.characterIds, charId];
+      // Clear endpoint only if user explicitly untoggles an active endpoint
+      const nextFrom =
+        exists && prev.relationshipFromId === charId ? '' : prev.relationshipFromId;
+      const nextTo =
+        exists && prev.relationshipToId === charId ? '' : prev.relationshipToId;
+      return {
+        ...prev,
+        dirty: true,
+        characterIds: nextCharIds,
+        relationshipFromId: nextFrom,
+        relationshipToId: nextTo,
+      };
+    });
   };
 
   const toggleTimelineLink = (eventId: TimelineEventId) => {
-    setDraftTimelineIds((prev) =>
-      prev.includes(eventId) ? prev.filter((id) => id !== eventId) : [...prev, eventId],
-    );
+    onUpdateComposer((prev) => ({
+      ...prev,
+      dirty: true,
+      timelineEventIds: prev.timelineEventIds.includes(eventId)
+        ? prev.timelineEventIds.filter((id) => id !== eventId)
+        : [...prev.timelineEventIds, eventId],
+    }));
   };
 
   const renderSystemGroup = (
@@ -307,26 +305,58 @@ export function NotesPanel({
           <h3 id="notes-player-heading" className="notes-section-heading">
             {messages.notesPlayerSectionHeading} ({notesState.items.length})
           </h3>
-          {!composerOpen ? (
+          {!composer.open || composer.editingNoteId !== null ? (
             <button
               type="button"
               className="btn-cta notes-new-cta"
               data-testid="notes-new-btn"
-              onClick={openNewComposer}
+              onClick={onRequestNewComposer}
             >
               {messages.notesNewAction}
             </button>
           ) : null}
         </div>
 
-        {composerOpen ? (
+        {/* Unsaved changes confirmation banner (never silently discards user input!) */}
+        {composer.pendingDiscardAction ? (
+          <div
+            className="notes-discard-banner"
+            role="alert"
+            data-testid="notes-unsaved-confirm"
+          >
+            <p className="notes-discard-title">{messages.notesUnsavedDiscardTitle}</p>
+            <p className="notes-discard-body">{messages.notesUnsavedDiscardBody}</p>
+            <div className="notes-discard-actions">
+              <button
+                type="button"
+                className="btn-outline"
+                data-testid="notes-discard-confirm-btn"
+                onClick={onConfirmDiscard}
+              >
+                {messages.notesUnsavedDiscardConfirm}
+              </button>
+              <button
+                type="button"
+                className="btn-text is-bright"
+                data-testid="notes-keep-editing-btn"
+                onClick={onKeepEditing}
+              >
+                {messages.notesUnsavedKeepEditing}
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        {composer.open ? (
           <form
             className="notes-composer"
             data-testid="notes-composer-form"
+            data-mode={composer.editingNoteId ? 'edit' : 'new'}
+            data-editing-note-id={composer.editingNoteId ?? ''}
             onSubmit={handleSave}
           >
             <h4 className="reader-sub-heading">
-              {notesState.editingNoteId
+              {composer.editingNoteId
                 ? messages.notesFormHeadingEdit
                 : messages.notesFormHeadingNew}
             </h4>
@@ -339,9 +369,16 @@ export function NotesPanel({
                   className="timeline-search-input"
                   data-testid="notes-input-title"
                   maxLength={120}
-                  value={draftTitle}
+                  value={composer.title}
                   placeholder={messages.notesTitlePlaceholder}
-                  onChange={(e) => setDraftTitle(e.target.value)}
+                  onChange={(e) => {
+                    const nextTitle = e.target.value;
+                    onUpdateComposer((prev) => ({
+                      ...prev,
+                      dirty: true,
+                      title: nextTitle,
+                    }));
+                  }}
                 />
               </label>
 
@@ -350,8 +387,15 @@ export function NotesPanel({
                 <select
                   className="timeline-select"
                   data-testid="notes-input-kind"
-                  value={draftKind}
-                  onChange={(e) => setDraftKind(e.target.value as DeductionNoteKind)}
+                  value={composer.kind}
+                  onChange={(e) => {
+                    const nextKind = e.target.value as DeductionNoteKind;
+                    onUpdateComposer((prev) => ({
+                      ...prev,
+                      dirty: true,
+                      kind: nextKind,
+                    }));
+                  }}
                 >
                   <option value="hypothesis">{messages.notesKindHypothesis}</option>
                   <option value="relationship_hypothesis">
@@ -363,8 +407,80 @@ export function NotesPanel({
               </label>
             </div>
 
-            {draftKind === 'relationship_hypothesis' ? (
-              <p className="rel-boundary-note">{messages.notesRelHypothesisHint}</p>
+            {isRelHypothesis ? (
+              <div className="notes-rel-endpoints-box">
+                <p className="rel-boundary-note">{messages.notesRelHypothesisHint}</p>
+                <div className="notes-form-grid">
+                  <label className="timeline-filter-field">
+                    <span className="timeline-filter-label">
+                      {messages.notesRelEndpointFromLabel}
+                    </span>
+                    <select
+                      className="timeline-select"
+                      data-testid="notes-rel-endpoint-from"
+                      value={composer.relationshipFromId}
+                      onChange={(e) => {
+                        const nextFrom = e.target.value as CharacterId | '';
+                        onUpdateComposer((prev) => ({
+                          ...prev,
+                          dirty: true,
+                          relationshipFromId: nextFrom,
+                          characterIds:
+                            nextFrom && !prev.characterIds.includes(nextFrom)
+                              ? [...prev.characterIds, nextFrom]
+                              : prev.characterIds,
+                        }));
+                      }}
+                    >
+                      <option value="">{messages.notesRelEndpointUnselected}</option>
+                      {knownCharacters.map((char) => (
+                        <option key={char.id} value={char.id}>
+                          {pick(char.name)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="timeline-filter-field">
+                    <span className="timeline-filter-label">
+                      {messages.notesRelEndpointToLabel}
+                    </span>
+                    <select
+                      className="timeline-select"
+                      data-testid="notes-rel-endpoint-to"
+                      value={composer.relationshipToId}
+                      onChange={(e) => {
+                        const nextTo = e.target.value as CharacterId | '';
+                        onUpdateComposer((prev) => ({
+                          ...prev,
+                          dirty: true,
+                          relationshipToId: nextTo,
+                          characterIds:
+                            nextTo && !prev.characterIds.includes(nextTo)
+                              ? [...prev.characterIds, nextTo]
+                              : prev.characterIds,
+                        }));
+                      }}
+                    >
+                      <option value="">{messages.notesRelEndpointUnselected}</option>
+                      {knownCharacters.map((char) => (
+                        <option key={char.id} value={char.id}>
+                          {pick(char.name)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                {sameEndpointError ? (
+                  <p
+                    className="notes-endpoint-error"
+                    role="alert"
+                    data-testid="notes-rel-endpoint-error"
+                  >
+                    {messages.notesRelEndpointSameError}
+                  </p>
+                ) : null}
+              </div>
             ) : null}
 
             <label className="timeline-filter-field">
@@ -374,9 +490,16 @@ export function NotesPanel({
                 data-testid="notes-input-body"
                 maxLength={2000}
                 rows={4}
-                value={draftBody}
+                value={composer.body}
                 placeholder={messages.notesBodyPlaceholder}
-                onChange={(e) => setDraftBody(e.target.value)}
+                onChange={(e) => {
+                  const nextBody = e.target.value;
+                  onUpdateComposer((prev) => ({
+                    ...prev,
+                    dirty: true,
+                    body: nextBody,
+                  }));
+                }}
               />
             </label>
 
@@ -424,21 +547,23 @@ export function NotesPanel({
                   {messages.notesCitationsAddAction}
                 </button>
               </div>
-              {draftCitations.length > 0 ? (
+              {composer.citations.length > 0 ? (
                 <div className="notes-chip-row">
-                  {draftCitations.map((cit) => (
+                  {composer.citations.map((cit) => (
                     <button
                       key={versionKey(cit.itemId, cit.versionId)}
                       type="button"
                       className="timeline-ref-link"
                       onClick={() =>
-                        setDraftCitations((prev) =>
-                          prev.filter(
+                        onUpdateComposer((prev) => ({
+                          ...prev,
+                          dirty: true,
+                          citations: prev.citations.filter(
                             (entry) =>
                               versionKey(entry.itemId, entry.versionId) !==
                               versionKey(cit.itemId, cit.versionId),
                           ),
-                        )
+                        }))
                       }
                     >
                       {cit.itemId} {cit.versionId} ×
@@ -450,14 +575,19 @@ export function NotesPanel({
               )}
             </div>
 
-            {/* Link known characters */}
+            {/* Link known characters (for relationship hypotheses, extra chars stay reference-only) */}
             <div className="notes-picker-block">
               <span className="timeline-filter-label">
                 {messages.notesCharactersLabel}
+                {isRelHypothesis ? ` ${messages.notesRelRefCharactersHint}` : ''}
               </span>
               <div className="notes-chip-row">
                 {knownCharacters.map((char) => {
-                  const active = draftCharacterIds.includes(char.id);
+                  const isEndpoint =
+                    isRelHypothesis &&
+                    (composer.relationshipFromId === char.id ||
+                      composer.relationshipToId === char.id);
+                  const active = composer.characterIds.includes(char.id) || isEndpoint;
                   return (
                     <button
                       key={char.id}
@@ -468,6 +598,7 @@ export function NotesPanel({
                       onClick={() => toggleCharacterLink(char.id)}
                     >
                       {pick(char.name)}
+                      {isEndpoint ? ` · ${messages.notesRelEndpointBadge}` : ''}
                     </button>
                   );
                 })}
@@ -479,7 +610,7 @@ export function NotesPanel({
               <span className="timeline-filter-label">{messages.notesTimelineLabel}</span>
               <div className="notes-chip-row">
                 {visibleTimelineEvents.map((evt) => {
-                  const active = draftTimelineIds.includes(evt.id);
+                  const active = composer.timelineEventIds.includes(evt.id);
                   return (
                     <button
                       key={evt.id}
@@ -501,7 +632,9 @@ export function NotesPanel({
                 type="submit"
                 className="btn-cta"
                 data-testid="notes-save-btn"
-                disabled={!draftTitle.trim() && !draftBody.trim()}
+                disabled={
+                  (!composer.title.trim() && !composer.body.trim()) || sameEndpointError
+                }
               >
                 {messages.notesSaveAction}
               </button>
@@ -509,7 +642,7 @@ export function NotesPanel({
                 type="button"
                 className="btn-text is-bright"
                 data-testid="notes-cancel-btn"
-                onClick={handleCloseComposer}
+                onClick={onRequestCloseComposer}
               >
                 {messages.notesCancelAction}
               </button>
@@ -608,6 +741,20 @@ export function NotesPanel({
           <ul className="notes-list" data-testid="notes-list">
             {filteredNotes.map((note) => {
               const isSelected = notesState.selectedNoteId === note.id;
+              const endpoints = note.relationshipEndpoints ?? null;
+              const refCharacters =
+                note.kind === 'relationship_hypothesis' && endpoints
+                  ? note.characterIds.filter(
+                      (id) =>
+                        id !== endpoints.fromCharacterId &&
+                        id !== endpoints.toCharacterId,
+                    )
+                  : [];
+              const missingEndpointsForMulti =
+                note.kind === 'relationship_hypothesis' &&
+                !endpoints &&
+                note.characterIds.length >= 3;
+
               return (
                 <li
                   key={note.id}
@@ -623,6 +770,34 @@ export function NotesPanel({
 
                   <h4 className="notes-item-title">{note.title}</h4>
                   {note.body ? <p className="notes-item-body">{note.body}</p> : null}
+
+                  {note.kind === 'relationship_hypothesis' && endpoints ? (
+                    <p
+                      className="notes-endpoint-summary"
+                      data-testid={`note-endpoints-${note.id}`}
+                    >
+                      {messages.notesRelEndpointSummaryLabel}:{' '}
+                      {characterNameById.get(endpoints.fromCharacterId) ??
+                        endpoints.fromCharacterId}{' '}
+                      —{' '}
+                      {characterNameById.get(endpoints.toCharacterId) ??
+                        endpoints.toCharacterId}
+                      {refCharacters.length > 0
+                        ? ` · ${messages.notesRelRefCharactersLabel}: ${refCharacters
+                            .map((id) => characterNameById.get(id) ?? id)
+                            .join(' / ')}`
+                        : ''}
+                    </p>
+                  ) : null}
+
+                  {missingEndpointsForMulti ? (
+                    <p
+                      className="notes-endpoint-error"
+                      data-testid={`note-endpoints-missing-${note.id}`}
+                    >
+                      {messages.notesRelEndpointMissingWarning}
+                    </p>
+                  ) : null}
 
                   {note.citations.length > 0 ? (
                     <div className="timeline-ref-links">
@@ -682,7 +857,7 @@ export function NotesPanel({
                       type="button"
                       className="btn-text is-bright"
                       data-testid={`note-edit-btn-${note.id}`}
-                      onClick={() => openEditComposer(note)}
+                      onClick={() => onRequestEditComposer(note)}
                     >
                       {messages.notesEditAction}
                     </button>

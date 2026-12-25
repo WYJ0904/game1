@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CASE_001_CONTENT_PACK } from '@/content';
 import type { CaseContentPack, CaseProgressState, EvidenceItemId } from '@/content';
 import { deriveEpistemicBoard, evaluateEndgameFactChain } from '@/modules/deduction';
+import { getEligibleHintTargets } from '@/modules/guidance';
 import { useI18n } from '@/modules/i18n';
 import {
   addDeductionNote,
@@ -11,6 +12,10 @@ import {
   clearPinnedEvidence,
   clearReportCitations,
   clearTimelineCompareEvents,
+  completeWorkbenchTutorial,
+  createComposerFromNote,
+  createComposerFromPreset,
+  createEmptyNoteComposerState,
   createInitialWorkbenchState,
   deleteDeductionNote,
   dismissOpening,
@@ -26,6 +31,7 @@ import {
   getVisibleItemAttachments,
   getVisibleLawyerInterviewNodes,
   getVisiblePartnerInterviewNodes,
+  goToWorkbenchTutorialStep,
   isAlexAlternatePortraitUnlocked,
   isRobinAlternatePortraitUnlocked,
   isVersionUnlocked,
@@ -34,12 +40,15 @@ import {
   removePinnedEvidence,
   removeReportCitation,
   replayOpening,
+  replayWorkbenchTutorial,
   replacePinnedVersion,
   requestDeathTimingReview,
+  requestNextWorkbenchHintTier,
   resetArchiveFilters,
   resetNotesFilters,
   resetTimelineFilters,
   resolvePinnedItemView,
+  restartWorkbenchCase,
   returnToArchiveList,
   returnToPreSubmissionSnapshot,
   saveReaderScrollPosition,
@@ -52,6 +61,7 @@ import {
   selectPartnerInterviewTopic,
   selectRelationship,
   selectTimelineEvent,
+  selectWorkbenchHintTarget,
   setCategoryFilter,
   setCharacterSubView,
   setCompareVersion,
@@ -66,6 +76,9 @@ import {
   setReportStep,
   setTimelineFilters,
   setViewMode,
+  setWorkbenchHintsEnabled,
+  setWorkbenchHintsPanelOpen,
+  skipWorkbenchTutorial,
   startEditingNote,
   submitClosingReport,
   submitWorkbenchDeduction,
@@ -73,8 +86,11 @@ import {
   toggleTimelineCompareEvent,
   toggleTimelineHistoryEvent,
   updateDeductionNote,
-  type DeductionNoteKind,
+  type DeductionNote,
+  type DeductionNoteInput,
   type InvestigationWorkbenchState,
+  type NoteComposerState,
+  type NoteDraftPreset,
   type Task05DeductionBridge,
 } from '@/modules/workbench';
 import type { TimelineEventId } from '@/content';
@@ -88,7 +104,9 @@ import { ComparisonRail, type UnlockedDeltaDisplay } from './ComparisonRail';
 import { EvidenceReader } from './EvidenceReader';
 import { InvestigationHeader } from './InvestigationHeader';
 import { NotesPanel } from './NotesPanel';
+import { ProgressiveHintsDrawer } from './ProgressiveHintsDrawer';
 import { TimelinePanel } from './TimelinePanel';
+import { TutorialGuideStrip } from './TutorialGuideStrip';
 
 export interface InvestigationWorkbenchProps {
   readonly pack?: CaseContentPack;
@@ -250,6 +268,11 @@ export function InvestigationWorkbench({
     [pack, state.progress],
   );
 
+  const eligibleHintTargets = useMemo(
+    () => getEligibleHintTargets(pack, state.progress, state.guidance),
+    [pack, state.progress, state.guidance],
+  );
+
   const endgameReadiness = useMemo(
     () =>
       evaluateEndgameFactChain(pack, state.progress, state.closingReport.draft.citations),
@@ -354,13 +377,9 @@ export function InvestigationWorkbench({
   const isNotesMode = state.viewMode === 'notes';
   const isReportMode = state.viewMode === 'report';
 
-  const [noteDraftPreset, setNoteDraftPreset] = useState<{
-    readonly kind?: DeductionNoteKind;
-    readonly characterIds?: readonly CharacterId[];
-    readonly timelineEventIds?: readonly TimelineEventId[];
-    readonly key: number;
-  } | null>(null);
-  const [notePresetCounter, setNotePresetCounter] = useState(0);
+  const [noteComposer, setNoteComposer] = useState<NoteComposerState>(() =>
+    createEmptyNoteComposerState(),
+  );
 
   const scrollWorkbenchTop = useCallback(() => {
     if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
@@ -462,38 +481,140 @@ export function InvestigationWorkbench({
     scrollWorkbenchTop();
   }, [scrollWorkbenchTop, updateState]);
 
-  const handleCreateNoteForCharacter = useCallback(
-    (charId: CharacterId) => {
-      setNotePresetCounter((n) => {
-        const nextKey = n + 1;
-        setNoteDraftPreset({
-          kind: 'relationship_hypothesis',
-          characterIds: [charId],
-          key: nextKey,
-        });
-        return nextKey;
-      });
-      updateState((prev) => setViewMode(prev, 'notes'));
+  const openNewFromPreset = useCallback(
+    (preset: NoteDraftPreset) => {
+      const hasDirtyDraft = noteComposer.open && noteComposer.dirty;
+      if (hasDirtyDraft) {
+        setNoteComposer((prev) => ({
+          ...prev,
+          pendingDiscardAction: { kind: 'preset', preset },
+        }));
+        updateState((prev) => setViewMode(prev, 'notes'));
+      } else {
+        setNoteComposer(createComposerFromPreset(preset));
+        updateState((prev) => setViewMode(startEditingNote(prev, null), 'notes'));
+      }
       scrollWorkbenchTop();
     },
-    [scrollWorkbenchTop, updateState],
+    [noteComposer.dirty, noteComposer.open, scrollWorkbenchTop, updateState],
+  );
+
+  const handleCreateNoteForCharacter = useCallback(
+    (charId: CharacterId) => {
+      openNewFromPreset({
+        kind: 'relationship_hypothesis',
+        characterIds: [charId],
+        relationshipFromId: charId,
+      });
+    },
+    [openNewFromPreset],
   );
 
   const handleRecordNoteForEvent = useCallback(
     (eventId: TimelineEventId) => {
-      setNotePresetCounter((n) => {
-        const nextKey = n + 1;
-        setNoteDraftPreset({
-          kind: 'observation',
-          timelineEventIds: [eventId],
-          key: nextKey,
-        });
-        return nextKey;
+      openNewFromPreset({
+        kind: 'observation',
+        timelineEventIds: [eventId],
       });
-      updateState((prev) => setViewMode(prev, 'notes'));
-      scrollWorkbenchTop();
     },
-    [scrollWorkbenchTop, updateState],
+    [openNewFromPreset],
+  );
+
+  const handleRequestNewNoteComposer = useCallback(() => {
+    if (noteComposer.open && noteComposer.dirty) {
+      setNoteComposer((prev) => ({
+        ...prev,
+        pendingDiscardAction: { kind: 'new' },
+      }));
+      return;
+    }
+    setNoteComposer({
+      ...createEmptyNoteComposerState(),
+      open: true,
+    });
+    updateState((prev) => startEditingNote(prev, null));
+  }, [noteComposer.dirty, noteComposer.open, updateState]);
+
+  const handleRequestEditNoteComposer = useCallback(
+    (note: DeductionNote) => {
+      if (
+        noteComposer.open &&
+        noteComposer.dirty &&
+        noteComposer.editingNoteId !== note.id
+      ) {
+        setNoteComposer((prev) => ({
+          ...prev,
+          pendingDiscardAction: { kind: 'edit', note },
+        }));
+        return;
+      }
+      if (noteComposer.open && noteComposer.editingNoteId === note.id) {
+        setNoteComposer((prev) => ({ ...prev, pendingDiscardAction: null }));
+        return;
+      }
+      setNoteComposer(createComposerFromNote(note));
+      updateState((prev) => startEditingNote(prev, note.id));
+    },
+    [noteComposer.dirty, noteComposer.editingNoteId, noteComposer.open, updateState],
+  );
+
+  const handleRequestCloseNoteComposer = useCallback(() => {
+    if (noteComposer.open && noteComposer.dirty) {
+      setNoteComposer((prev) => ({
+        ...prev,
+        pendingDiscardAction: { kind: 'close' },
+      }));
+      return;
+    }
+    setNoteComposer(createEmptyNoteComposerState());
+    updateState((prev) => startEditingNote(prev, null));
+  }, [noteComposer.dirty, noteComposer.open, updateState]);
+
+  const handleConfirmDiscardNoteDraft = useCallback(() => {
+    const action = noteComposer.pendingDiscardAction;
+    if (!action) return;
+    if (action.kind === 'new') {
+      setNoteComposer({ ...createEmptyNoteComposerState(), open: true });
+      updateState((prev) => startEditingNote(prev, null));
+    } else if (action.kind === 'edit') {
+      setNoteComposer(createComposerFromNote(action.note));
+      updateState((prev) => startEditingNote(prev, action.note.id));
+    } else if (action.kind === 'preset') {
+      setNoteComposer(createComposerFromPreset(action.preset));
+      updateState((prev) => startEditingNote(prev, null));
+    } else {
+      setNoteComposer(createEmptyNoteComposerState());
+      updateState((prev) => startEditingNote(prev, null));
+    }
+  }, [noteComposer.pendingDiscardAction, updateState]);
+
+  const handleKeepEditingNoteDraft = useCallback(() => {
+    setNoteComposer((prev) => ({
+      ...prev,
+      pendingDiscardAction: null,
+    }));
+  }, []);
+
+  const handleSaveNote = useCallback(
+    (editingNoteId: string | null, input: DeductionNoteInput) => {
+      updateState((prev) =>
+        editingNoteId
+          ? updateDeductionNote(pack, prev, editingNoteId, input)
+          : addDeductionNote(pack, prev, input),
+      );
+      setNoteComposer(createEmptyNoteComposerState());
+    },
+    [pack, updateState],
+  );
+
+  const handleDeleteNote = useCallback(
+    (noteId: string) => {
+      updateState((prev) => deleteDeductionNote(prev, noteId));
+      setNoteComposer((prev) =>
+        prev.editingNoteId === noteId ? createEmptyNoteComposerState() : prev,
+      );
+    },
+    [updateState],
   );
 
   const handleOpenNoteById = useCallback(
@@ -516,16 +637,20 @@ export function InvestigationWorkbench({
     [pack, scrollWorkbenchTop, updateState],
   );
 
-  void notePresetCounter;
-
   const handleRestartCase = useCallback(() => {
-    setNoteDraftPreset(null);
-    updateState(() => ({
-      ...createInitialWorkbenchState(pack),
-      openingDismissed: true,
-    }));
+    setNoteComposer(createEmptyNoteComposerState());
+    updateState((prev) => restartWorkbenchCase(pack, prev));
     scrollWorkbenchTop();
   }, [pack, scrollWorkbenchTop, updateState]);
+
+  const handleReturnToSnapshot = useCallback(
+    (targetView: 'evidence' | 'report') => {
+      setNoteComposer(createEmptyNoteComposerState());
+      updateState((prev) => returnToPreSubmissionSnapshot(prev, undefined, targetView));
+      scrollWorkbenchTop();
+    },
+    [scrollWorkbenchTop, updateState],
+  );
 
   if (state.closingReport.activeEnding) {
     const activeSnap =
@@ -536,16 +661,8 @@ export function InvestigationWorkbench({
         activeEnding={state.closingReport.activeEnding}
         history={state.closingReport.history}
         preSubmissionProgress={activeSnap?.progress ?? state.progress}
-        onReturnToInvestigation={() => {
-          updateState((prev) =>
-            returnToPreSubmissionSnapshot(prev, undefined, 'evidence'),
-          );
-          scrollWorkbenchTop();
-        }}
-        onReturnToReport={() => {
-          updateState((prev) => returnToPreSubmissionSnapshot(prev, undefined, 'report'));
-          scrollWorkbenchTop();
-        }}
+        onReturnToInvestigation={() => handleReturnToSnapshot('evidence')}
+        onReturnToReport={() => handleReturnToSnapshot('report')}
         onRestartCase={handleRestartCase}
       />
     );
@@ -570,7 +687,22 @@ export function InvestigationWorkbench({
           viewMode={state.viewMode}
           onChangeViewMode={(mode) => updateState((prev) => setViewMode(prev, mode))}
           onReplayOpening={handleReplayOpening}
+          onReplayTutorial={() => {
+            updateState((prev) => replayWorkbenchTutorial(prev));
+            scrollWorkbenchTop();
+          }}
         />
+
+        {state.openingDismissed ? (
+          <TutorialGuideStrip
+            tutorial={state.guidance.tutorial}
+            onChangeStep={(idx) =>
+              updateState((prev) => goToWorkbenchTutorialStep(prev, idx))
+            }
+            onComplete={() => updateState((prev) => completeWorkbenchTutorial(prev))}
+            onSkip={() => updateState((prev) => skipWorkbenchTutorial(prev))}
+          />
+        ) : null}
 
         <div className="mobile-tabs" role="tablist" aria-label={caseTitle}>
           <button
@@ -737,22 +869,19 @@ export function InvestigationWorkbench({
               progress={state.progress}
               notesState={state.notes}
               epistemicBoard={epistemicBoard}
-              onAddNote={(input) =>
-                updateState((prev) => addDeductionNote(pack, prev, input))
-              }
-              onUpdateNote={(noteId, input) =>
-                updateState((prev) => updateDeductionNote(pack, prev, noteId, input))
-              }
-              onDeleteNote={(noteId) =>
-                updateState((prev) => deleteDeductionNote(prev, noteId))
-              }
+              composer={noteComposer}
+              onUpdateComposer={setNoteComposer}
+              onRequestNewComposer={handleRequestNewNoteComposer}
+              onRequestEditComposer={handleRequestEditNoteComposer}
+              onRequestCloseComposer={handleRequestCloseNoteComposer}
+              onConfirmDiscard={handleConfirmDiscardNoteDraft}
+              onKeepEditing={handleKeepEditingNoteDraft}
+              onSaveNote={handleSaveNote}
+              onDeleteNote={handleDeleteNote}
               onUpdateFilters={(patch) =>
                 updateState((prev) => setNotesFilters(prev, patch))
               }
               onResetFilters={() => updateState((prev) => resetNotesFilters(prev))}
-              onStartEditing={(noteId) =>
-                updateState((prev) => startEditingNote(prev, noteId))
-              }
               onOpenEvidenceVersion={(cit) => {
                 updateState((prev) => locatePinnedEvidence(pack, prev, cit));
                 scrollWorkbenchTop();
@@ -781,8 +910,6 @@ export function InvestigationWorkbench({
                 scrollWorkbenchTop();
               }}
               onOpenReport={handleOpenClosingReport}
-              initialDraftPreset={noteDraftPreset}
-              onConsumePreset={() => setNoteDraftPreset(null)}
             />
           ) : isReportMode ? (
             <ClosingReportPanel
@@ -951,6 +1078,23 @@ export function InvestigationWorkbench({
             onOpenClosingReport={handleOpenClosingReport}
           />
         </div>
+
+        <ProgressiveHintsDrawer
+          hintsState={state.guidance.hints}
+          targets={eligibleHintTargets}
+          onToggleOpen={(open) =>
+            updateState((prev) => setWorkbenchHintsPanelOpen(prev, open))
+          }
+          onSelectTarget={(triggerId) =>
+            updateState((prev) => selectWorkbenchHintTarget(pack, prev, triggerId))
+          }
+          onRevealNextTier={(triggerId) =>
+            updateState((prev) => requestNextWorkbenchHintTier(pack, prev, triggerId))
+          }
+          onSetEnabled={(enabled) =>
+            updateState((prev) => setWorkbenchHintsEnabled(prev, enabled))
+          }
+        />
       </section>
     </>
   );

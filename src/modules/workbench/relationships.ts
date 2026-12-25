@@ -44,6 +44,8 @@ export interface RelationshipGraphEdge {
   readonly boundaryNote?: LocalizedText;
   /** Set when kind === 'player_hypothesis' to link back to the originating player note. */
   readonly sourceNoteId?: string;
+  /** Additional linked characters retained as note references (not connected by this edge). */
+  readonly referenceCharacterIds?: readonly CharacterId[];
 }
 
 export interface RelationshipGraphView {
@@ -231,10 +233,33 @@ export function projectRelationshipGraph(
   for (const note of playerNotes) {
     if (note.kind !== 'relationship_hypothesis') continue;
     const linked = note.characterIds.filter((id) => nodeIdSet.has(id));
-    if (linked.length < 2) continue;
-    const fromId = linked[0]!;
-    const toId = linked[1]!;
-    if (fromId === toId) continue;
+
+    let fromId: CharacterId | null = null;
+    let toId: CharacterId | null = null;
+
+    if (
+      note.relationshipEndpoints &&
+      nodeIdSet.has(note.relationshipEndpoints.fromCharacterId) &&
+      nodeIdSet.has(note.relationshipEndpoints.toCharacterId) &&
+      note.relationshipEndpoints.fromCharacterId !==
+        note.relationshipEndpoints.toCharacterId
+    ) {
+      fromId = note.relationshipEndpoints.fromCharacterId;
+      toId = note.relationshipEndpoints.toCharacterId;
+    } else if (
+      !note.relationshipEndpoints &&
+      linked.length === 2 &&
+      linked[0] !== linked[1]
+    ) {
+      // Backward compatibility strictly when exactly two distinct characters are linked.
+      // When 3+ characters are linked without explicit endpoints, never guess or silently drop!
+      fromId = linked[0]!;
+      toId = linked[1]!;
+    }
+
+    if (!fromId || !toId) continue;
+
+    const referenceCharacterIds = linked.filter((id) => id !== fromId && id !== toId);
 
     const noteCitations: RelationshipSourceRef[] = [];
     const versionSet = new Set(progress.unlockedVersionKeys);
@@ -275,6 +300,7 @@ export function projectRelationshipGraph(
           'This is a player-authored hypothesis awaiting verification, not a confirmed system fact.',
       },
       sourceNoteId: note.id,
+      referenceCharacterIds,
     });
   }
 

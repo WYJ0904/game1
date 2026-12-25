@@ -906,4 +906,49 @@ export interface MessageDictionary {
   readonly notesBackToEvidenceAction: string;
   readonly notesOpenCharactersAction: string;
   readonly notesOpenReportAction: string;
+
+  // Task 15 legacy fixes — unsaved draft prompts & explicit relationship endpoints
+  readonly notesUnsavedDiscardTitle: string;
+  readonly notesUnsavedDiscardBody: string;
+  readonly notesUnsavedDiscardConfirm: string;
+  readonly notesUnsavedKeepEditing: string;
+  readonly notesRelEndpointFromLabel: string;
+  readonly notesRelEndpointToLabel: string;
+  readonly notesRelEndpointUnselected: string;
+  readonly notesRelEndpointSameError: string;
+  readonly notesRelEndpointSummaryLabel: string;
+  readonly notesRelEndpointMissingWarning: string;
+  readonly notesRelEndpointBadge: string;
+  readonly notesRelRefCharactersLabel: string;
+  readonly notesRelRefCharactersHint: string;
+
+  // Task 17 — Onboarding Tutorial & Three-Tier Progressive Hints
+  readonly tutorialReplayAction: string;
+  readonly tutorialAriaLabel: string;
+  readonly tutorialStepPrefix: string;
+  readonly tutorialObservedTag: string;
+  readonly tutorialPrevAction: string;
+  readonly tutorialNextAction: string;
+  readonly tutorialFinishAction: string;
+  readonly tutorialSkipAction: string;
+  readonly tutorialReplayNote: string;
+
+  readonly hintsToggleOpenAction: string;
+  readonly hintsToggleCloseAction: string;
+  readonly hintsAriaLabel: string;
+  readonly hintsHeading: string;
+  readonly hintsSubtitle: string;
+  readonly hintsBoundaryNote: string;
+  readonly hintsDirectionsLabel: string;
+  readonly hintsIndependentTag: string;
+  readonly hintsRevealTier1Action: string;
+  readonly hintsRevealTier2Action: string;
+  readonly hintsRevealTier3Action: string;
+  readonly hintsAllTiersShownNote: string;
+  readonly hintsEmptyTitle: string;
+  readonly hintsEmptyBody: string;
+  readonly hintsDisableAction: string;
+  readonly hintsDisabledNotice: string;
+  readonly hintsReenableAction: string;
+  readonly hintsNoLimitNote: string;
 }

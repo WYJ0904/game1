@@ -313,6 +313,9 @@ function cloneNotesState(
       ...note,
       citations: note.citations.map((c) => ({ ...c })),
       characterIds: [...note.characterIds],
+      relationshipEndpoints: note.relationshipEndpoints
+        ? { ...note.relationshipEndpoints }
+        : null,
       timelineEventIds: [...note.timelineEventIds],
     })),
     sequence: notes.sequence,
@@ -368,6 +371,7 @@ function captureSnapshot(
     },
     deathTimingReviewRequested: state.deathTimingReviewRequested,
     reportDraft: cloneReportDraft(state.closingReport.draft),
+    hintsRevealedTierByTrigger: { ...state.guidance.hints.revealedTierByTrigger },
   };
 }
 
@@ -532,6 +536,15 @@ export function returnToPreSubmissionSnapshot(
     viewMode: targetView,
     mobileTab: targetMobileTab,
     pinNotice: null,
+    guidance: {
+      ...state.guidance,
+      hints: {
+        ...state.guidance.hints,
+        panelOpen: false,
+        activeTriggerId: null,
+        revealedTierByTrigger: { ...snapshot.hintsRevealedTierByTrigger },
+      },
+    },
     closingReport: {
       ...state.closingReport,
       activeEnding: null,

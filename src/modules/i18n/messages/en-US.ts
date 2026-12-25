@@ -1021,7 +1021,7 @@ export const enUS: MessageDictionary = {
   notesKindObservation: 'Observation',
   notesKindOpenQuestion: 'Open Question',
   notesRelHypothesisHint:
-    'Note: selecting two or more characters displays this unverified hypothesis as a dashed line on the Relationship Board.',
+    'Note: explicitly pick two distinct endpoints for the dashed line on the Relationship Board. Any additional linked characters stay as note references without auto-connecting or being ignored.',
   notesFilterHeading: 'Filter Notes',
   notesFilterKindLabel: 'Type',
   notesFilterCharacterLabel: 'Character',
@@ -1043,4 +1043,59 @@ export const enUS: MessageDictionary = {
   notesBackToEvidenceAction: 'Return to Evidence',
   notesOpenCharactersAction: 'Open Relationships',
   notesOpenReportAction: 'Open Closing Report',
+
+  // Task 15 legacy fixes — unsaved draft prompts & explicit relationship endpoints
+  notesUnsavedDiscardTitle: 'Unsaved note changes',
+  notesUnsavedDiscardBody:
+    'Your current draft has unsaved changes. Discard and proceed, or keep editing your draft.',
+  notesUnsavedDiscardConfirm: 'Discard & Proceed',
+  notesUnsavedKeepEditing: 'Keep Draft',
+  notesRelEndpointFromLabel: 'Line Endpoint A',
+  notesRelEndpointToLabel: 'Line Endpoint B',
+  notesRelEndpointUnselected: 'Select character',
+  notesRelEndpointSameError:
+    'Both relationship endpoints must be distinct characters. Please choose another.',
+  notesRelEndpointSummaryLabel: 'Hypothesis Line Endpoints',
+  notesRelEndpointMissingWarning:
+    'Multiple characters are linked without explicit endpoints, so the graph will not guess which two to connect. Edit the note to select both endpoints.',
+  notesRelEndpointBadge: 'Endpoint',
+  notesRelRefCharactersLabel: 'Additional References',
+  notesRelRefCharactersHint: '(Note references only — not auto-connected)',
+
+  // Task 17 — Onboarding Tutorial & Three-Tier Progressive Hints
+  tutorialReplayAction: 'Tutorial',
+  tutorialAriaLabel: 'Investigation Tutorial Guide',
+  tutorialStepPrefix: 'Step',
+  tutorialObservedTag: 'Tried',
+  tutorialPrevAction: 'Previous',
+  tutorialNextAction: 'Next',
+  tutorialFinishAction: 'Done',
+  tutorialSkipAction: 'Skip Tutorial',
+  tutorialReplayNote:
+    'Reopening the tutorial never resets case progress; replaying does not force it again.',
+
+  hintsToggleOpenAction: 'Hints',
+  hintsToggleCloseAction: 'Hide Hints',
+  hintsAriaLabel: 'Progressive Three-Tier Hints',
+  hintsHeading: 'Optional Hints (Collapsed by Default)',
+  hintsSubtitle:
+    'Hints expand tier by tier only when requested. No limits, no timers, no penalties, and never submits answers for you.',
+  hintsBoundaryNote:
+    'Generated dynamically from unlocked records and local rules only. Never reveals locked IDs, secrets, or future endings.',
+  hintsDirectionsLabel: 'Available Investigation Directions',
+  hintsIndependentTag: 'Independent',
+  hintsRevealTier1Action: 'Reveal Tier 1 (Direction)',
+  hintsRevealTier2Action: 'Reveal Tier 2 (Fields & Timing)',
+  hintsRevealTier3Action: 'Reveal Tier 3 (Pair to Try)',
+  hintsAllTiersShownNote:
+    'All three tiers are shown for this direction. Choose a claim and submit manually in the Comparison Rail.',
+  hintsEmptyTitle: 'No further unresolved hint directions right now',
+  hintsEmptyBody:
+    'All contradictions available from currently unlocked evidence are resolved. Check new files, the timeline, or the closing report.',
+  hintsDisableAction: 'Disable Hints',
+  hintsDisabledNotice:
+    'Hints are disabled. No story guidance is shown. You can re-enable them anytime.',
+  hintsReenableAction: 'Enable Hints',
+  hintsNoLimitNote:
+    'Unlimited requests · No cooldown · Hints never count as evidence or ending proof',
 };
