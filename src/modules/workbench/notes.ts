@@ -14,10 +14,111 @@ import type {
   DeductionNotesState,
   InvestigationWorkbenchState,
   NotesFilterState,
+  RelationshipHypothesisEndpoints,
 } from './types';
 
 const MAX_NOTE_TITLE_LENGTH = 120;
 const MAX_NOTE_BODY_LENGTH = 2000;
+
+export interface NoteDraftPreset {
+  readonly kind?: DeductionNoteKind;
+  readonly characterIds?: readonly CharacterId[];
+  readonly relationshipFromId?: CharacterId;
+  readonly relationshipToId?: CharacterId;
+  readonly timelineEventIds?: readonly TimelineEventId[];
+}
+
+export type NotePendingDiscardAction =
+  | { readonly kind: 'new' }
+  | { readonly kind: 'edit'; readonly note: DeductionNote }
+  | { readonly kind: 'close' }
+  | { readonly kind: 'preset'; readonly preset: NoteDraftPreset };
+
+export interface NoteComposerState {
+  readonly open: boolean;
+  readonly editingNoteId: string | null;
+  readonly dirty: boolean;
+  readonly title: string;
+  readonly body: string;
+  readonly kind: DeductionNoteKind;
+  readonly citations: readonly EvidenceCitation[];
+  readonly characterIds: readonly CharacterId[];
+  readonly relationshipFromId: CharacterId | '';
+  readonly relationshipToId: CharacterId | '';
+  readonly timelineEventIds: readonly TimelineEventId[];
+  readonly pendingDiscardAction: NotePendingDiscardAction | null;
+}
+
+export function createEmptyNoteComposerState(): NoteComposerState {
+  return {
+    open: false,
+    editingNoteId: null,
+    dirty: false,
+    title: '',
+    body: '',
+    kind: 'hypothesis',
+    citations: [],
+    characterIds: [],
+    relationshipFromId: '',
+    relationshipToId: '',
+    timelineEventIds: [],
+    pendingDiscardAction: null,
+  };
+}
+
+export function createComposerFromPreset(preset: NoteDraftPreset): NoteComposerState {
+  const fromId = preset.relationshipFromId ?? '';
+  const toId = preset.relationshipToId ?? '';
+  const mergedChars = Array.from(
+    new Set([
+      ...(fromId ? [fromId] : []),
+      ...(toId ? [toId] : []),
+      ...(preset.characterIds ?? []),
+    ]),
+  );
+  return {
+    open: true,
+    editingNoteId: null,
+    dirty: false,
+    title: '',
+    body: '',
+    kind: preset.kind ?? 'hypothesis',
+    citations: [],
+    characterIds: mergedChars,
+    relationshipFromId: fromId,
+    relationshipToId: toId,
+    timelineEventIds: preset.timelineEventIds ? [...preset.timelineEventIds] : [],
+    pendingDiscardAction: null,
+  };
+}
+
+export function createComposerFromNote(note: DeductionNote): NoteComposerState {
+  let fromId: CharacterId | '' = note.relationshipEndpoints?.fromCharacterId ?? '';
+  let toId: CharacterId | '' = note.relationshipEndpoints?.toCharacterId ?? '';
+  if (
+    note.kind === 'relationship_hypothesis' &&
+    !fromId &&
+    !toId &&
+    note.characterIds.length === 2
+  ) {
+    fromId = note.characterIds[0] ?? '';
+    toId = note.characterIds[1] ?? '';
+  }
+  return {
+    open: true,
+    editingNoteId: note.id,
+    dirty: false,
+    title: note.title,
+    body: note.body,
+    kind: note.kind,
+    citations: [...note.citations],
+    characterIds: [...note.characterIds],
+    relationshipFromId: fromId,
+    relationshipToId: toId,
+    timelineEventIds: [...note.timelineEventIds],
+    pendingDiscardAction: null,
+  };
+}
 
 export function createInitialNotesFilters(): NotesFilterState {
   return {
@@ -43,6 +144,7 @@ export interface DeductionNoteInput {
   readonly kind: DeductionNoteKind;
   readonly citations?: readonly EvidenceCitation[];
   readonly characterIds?: readonly CharacterId[];
+  readonly relationshipEndpoints?: RelationshipHypothesisEndpoints | null;
   readonly timelineEventIds?: readonly TimelineEventId[];
 }
 
@@ -88,6 +190,36 @@ function sanitizeTimelineEventIds(
   return Array.from(new Set(raw.filter((id) => visibleIds.has(id))));
 }
 
+function sanitizeRelationshipEndpoints(
+  pack: CaseContentPack,
+  kind: DeductionNoteKind,
+  raw: RelationshipHypothesisEndpoints | null | undefined,
+): RelationshipHypothesisEndpoints | null {
+  if (kind !== 'relationship_hypothesis' || !raw) return null;
+  const knownIds = new Set(pack.characters.filter((c) => !c.isPlayer).map((c) => c.id));
+  if (
+    !knownIds.has(raw.fromCharacterId) ||
+    !knownIds.has(raw.toCharacterId) ||
+    raw.fromCharacterId === raw.toCharacterId
+  ) {
+    return null;
+  }
+  return {
+    fromCharacterId: raw.fromCharacterId,
+    toCharacterId: raw.toCharacterId,
+  };
+}
+
+function mergeEndpointCharacters(
+  baseCharacterIds: readonly CharacterId[],
+  endpoints: RelationshipHypothesisEndpoints | null,
+): readonly CharacterId[] {
+  if (!endpoints) return baseCharacterIds;
+  return Array.from(
+    new Set([endpoints.fromCharacterId, endpoints.toCharacterId, ...baseCharacterIds]),
+  );
+}
+
 /**
  * Adds a player-authored deduction note strictly in local session memory.
  * Never uploads, invokes AI, or promotes notes into verified facts.
@@ -101,6 +233,16 @@ export function addDeductionNote(
   const body = sanitizePlainText(input.body, MAX_NOTE_BODY_LENGTH);
   if (!title && !body) return state;
 
+  const relationshipEndpoints = sanitizeRelationshipEndpoints(
+    pack,
+    input.kind,
+    input.relationshipEndpoints,
+  );
+  const characterIds = mergeEndpointCharacters(
+    sanitizeCharacterIds(pack, input.characterIds),
+    relationshipEndpoints,
+  );
+
   const nextSeq = state.notes.sequence + 1;
   const note: DeductionNote = {
     id: `NOTE-${nextSeq}`,
@@ -108,7 +250,8 @@ export function addDeductionNote(
     body,
     kind: input.kind,
     citations: sanitizeCitations(pack, state.progress, input.citations),
-    characterIds: sanitizeCharacterIds(pack, input.characterIds),
+    characterIds,
+    relationshipEndpoints,
     timelineEventIds: sanitizeTimelineEventIds(
       pack,
       state.progress,
@@ -145,7 +288,15 @@ export function updateDeductionNote(
 
   const nextSeq = state.notes.sequence + 1;
   const citations = sanitizeCitations(pack, state.progress, input.citations);
-  const characterIds = sanitizeCharacterIds(pack, input.characterIds);
+  const relationshipEndpoints = sanitizeRelationshipEndpoints(
+    pack,
+    input.kind,
+    input.relationshipEndpoints,
+  );
+  const characterIds = mergeEndpointCharacters(
+    sanitizeCharacterIds(pack, input.characterIds),
+    relationshipEndpoints,
+  );
   const timelineEventIds = sanitizeTimelineEventIds(
     pack,
     state.progress,
@@ -166,6 +317,7 @@ export function updateDeductionNote(
               kind: input.kind,
               citations,
               characterIds,
+              relationshipEndpoints,
               timelineEventIds,
               updatedAtSeq: nextSeq,
             }

@@ -25,6 +25,7 @@ import type { CharacterId, EndingId, EvidencePackageId } from '@/content/schema'
 import type { DeductionFeedbackRecord } from '@/modules/deduction';
 import type { LocalizedText } from '@/modules/i18n/types';
 import type { DynamicEndingFeedback } from './endingFeedback';
+import type { GuidanceState } from '@/modules/guidance';
 import type { TimelineFilterState } from './timeline';
 
 export type WorkbenchCategoryFilter = 'all' | EvidenceItemCategory;
@@ -45,6 +46,11 @@ export interface RelationshipUiState {
 export type DeductionNoteKind =
   'hypothesis' | 'relationship_hypothesis' | 'observation' | 'open_question';
 
+export interface RelationshipHypothesisEndpoints {
+  readonly fromCharacterId: CharacterId;
+  readonly toCharacterId: CharacterId;
+}
+
 export interface DeductionNote {
   readonly id: string;
   readonly title: string;
@@ -52,6 +58,11 @@ export interface DeductionNote {
   readonly kind: DeductionNoteKind;
   readonly citations: readonly EvidenceCitation[];
   readonly characterIds: readonly CharacterId[];
+  /**
+   * Explicit endpoints for relationship_hypothesis edges when 2+ characters are linked.
+   * Additional entries in characterIds serve solely as note references and never auto-draw edges.
+   */
+  readonly relationshipEndpoints?: RelationshipHypothesisEndpoints | null;
   readonly timelineEventIds: readonly TimelineEventId[];
   readonly createdAtSeq: number;
   readonly updatedAtSeq: number;
@@ -125,6 +136,7 @@ export interface ClosingReportSnapshot {
   readonly ceoInterview: CeoInterviewUiState;
   readonly deathTimingReviewRequested: boolean;
   readonly reportDraft: ReportDraftState;
+  readonly hintsRevealedTierByTrigger: GuidanceState['hints']['revealedTierByTrigger'];
 }
 
 export type ReportHistoryOutcome =
@@ -249,6 +261,7 @@ export interface InvestigationWorkbenchState {
   readonly deathTimingReviewRequested: boolean;
   readonly timelineUi: TimelineUiState;
   readonly closingReport: ClosingReportUiState;
+  readonly guidance: GuidanceState;
 }
 
 export interface VisibleEvidencePackageView {

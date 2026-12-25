@@ -216,6 +216,19 @@ export function CharacterArchivePanel({
           </p>
         ) : null}
 
+        {edge.referenceCharacterIds && edge.referenceCharacterIds.length > 0 ? (
+          <p
+            className="rel-boundary-note"
+            data-testid="relationship-detail-ref-characters"
+          >
+            {messages.notesRelRefCharactersLabel}:{' '}
+            {edge.referenceCharacterIds
+              .map((id) => characterNameById.get(id) ?? id)
+              .join(' · ')}{' '}
+            {messages.notesRelRefCharactersHint}
+          </p>
+        ) : null}
+
         <div className="rel-detail-sources">
           <h4 className="reader-sub-heading">{messages.relDetailSourcesHeading}</h4>
           {edge.sources.length > 0 ? (

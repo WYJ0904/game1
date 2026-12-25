@@ -966,7 +966,7 @@ export const zhCN: MessageDictionary = {
   notesKindObservation: '现场观察',
   notesKindOpenQuestion: '待查疑问',
   notesRelHypothesisHint:
-    '提示：选择恰好或至少两位人物后，该关系假说将以虚线独立显示在人物关系板上（标注“玩家假说”）。',
+    '提示：请明确指定关系连线的起点与终点两位人物；其余勾选人物仅作为本条笔记的参考关联，不会自动连线或被静默忽略。',
   notesFilterHeading: '筛选笔记',
   notesFilterKindLabel: '类型',
   notesFilterCharacterLabel: '关联人物',
@@ -987,4 +987,54 @@ export const zhCN: MessageDictionary = {
   notesBackToEvidenceAction: '返回证据档案',
   notesOpenCharactersAction: '前往人物关系',
   notesOpenReportAction: '前往结案报告',
+
+  // Task 15 legacy fixes — unsaved draft prompts & explicit relationship endpoints
+  notesUnsavedDiscardTitle: '存在未保存的笔记内容',
+  notesUnsavedDiscardBody:
+    '当前草稿尚有未保存修改。请选择“放弃并继续”，或“保留当前草稿”继续编辑。',
+  notesUnsavedDiscardConfirm: '放弃并继续',
+  notesUnsavedKeepEditing: '保留当前草稿',
+  notesRelEndpointFromLabel: '关系连线起点',
+  notesRelEndpointToLabel: '关系连线终点',
+  notesRelEndpointUnselected: '请选择人物',
+  notesRelEndpointSameError: '关系起点与终点不能为同一位人物，请重新选择。',
+  notesRelEndpointSummaryLabel: '关系假说连线端点',
+  notesRelEndpointMissingWarning:
+    '已关联多位人物但尚未明确指定连线两端，关系图不会自动任选两人连线。请编辑笔记指定起点与终点。',
+  notesRelEndpointBadge: '端点',
+  notesRelRefCharactersLabel: '另参考人物',
+  notesRelRefCharactersHint: '（仅作笔记参考，不自动建立关系连线）',
+
+  // Task 17 — Onboarding Tutorial & Three-Tier Progressive Hints
+  tutorialReplayAction: '操作引导',
+  tutorialAriaLabel: '调查操作引导',
+  tutorialStepPrefix: '引导',
+  tutorialObservedTag: '已操作',
+  tutorialPrevAction: '上一步',
+  tutorialNextAction: '下一步',
+  tutorialFinishAction: '完成引导',
+  tutorialSkipAction: '跳过引导',
+  tutorialReplayNote: '重看引导不会重置案件进度；重玩案件不会强制重复教程。',
+
+  hintsToggleOpenAction: '渐进提示',
+  hintsToggleCloseAction: '收起提示',
+  hintsAriaLabel: '三级渐进提示面板',
+  hintsHeading: '主动调查提示（默认收起）',
+  hintsSubtitle:
+    '所有提示均须主动逐级展开，无次数上限、无倒计时、无进度惩罚，且绝不直接公布结论或替代推理。',
+  hintsBoundaryNote:
+    '提示基于当前已解锁证据与规则动态生成；不会泄露未解锁编号、未公开事实或未来结局。',
+  hintsDirectionsLabel: '当前可探索方向',
+  hintsIndependentTag: '独立可查',
+  hintsRevealTier1Action: '查看一级提示（方向）',
+  hintsRevealTier2Action: '查看二级提示（关注字段）',
+  hintsRevealTier3Action: '查看三级提示（可比对组合）',
+  hintsAllTiersShownNote: '该方向的三级提示已全部展开；请返回比对栏手动选择命题并提交。',
+  hintsEmptyTitle: '当前暂无更多未解决的提示方向',
+  hintsEmptyBody:
+    '你已完成当前已解锁证据对应的关键指证，可继续查阅新档案、时间线或前往结案报告。',
+  hintsDisableAction: '关闭提示功能',
+  hintsDisabledNotice: '提示功能已关闭，不会显示任何剧情指引。你可以随时重新启用。',
+  hintsReenableAction: '重新启用提示',
+  hintsNoLimitNote: '无次数上限 · 无等待倒计时 · 提示不计为正式证据或结局条件',
 };

@@ -21,6 +21,22 @@ import type {
 } from '@/content';
 import type { CharacterId, EvidencePackageId } from '@/content/schema';
 import { submitFormalDeduction } from '@/modules/deduction';
+import {
+  completeTutorial,
+  createInitialGuidanceState,
+  goToTutorialStep,
+  markTutorialStepObserved,
+  maybeStartTutorialForNewSession,
+  reconcileHintsForProgress,
+  replayTutorial,
+  requestNextHintTier,
+  resetGuidanceForCaseRestart,
+  selectHintTarget,
+  setHintsEnabled,
+  setHintsPanelOpen,
+  skipTutorial,
+} from '@/modules/guidance';
+import type { TriggerId } from '@/content/schema';
 import { createInitialClosingReportState } from './closingReport';
 import { createInitialNotesState, pruneNotesForProgress } from './notes';
 import { createInitialTimelineFilters, type TimelineFilterState } from './timeline';
@@ -217,6 +233,7 @@ export function createInitialWorkbenchState(
     deathTimingReviewRequested: false,
     timelineUi: createInitialTimelineUiState(),
     closingReport: createInitialClosingReportState(),
+    guidance: createInitialGuidanceState(),
   };
 }
 
@@ -241,6 +258,11 @@ export function selectEvidenceItem(
     targetVersionId,
   );
 
+  let nextGuidance = markTutorialStepObserved(state.guidance, 'open_archive');
+  if (itemId.startsWith('E03-')) {
+    nextGuidance = markTutorialStepObserved(nextGuidance, 'inspect_cctv');
+  }
+
   return {
     ...state,
     selectedItemId: itemId,
@@ -252,6 +274,7 @@ export function selectEvidenceItem(
     viewMode: 'evidence',
     mobileTab: 'reader',
     pinNotice: null,
+    guidance: nextGuidance,
   };
 }
 
@@ -391,16 +414,22 @@ export function togglePinEvidence(
   }
 
   const nextOrder = state.pinSequence + 1;
+  const nextPinned = [
+    ...state.pinnedItems,
+    { itemId, versionId, pinnedAtOrder: nextOrder },
+  ];
+  let nextGuidance = markTutorialStepObserved(state.guidance, 'pin_version');
+  if (nextPinned.length >= MAX_PINNED_EVIDENCE) {
+    nextGuidance = markTutorialStepObserved(nextGuidance, 'compare_two');
+  }
   return {
     status: 'pinned',
     state: {
       ...state,
       pinSequence: nextOrder,
-      pinnedItems: [
-        ...state.pinnedItems,
-        { itemId, versionId, pinnedAtOrder: nextOrder },
-      ],
+      pinnedItems: nextPinned,
       pinNotice: null,
+      guidance: nextGuidance,
     },
   };
 }
@@ -709,9 +738,14 @@ export function setDeductionProposition(
   selectedPropositionId: DeductionPropositionId | null,
 ): InvestigationWorkbenchState {
   if (state.selectedPropositionId === selectedPropositionId) return state;
+  const nextGuidance =
+    selectedPropositionId !== null
+      ? markTutorialStepObserved(state.guidance, 'select_proposition_submit')
+      : state.guidance;
   return {
     ...state,
     selectedPropositionId,
+    guidance: nextGuidance,
     deductionFeedback:
       state.deductionFeedback?.status === 'need_proposition' ||
       state.deductionFeedback?.status === 'proposition_mismatch'
@@ -751,6 +785,7 @@ export function dismissOpening(
   return {
     ...state,
     openingDismissed: true,
+    guidance: maybeStartTutorialForNewSession(state.guidance),
   };
 }
 
@@ -1100,6 +1135,11 @@ export function applyCaseProgressUpdate(
   );
 
   const retainedNotes = pruneNotesForProgress(pack, state.notes, nextProgress);
+  const reconciledGuidance = reconcileHintsForProgress(
+    pack,
+    nextProgress,
+    state.guidance,
+  );
 
   const currentRelId = state.relationshipUi.selectedRelationshipId;
   const relStillValid =
@@ -1122,6 +1162,7 @@ export function applyCaseProgressUpdate(
       ? state.relationshipUi
       : { ...state.relationshipUi, selectedRelationshipId: null },
     notes: retainedNotes,
+    guidance: reconciledGuidance,
     partnerInterview: {
       activeTopicId: nextActiveTopicId,
       askedTopicIds: baseAskedTopics,
@@ -1176,11 +1217,113 @@ export function submitWorkbenchDeduction(
   );
 
   const reconciled = applyCaseProgressUpdate(pack, state, outcome.nextState);
+  const nextGuidance =
+    outcome.feedback.status !== 'matched' &&
+    outcome.feedback.status !== 'already_resolved'
+      ? markTutorialStepObserved(reconciled.guidance, 'continue_when_insufficient')
+      : reconciled.guidance;
 
   return {
     ...reconciled,
+    guidance: nextGuidance,
     deductionFeedback: outcome.feedback,
     deductionSequence: nextSeq,
+  };
+}
+
+export function goToWorkbenchTutorialStep(
+  state: InvestigationWorkbenchState,
+  stepIndex: number,
+): InvestigationWorkbenchState {
+  return {
+    ...state,
+    guidance: goToTutorialStep(state.guidance, stepIndex),
+  };
+}
+
+export function completeWorkbenchTutorial(
+  state: InvestigationWorkbenchState,
+): InvestigationWorkbenchState {
+  return {
+    ...state,
+    guidance: completeTutorial(state.guidance),
+  };
+}
+
+export function skipWorkbenchTutorial(
+  state: InvestigationWorkbenchState,
+): InvestigationWorkbenchState {
+  return {
+    ...state,
+    guidance: skipTutorial(state.guidance),
+  };
+}
+
+export function replayWorkbenchTutorial(
+  state: InvestigationWorkbenchState,
+): InvestigationWorkbenchState {
+  return {
+    ...state,
+    guidance: replayTutorial(state.guidance),
+  };
+}
+
+export function setWorkbenchHintsPanelOpen(
+  state: InvestigationWorkbenchState,
+  open: boolean,
+): InvestigationWorkbenchState {
+  return {
+    ...state,
+    guidance: setHintsPanelOpen(state.guidance, open),
+  };
+}
+
+export function selectWorkbenchHintTarget(
+  pack: CaseContentPack,
+  state: InvestigationWorkbenchState,
+  triggerId: TriggerId,
+): InvestigationWorkbenchState {
+  return {
+    ...state,
+    guidance: selectHintTarget(pack, state.progress, state.guidance, triggerId),
+  };
+}
+
+export function requestNextWorkbenchHintTier(
+  pack: CaseContentPack,
+  state: InvestigationWorkbenchState,
+  triggerId: TriggerId,
+): InvestigationWorkbenchState {
+  return {
+    ...state,
+    guidance: requestNextHintTier(pack, state.progress, state.guidance, triggerId),
+  };
+}
+
+export function setWorkbenchHintsEnabled(
+  state: InvestigationWorkbenchState,
+  enabled: boolean,
+): InvestigationWorkbenchState {
+  return {
+    ...state,
+    guidance: setHintsEnabled(state.guidance, enabled),
+  };
+}
+
+/**
+ * Restarts case progress cleanly for a replay within the same session.
+ * Resets progress, notes, report, and revealed hints — while preserving the fact
+ * that the player already dismissed/completed the tutorial in this session,
+ * plus their hints enabled/disabled preference.
+ */
+export function restartWorkbenchCase(
+  pack: CaseContentPack,
+  prevState: InvestigationWorkbenchState,
+): InvestigationWorkbenchState {
+  return {
+    ...createInitialWorkbenchState(pack),
+    openingDismissed: true,
+    guidance: resetGuidanceForCaseRestart(prevState.guidance),
   };
 }
 
