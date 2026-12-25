@@ -14,6 +14,7 @@ import {
   type PartnerInterviewTopicId,
 } from '@/content';
 import { useI18n } from '@/modules/i18n';
+import type { CctvActiveFrameSnapshot } from '@/modules/investigation';
 import {
   sanitizePlayerText,
   type PartnerPortraitVariant,
@@ -138,6 +139,7 @@ interface EvidenceReaderProps {
   readonly onReplacePin: (itemId: EvidenceItemId, versionId: EvidenceVersionId) => void;
   readonly onLocatePinned: (citation: EvidenceCitation) => void;
   readonly onSaveScroll: (itemId: EvidenceItemId, scrollTop: number) => void;
+  readonly onActiveCctvFrameChange?: (snapshot: CctvActiveFrameSnapshot) => void;
 }
 
 export function EvidenceReader({
@@ -164,6 +166,7 @@ export function EvidenceReader({
   onReplacePin,
   onLocatePinned,
   onSaveScroll,
+  onActiveCctvFrameChange,
 }: EvidenceReaderProps) {
   const { messages, pick } = useI18n();
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
@@ -652,6 +655,7 @@ export function EvidenceReader({
               pinnedItems={pinnedItems}
               onTogglePin={onTogglePin}
               onOpenClockLog={() => onSelectItem('E03-C')}
+              onActiveFrameChange={onActiveCctvFrameChange}
             />
           ) : null}
 

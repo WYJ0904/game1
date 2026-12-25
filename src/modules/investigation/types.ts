@@ -12,6 +12,25 @@ import type { LocalizedText } from '@/modules/i18n/types';
 export type ExtractedClueSourceKind =
   'cctv_frame_mark' | 'cctv_text_mark' | 'key_field' | 'audit_row' | 'statement_excerpt';
 
+export interface CctvActiveFrameSnapshot {
+  readonly feedId: 'E03-A' | 'E03-B';
+  readonly frameIndex: number;
+  readonly frameId: string;
+  readonly indexLabel: string;
+  readonly frameSrc: string;
+  readonly timeSeconds: number | null;
+}
+
+export interface ExtractedClueFramePoint {
+  readonly x: number;
+  readonly y: number;
+  readonly ref: string;
+  readonly frameIndex?: number;
+  readonly frameId?: string;
+  readonly indexLabel?: string;
+  readonly timeSeconds?: number | null;
+}
+
 export interface ExtractedClue {
   readonly id: string;
   readonly itemId: EvidenceItemId;
@@ -19,9 +38,17 @@ export interface ExtractedClue {
   readonly sourceKind: ExtractedClueSourceKind;
   readonly label: LocalizedText;
   readonly detail?: LocalizedText;
-  /** Normalized frame coordinates when marked directly on a CCTV frame/video. */
-  readonly framePoint?: { readonly x: number; readonly y: number; readonly ref: string };
+  /** Normalized frame coordinates & exact frame binding when marked on a CCTV frame/video. */
+  readonly framePoint?: ExtractedClueFramePoint;
 }
+
+export type ClueRelevanceResult =
+  | { readonly ok: true }
+  | {
+      readonly ok: false;
+      readonly missingItemIds: readonly EvidenceItemId[];
+      readonly reason: LocalizedText;
+    };
 
 export interface NeutralClueOption {
   readonly id: string;

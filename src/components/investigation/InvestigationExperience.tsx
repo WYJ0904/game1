@@ -22,6 +22,8 @@ import {
   getExtractedCluesForVersion,
   hasExtractedClueForVersion,
   removeExtractedClue,
+  validateExtractedCluesForTrigger,
+  type CctvActiveFrameSnapshot,
   type InvestigationUxState,
 } from '@/modules/investigation';
 import {
@@ -155,6 +157,10 @@ export function InvestigationExperience({
   const extractedByVersion = ux.extractedByVersion;
   const archivedDeductions = ux.archivedDeductions;
   const [pinBlockedNotice, setPinBlockedNotice] = useState<string | null>(null);
+  const [clueRelevanceError, setClueRelevanceError] = useState<string | null>(null);
+  const [activeCctvFrameByItem, setActiveCctvFrameByItem] = useState<
+    Partial<Record<'E03-A' | 'E03-B', CctvActiveFrameSnapshot>>
+  >({});
   const [recentStageAdvanced, setRecentStageAdvanced] = useState(false);
   const [noteComposer, setNoteComposer] = useState<NoteComposerState>(() =>
     createEmptyNoteComposerState(),
@@ -403,6 +409,21 @@ export function InvestigationExperience({
     ],
   );
 
+  const handleActiveCctvFrameChange = useCallback((snapshot: CctvActiveFrameSnapshot) => {
+    setActiveCctvFrameByItem((prev) => {
+      const existing = prev[snapshot.feedId];
+      if (
+        existing &&
+        existing.frameIndex === snapshot.frameIndex &&
+        existing.frameId === snapshot.frameId &&
+        existing.timeSeconds === snapshot.timeSeconds
+      ) {
+        return prev;
+      }
+      return { ...prev, [snapshot.feedId]: snapshot };
+    });
+  }, []);
+
   const handleSubmitDeduction = useCallback(() => {
     const submittedProp = state.selectedPropositionId;
     const submittedPins = state.pinnedItems.map((p) => ({
@@ -421,6 +442,19 @@ export function InvestigationExperience({
         (typeof submittedPins)[0],
         (typeof submittedPins)[0],
       ] = [submittedPins[0]!, submittedPins[1]!];
+
+      // Enforce clue-to-deduction relevance before resolving trigger or archiving.
+      const relevance = validateExtractedCluesForTrigger(
+        fb.triggerId,
+        citationPair,
+        extractedByVersion,
+      );
+      if (!relevance.ok) {
+        setClueRelevanceError(pick(relevance.reason));
+        return;
+      }
+
+      setClueRelevanceError(null);
       updateUx((prev) => {
         const nextSeq = prev.archiveSeq + 1;
         return {
@@ -442,15 +476,18 @@ export function InvestigationExperience({
         selectedPropositionId: null,
       }));
     } else {
+      setClueRelevanceError(null);
       // Keep current pair & proposition intact on error for effortless adjustment.
       updateState(() => nextState);
     }
-  }, [pack, state, updateState, updateUx]);
+  }, [extractedByVersion, pack, pick, state, updateState, updateUx]);
 
   const handleRestartCase = useCallback(() => {
     setNoteComposer(createEmptyNoteComposerState());
     updateUx(createInitialInvestigationUxState());
     setPinBlockedNotice(null);
+    setClueRelevanceError(null);
+    setActiveCctvFrameByItem({});
     setRecentStageAdvanced(false);
     setDeduceOpen(false);
     setSurface('desk');
@@ -670,6 +707,7 @@ export function InvestigationExperience({
     },
     onSaveScroll: (itemId: EvidenceItemId, scrollTop: number) =>
       updateState((prev) => saveReaderScrollPosition(prev, itemId, scrollTop)),
+    onActiveCctvFrameChange: handleActiveCctvFrameChange,
   };
 
   const renderExtractor = () => {
@@ -680,8 +718,13 @@ export function InvestigationExperience({
     const isHistoricalReusable = archivedCitationKeys.has(
       versionKey(activeDetail.item.id, activeVersion.versionId),
     );
+    const activeCctvFrame =
+      activeDetail.item.id === 'E03-A' || activeDetail.item.id === 'E03-B'
+        ? (activeCctvFrameByItem[activeDetail.item.id] ?? null)
+        : null;
     return (
       <ClueExtractorPanel
+        key={`${activeDetail.item.id}:${activeVersion.versionId}`}
         item={activeDetail.item}
         version={activeVersion}
         extractedClues={activeExtractedClues}
@@ -689,8 +732,10 @@ export function InvestigationExperience({
         canDock={isPinned || pinnedCount < 2}
         isHistoricalReusable={isHistoricalReusable}
         pinBlockedNotice={pinBlockedNotice}
+        activeCctvFrame={activeCctvFrame}
         onExtractClue={(clue) => {
           setPinBlockedNotice(null);
+          setClueRelevanceError(null);
           updateUx((prev) => ({
             ...prev,
             extractedByVersion: addExtractedClue(prev.extractedByVersion, clue),
@@ -715,6 +760,23 @@ export function InvestigationExperience({
   };
 
   const renderDeduceFeedback = () => {
+    if (clueRelevanceError) {
+      return (
+        <div
+          className="inv-deduce-feedback"
+          role="status"
+          data-testid="inv-clue-relevance-error"
+        >
+          <h4>{isZh ? '已提取线索不足以支撑判断' : 'Extracted Clues Insufficient'}</h4>
+          <p>{clueRelevanceError}</p>
+          <p className="inv-extractor-ready">
+            {isZh
+              ? '当前证据组合与判断已保留在检验台，请补充直接相关的观察细节后重试。'
+              : 'Your evidence pair and claim remain in the dock. Add the directly relevant detail and retry.'}
+          </p>
+        </div>
+      );
+    }
     const fb = state.deductionFeedback;
     if (!fb) return null;
     if (fb.status === 'matched') {
@@ -1436,6 +1498,7 @@ export function InvestigationExperience({
               className={`inv-dock-submit-btn${pinnedCount === 2 ? ' is-ready' : ''}`}
               data-testid="inv-open-deduce-btn"
               onClick={() => {
+                setClueRelevanceError(null);
                 updateState((prev) => clearDeductionFeedback(prev));
                 setDeduceOpen(true);
               }}
@@ -1554,9 +1617,10 @@ export function InvestigationExperience({
                       aria-checked={active}
                       className={`proposition-option${active ? ' active' : ''}`}
                       data-testid={`inv-prop-${option.id}`}
-                      onClick={() =>
-                        updateState((prev) => setDeductionProposition(prev, option.id))
-                      }
+                      onClick={() => {
+                        setClueRelevanceError(null);
+                        updateState((prev) => setDeductionProposition(prev, option.id));
+                      }}
                     >
                       <span className="proposition-option-label">
                         {pick(option.label)}

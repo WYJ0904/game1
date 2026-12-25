@@ -479,9 +479,10 @@
 
 .inv-frame-grid {
   position: relative;
-  width: 100%;
+  height: 220px;
+  max-width: 100%;
   aspect-ratio: 16 / 9;
-  max-height: 220px;
+  margin: 0 auto;
   border: 1px solid var(--color-border-hairline);
   background-color: var(--color-bg-surface);
   overflow: hidden;
@@ -491,7 +492,7 @@
 .inv-frame-grid-img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
   display: block;
 }
 
@@ -789,5 +790,10 @@
   .inv-deduce-panel {
     padding: var(--space-3);
     max-height: calc(100vh - 24px);
+  }
+
+  .inv-frame-grid {
+    width: 100%;
+    height: auto;
   }
 }

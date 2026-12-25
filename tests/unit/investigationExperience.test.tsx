@@ -10,8 +10,12 @@ import {
 import { InvestigationExperience } from '@/components/investigation/InvestigationExperience';
 import {
   CCTV_NEUTRAL_CLUE_OPTIONS,
+  addExtractedClue,
   buildStageMissionBrief,
+  createCctvFrameMarkClue,
+  createExtractedClueFromOption,
   createInitialInvestigationUxState,
+  validateExtractedCluesForTrigger,
   type InvestigationUxState,
 } from '@/modules/investigation';
 
@@ -68,11 +72,19 @@ function extractAndDockViaFocus(itemId: string, versionId?: string) {
     if (vBtn) fireEvent.click(vBtn);
   }
   const extractor = screen.getByTestId(`clue-extractor-${itemId}`);
-  const opts = extractor.querySelectorAll<HTMLButtonElement>(
-    '[data-testid^="clue-opt-"]',
+  // Use accessible neutral observation (Hand & Wrist) for CCTV, or core excerpt for docs
+  const preferredId =
+    itemId === 'E03-A' || itemId === 'E03-B'
+      ? 'clue-opt-cctv-obs-hand-wrist'
+      : `clue-opt-excerpt:${itemId}:${versionId ?? 'v1'}`;
+  const preferredBtn = extractor.querySelector<HTMLButtonElement>(
+    `[data-testid="${preferredId}"]`,
   );
-  if (opts.length > 0 && opts[0]?.getAttribute('aria-pressed') === 'false') {
-    fireEvent.click(opts[0]);
+  const target =
+    preferredBtn ??
+    extractor.querySelector<HTMLButtonElement>('[data-testid^="clue-opt-"]');
+  if (target && target.getAttribute('aria-pressed') === 'false') {
+    fireEvent.click(target);
   }
   fireEvent.click(screen.getByTestId(`extractor-dock-btn-${itemId}`));
 }
@@ -214,5 +226,227 @@ describe('InvestigationExperience (Task 21-A unified 6-stage UX)', () => {
     // Optional progressive hints drawer remains available on demand
     fireEvent.click(screen.getByTestId('hints-toggle-btn'));
     expect(screen.getByTestId('hints-panel')).toBeInTheDocument();
+  });
+
+  it('binds CCTV frame marks to the actual selected keyframe (not frame 01) and rejects irrelevant clues for deductions', () => {
+    renderExperience();
+    skipOpeningIfVisible();
+
+    // Open E03-A, switch to keyframe 03 (00:05)
+    fireEvent.click(screen.getByTestId('inv-lead-E03-A'));
+    fireEvent.click(screen.getByTestId('cctv-kf-E03-A-03'));
+    expect(screen.getByTestId('frame-mark-status-E03-A')).toHaveTextContent('帧 03');
+    expect(screen.getByTestId('frame-mark-status-E03-A')).toHaveTextContent('00:05');
+
+    fireEvent.click(screen.getByTestId('frame-mark-toggle-E03-A'));
+    const canvasA = screen.getByTestId('frame-mark-canvas-E03-A');
+    expect(canvasA.getAttribute('data-frame-index')).toBe('2');
+    expect(canvasA.getAttribute('data-frame-src')).toContain('e03a-frame-03.jpg');
+    expect(canvasA.getAttribute('data-frame-src')).not.toContain('e03a-frame-01.jpg');
+
+    canvasA.getBoundingClientRect = () =>
+      ({
+        left: 0,
+        top: 0,
+        width: 320,
+        height: 180,
+        right: 320,
+        bottom: 180,
+        x: 0,
+        y: 0,
+        toJSON: () => {},
+      }) as DOMRect;
+    // Mark elevator door (irrelevant spot!) on frame 03
+    fireEvent.click(canvasA, { clientX: 48, clientY: 81 });
+    expect(screen.getByTestId('frame-marks-list-E03-A')).toHaveTextContent('帧 03');
+    fireEvent.click(screen.getByTestId('extractor-dock-btn-E03-A'));
+
+    // Switch sibling E03-B, select keyframe 02 (no fabricated timestamp!)
+    fireEvent.click(screen.getByRole('button', { name: 'E03-B' }));
+    fireEvent.click(screen.getByTestId('cctv-kf-E03-B-02'));
+    expect(screen.getByTestId('frame-mark-status-E03-B')).toHaveTextContent('帧 02');
+    expect(screen.getByTestId('frame-mark-status-E03-B')).toHaveTextContent('未记录时刻');
+    fireEvent.click(screen.getByTestId('frame-mark-toggle-E03-B'));
+    const canvasB = screen.getByTestId('frame-mark-canvas-E03-B');
+    expect(canvasB.getAttribute('data-frame-index')).toBe('1');
+    expect(canvasB.getAttribute('data-frame-src')).toContain('e03b-frame-02.jpg');
+
+    // Pick irrelevant neutral clue (Cabin & Timing Marker) on E03-B
+    fireEvent.click(screen.getByTestId('clue-opt-cctv-obs-cabin-time'));
+    fireEvent.click(screen.getByTestId('extractor-dock-btn-E03-B'));
+
+    // Submit T01 with irrelevant door mark + cabin marker -> REJECTED!
+    fireEvent.click(screen.getByTestId('inv-open-deduce-btn'));
+    fireEvent.click(screen.getByTestId('inv-prop-identity_link'));
+    fireEvent.click(screen.getByTestId('inv-submit-deduction-btn'));
+    expect(screen.getByTestId('inv-clue-relevance-error')).toBeInTheDocument();
+    expect(screen.getAllByText('检验台 2/2').length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByTestId('inv-archived-findings')).not.toBeInTheDocument();
+
+    // Now return to E03-A & mark wrist area on frame 03, and E03-B wrist area on frame 02
+    fireEvent.click(screen.getByRole('button', { name: '关闭' }));
+    fireEvent.click(screen.getByRole('button', { name: 'E03-A' }));
+    fireEvent.click(screen.getByTestId('cctv-kf-E03-A-03'));
+    fireEvent.click(screen.getByTestId('frame-mark-toggle-E03-A'));
+    const canvasA2 = screen.getByTestId('frame-mark-canvas-E03-A');
+    canvasA2.getBoundingClientRect = () =>
+      ({
+        left: 0,
+        top: 0,
+        width: 320,
+        height: 180,
+        right: 320,
+        bottom: 180,
+        x: 0,
+        y: 0,
+        toJSON: () => {},
+      }) as DOMRect;
+    fireEvent.click(canvasA2, { clientX: 160, clientY: 100 }); // (0.50, 0.556) on frame 03
+
+    fireEvent.click(screen.getByRole('button', { name: 'E03-B' }));
+    fireEvent.click(screen.getByTestId('cctv-kf-E03-B-02'));
+    fireEvent.click(screen.getByTestId('frame-mark-toggle-E03-B'));
+    const canvasB2 = screen.getByTestId('frame-mark-canvas-E03-B');
+    canvasB2.getBoundingClientRect = () =>
+      ({
+        left: 0,
+        top: 0,
+        width: 320,
+        height: 180,
+        right: 320,
+        bottom: 180,
+        x: 0,
+        y: 0,
+        toJSON: () => {},
+      }) as DOMRect;
+    fireEvent.click(canvasB2, { clientX: 160, clientY: 99 }); // (0.50, 0.55) on frame 02
+
+    // Resubmit T01 -> SUCCEEDS, auto-archives, clears dock!
+    fireEvent.click(screen.getByTestId('inv-open-deduce-btn'));
+    fireEvent.click(screen.getByTestId('inv-prop-identity_link'));
+    fireEvent.click(screen.getByTestId('inv-submit-deduction-btn'));
+    expect(screen.getByTestId('inv-deduction-feedback')).toHaveTextContent('自动归档');
+    expect(screen.getByText('检验台 0/2')).toBeInTheDocument();
+  });
+
+  it('validates clue relevance strictly across CCTV and document/log triggers (positive & negative)', () => {
+    const faceOpt = CCTV_NEUTRAL_CLUE_OPTIONS.find(
+      (o) => o.id === 'cctv-obs-face-attire',
+    )!;
+    const handOpt = CCTV_NEUTRAL_CLUE_OPTIONS.find(
+      (o) => o.id === 'cctv-obs-hand-wrist',
+    )!;
+    const t01Pair = [
+      { itemId: 'E03-A', versionId: 'v1' },
+      { itemId: 'E03-B', versionId: 'v1' },
+    ] as const;
+
+    // Negative: irrelevant neutral options rejected
+    let map = addExtractedClue({}, createExtractedClueFromOption('E03-A', 'v1', faceOpt));
+    map = addExtractedClue(map, createExtractedClueFromOption('E03-B', 'v1', faceOpt));
+    expect(validateExtractedCluesForTrigger('T01', t01Pair, map).ok).toBe(false);
+
+    // Negative: wrist coords on frame 01 (hands down, no gesture) rejected
+    let badFrame = addExtractedClue(
+      {},
+      createCctvFrameMarkClue('E03-A', 'v1', 'E03-A', 0.5, 0.55, {
+        frameIndex: 0,
+        frameId: 'e03a-f1',
+        indexLabel: '01',
+        timeSeconds: 0.6,
+      }),
+    );
+    badFrame = addExtractedClue(
+      badFrame,
+      createCctvFrameMarkClue('E03-B', 'v1', 'E03-B', 0.5, 0.55, {
+        frameIndex: 2,
+        frameId: 'e03b-f3',
+        indexLabel: '03',
+        timeSeconds: null,
+      }),
+    );
+    expect(validateExtractedCluesForTrigger('T01', t01Pair, badFrame).ok).toBe(false);
+
+    // Positive: accessible neutral text option accepted
+    let accessible = addExtractedClue(
+      {},
+      createExtractedClueFromOption('E03-A', 'v1', handOpt),
+    );
+    accessible = addExtractedClue(
+      accessible,
+      createExtractedClueFromOption('E03-B', 'v1', handOpt),
+    );
+    expect(validateExtractedCluesForTrigger('T01', t01Pair, accessible).ok).toBe(true);
+
+    // Negative -> Positive for T03 (E05-A baseline 20:40 alone vs anomaly 20:47)
+    const t03Pair = [
+      { itemId: 'E05-A', versionId: 'v1' },
+      { itemId: 'E02-B', versionId: 'v1' },
+    ] as const;
+    let t03Map = addExtractedClue(
+      {},
+      {
+        id: 'field:E05-A:v1:0',
+        itemId: 'E05-A',
+        versionId: 'v1',
+        sourceKind: 'key_field',
+        label: { 'zh-CN': '在场基线', 'en-US': 'Baseline' },
+      },
+    );
+    t03Map = addExtractedClue(t03Map, {
+      id: 'field:E02-B:v1:0',
+      itemId: 'E02-B',
+      versionId: 'v1',
+      sourceKind: 'key_field',
+      label: { 'zh-CN': '发现类别', 'en-US': 'Category' },
+    });
+    expect(validateExtractedCluesForTrigger('T03', t03Pair, t03Map).ok).toBe(false);
+    t03Map = addExtractedClue(t03Map, {
+      id: 'field:E05-A:v1:1',
+      itemId: 'E05-A',
+      versionId: 'v1',
+      sourceKind: 'key_field',
+      label: { 'zh-CN': '异常时刻', 'en-US': 'Anomaly' },
+    });
+    expect(validateExtractedCluesForTrigger('T03', t03Pair, t03Map).ok).toBe(true);
+
+    // Negative -> Positive for T09 (E10-A 20:50 occupancy check alone vs R-8841 row)
+    const t09Pair = [
+      { itemId: 'E10-A', versionId: 'v1' },
+      { itemId: 'E10-B', versionId: 'v1' },
+    ] as const;
+    let t09Map = addExtractedClue(
+      {},
+      {
+        id: 'audit:E10-A:v1:0',
+        itemId: 'E10-A',
+        versionId: 'v1',
+        sourceKind: 'audit_row',
+        label: { 'zh-CN': '20:50 查看办公区占用信息', 'en-US': '20:50 Occupancy check' },
+      },
+    );
+    t09Map = addExtractedClue(t09Map, {
+      id: 'audit:E10-B:v1:0',
+      itemId: 'E10-B',
+      versionId: 'v1',
+      sourceKind: 'audit_row',
+      label: { 'zh-CN': '20:49 自动环境任务', 'en-US': '20:49 Auto task' },
+    });
+    expect(validateExtractedCluesForTrigger('T09', t09Pair, t09Map).ok).toBe(false);
+    t09Map = addExtractedClue(t09Map, {
+      id: 'field:E10-A:v1:0',
+      itemId: 'E10-A',
+      versionId: 'v1',
+      sourceKind: 'key_field',
+      label: { 'zh-CN': '统一事件标识', 'en-US': 'Event ID' },
+    });
+    t09Map = addExtractedClue(t09Map, {
+      id: 'field:E10-B:v1:1',
+      itemId: 'E10-B',
+      versionId: 'v1',
+      sourceKind: 'key_field',
+      label: { 'zh-CN': '实际执行结果', 'en-US': 'Execution result' },
+    });
+    expect(validateExtractedCluesForTrigger('T09', t09Pair, t09Map).ok).toBe(true);
   });
 });

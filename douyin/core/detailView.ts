@@ -108,6 +108,7 @@ import {
   getNeutralClueOptionsForVersion,
   hasExtractedClueForVersion,
   removeExtractedClue,
+  validateExtractedCluesForTrigger,
   type ArchivedDeduction,
   type ExtractedClue,
 } from '@/modules/investigation';
@@ -253,6 +254,7 @@ export function createDetailController(
   let archiveSeq = 0;
   let recentStageAdvanced = false;
   let pinBlockedNotice: string | null = null;
+  let clueRelevanceError: string | null = null;
   const frameMarkMode: Record<'E03-A' | 'E03-B', boolean> = {
     'E03-A': false,
     'E03-B': false,
@@ -1462,14 +1464,18 @@ export function createDetailController(
         ui.panX,
         ui.panY,
       );
-      // Draw spatial frame-mark reticles (0px square Rosso Corsa outlines)
+      // Draw spatial frame-mark reticles ONLY for the currently active keyframe!
       const activeVerId =
         state.selectedVersionByItem[feedId] ??
         pack.evidenceItems.find((e) => e.id === feedId)?.versions[0]?.versionId ??
         'v1';
       const clues = getExtractedCluesForVersion(extractedByVersion, feedId, activeVerId);
       for (const c of clues) {
-        if (c.sourceKind === 'cctv_frame_mark' && c.framePoint) {
+        if (
+          c.sourceKind === 'cctv_frame_mark' &&
+          c.framePoint &&
+          (c.framePoint.frameIndex === ui.frameIdx || c.framePoint.frameId === frame.id)
+        ) {
           const mx = vr.x + c.framePoint.x * vr.w;
           const my = vr.y + c.framePoint.y * vr.h;
           ctx.strokeStyle = PALETTE.accentRed;
@@ -2121,6 +2127,16 @@ export function createDetailController(
 
     if (isCctv) {
       const fId = detail.item.id as 'E03-A' | 'E03-B';
+      const fSpec = DOUYIN_CCTV_SPECS[fId];
+      const fIdx = cctvState[fId].frameIdx;
+      const curFrame = fSpec.keyframes[fIdx] ?? fSpec.keyframes[0]!;
+      const curTimeNote = fSpec.isHistorical
+        ? isZh
+          ? `帧 ${curFrame.indexLabel} · 未记录时刻`
+          : `#${curFrame.indexLabel} · Time unrecorded`
+        : isZh
+          ? `帧 ${curFrame.indexLabel} · ${curFrame.timeSeconds !== null ? `约 00:0${Math.floor(curFrame.timeSeconds)}` : ''}`
+          : `#${curFrame.indexLabel}`;
       const fmR: Rect = { x: x + 12, y: curY, w: w - 24, h: 42 };
       ctx.fillStyle = frameMarkMode[fId] ? PALETTE.bgSurface : PALETTE.bgCanvas;
       ctx.fillRect(fmR.x, fmR.y, fmR.w, fmR.h);
@@ -2131,19 +2147,46 @@ export function createDetailController(
         fmR,
         frameMarkMode[fId]
           ? isZh
-            ? '■ 画面标记已开启（轻点上方关键帧记录坐标）'
-            : '■ Frame Marking Active (Tap frame above)'
+            ? `■ 标记中（${curTimeNote} · 轻点上方画面）`
+            : `■ Marking (${curTimeNote} · tap frame)`
           : isZh
-            ? '□ 开启画面标记（在关键帧上直接标记细节）'
-            : '□ Enable Frame Marking (Tap on keyframe)',
+            ? `□ 在当前画面标记细节（${curTimeNote}）`
+            : `□ Mark Active Frame (${curTimeNote})`,
         ff,
-        { active: frameMarkMode[fId], bright: true, fontSize: 15 },
+        { active: frameMarkMode[fId], bright: true, fontSize: 14 },
       );
       addHit(hits, `cctv:mark-mode:${fId}`, fmR, () => {
         frameMarkMode[fId] = !frameMarkMode[fId];
         app?.invalidate();
       });
       curY += 50;
+
+      // Show removable spatial frame-mark clues bound to their exact keyframes
+      const markClues = activeClues.filter((c) => c.sourceKind === 'cctv_frame_mark');
+      for (const mc of markClues) {
+        const mr: Rect = { x: x + 12, y: curY, w: w - 24, h: 36 };
+        drawTextAction(ctx, mr, `× ${pick(mc.label)}`, ff, {
+          align: 'left',
+          bright: true,
+          fontSize: 14,
+        });
+        addHit(
+          hits,
+          `clue:del:${detail.item.id}:${version.versionId}:${mc.id}`,
+          mr,
+          () => {
+            clueRelevanceError = null;
+            extractedByVersion = removeExtractedClue(
+              extractedByVersion,
+              detail.item.id,
+              version.versionId,
+              mc.id,
+            );
+            app?.invalidate();
+          },
+        );
+        curY += 38;
+      }
     }
 
     for (const opt of neutralOptions) {
@@ -2773,12 +2816,27 @@ export function createDetailController(
         submittedProp !== null &&
         submittedPins.length === 2
       ) {
+        const citationPair: readonly [
+          (typeof submittedPins)[0],
+          (typeof submittedPins)[0],
+        ] = [submittedPins[0]!, submittedPins[1]!];
+        const relevance = validateExtractedCluesForTrigger(
+          fb.triggerId,
+          citationPair,
+          extractedByVersion,
+        );
+        if (!relevance.ok) {
+          clueRelevanceError = pick(relevance.reason);
+          app?.invalidate();
+          return;
+        }
+        clueRelevanceError = null;
         archiveSeq += 1;
         archivedDeductions = archiveMatchedDeduction(
           archivedDeductions,
           fb,
           submittedProp,
-          [submittedPins[0]!, submittedPins[1]!],
+          citationPair,
           archiveSeq,
         );
         recentStageAdvanced = true;
@@ -2788,12 +2846,41 @@ export function createDetailController(
           selectedPropositionId: null,
         };
       } else {
+        clueRelevanceError = null;
         // Keep current evidence pair & claim intact on error for easy adjustment.
         state = nextState;
       }
       app?.invalidate();
     });
     curY += 78;
+
+    // Clue relevance notice (when pair matches trigger but extracted clues are irrelevant)
+    if (clueRelevanceError) {
+      const relStartY = curY;
+      curY += 14;
+      curY = drawTextLines(
+        ctx,
+        [isZh ? '已提取线索不足以支撑判断' : 'Extracted Clues Insufficient'],
+        x + 14,
+        curY,
+        24,
+        PALETTE.accentRed,
+        makeFont(19, 500, ff),
+      );
+      curY = drawTextLines(
+        ctx,
+        wrapText(ctx, clueRelevanceError, w - 28, makeFont(15, 400, ff)),
+        x + 14,
+        curY + 8,
+        22,
+        PALETTE.inkMuted,
+        makeFont(15, 400, ff),
+      );
+      curY += 12;
+      ctx.strokeStyle = PALETTE.accentRed;
+      ctx.strokeRect(x + 0.5, relStartY + 0.5, w - 1, curY - relStartY - 1);
+      curY += 16;
+    }
 
     // Deduction Feedback
     const fb = state.deductionFeedback;
@@ -3918,6 +4005,7 @@ export function createDetailController(
         archiveSeq = 0;
         recentStageAdvanced = false;
         pinBlockedNotice = null;
+        clueRelevanceError = null;
         frameMarkMode['E03-A'] = false;
         frameMarkMode['E03-B'] = false;
         activeSurface = 'desk';
@@ -4582,15 +4670,20 @@ export function createDetailController(
                 state.selectedVersionByItem[key] ??
                 pack.evidenceItems.find((e) => e.id === key)?.versions[0]?.versionId ??
                 'v1';
-              const clue = createCctvFrameMarkClue(key, verId, key, nx, ny);
+              const fSpec = DOUYIN_CCTV_SPECS[key];
+              const fIdx = cctvState[key].frameIdx;
+              const curFrame = fSpec.keyframes[fIdx] ?? fSpec.keyframes[0]!;
+              const clue = createCctvFrameMarkClue(key, verId, key, nx, ny, {
+                frameIndex: fIdx,
+                frameId: curFrame.id,
+                indexLabel: curFrame.indexLabel,
+                timeSeconds: fSpec.isHistorical ? null : curFrame.timeSeconds,
+              });
               extractedByVersion = addExtractedClue(extractedByVersion, clue);
               pinBlockedNotice = null;
+              clueRelevanceError = null;
               app?.vibrate?.();
-              showNotice(
-                locale === 'zh-CN'
-                  ? `已标记 ${key} 观察坐标`
-                  : `Marked observation spot on ${key}`,
-              );
+              showNotice(pick(clue.label));
             }
           }
         }

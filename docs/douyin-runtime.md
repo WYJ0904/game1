@@ -41,8 +41,8 @@ douyin-interact-bridge-cli preview <产物路径>/case-fracture-douyin-candidate
 
 ## 4. 验收层级区分与遗留项
 
-1. **本地浏览器 / 单元测试**：已通过全部 24 个测试文件 / 125 项单元测试（含原有 117 项经典工作台测试 + 3 项新版 6 阶段统一交互测试 + 5 项抖音共享引擎适配测试）及桌面 `1440×900` / 移动 `360×800` 真实浏览器回归。
-2. **官方 CLI 校验**：`check`（目录与 ZIP）与 `pack` 均通过（`errors: 0`，ZIP `7,249,362` bytes / `6.914 MiB`，SHA-256 `EFD70B90B70D556F24ADCA81D09C1AB69FE3CFDF55699EC4E0FFFABAE65842A1`）。原有 7 条提示中已修复 `perf.three-lifecycle-pause-no-resume`，保留 6 条已知平台/模板提示（详情见 [task21a-acceptance-report.md](./task21a-acceptance-report.md)）。
+1. **本地浏览器 / 单元测试**：已通过全部 24 个测试文件 / 127 项单元测试（含原有 117 项经典工作台测试 + 5 项新版 6 阶段统一交互、线索关联性与动态帧绑定测试 + 5 项抖音共享引擎适配测试）及桌面 `1440×900` / 移动 `360×800` 真实浏览器回归。
+2. **官方 CLI 校验**：`check`（目录与 ZIP）与 `pack` 均通过（`errors: 0`，ZIP `7,250,871` bytes / `6.915 MiB`，SHA-256 `031AFDE3C0290B5C84FBD48B33BC5C35650F92CAEEBCDB43C6368969971B7C97`）。目录检查保留 6 项已知平台/模板提示，二次 ZIP 检查额外出现 1 项转译后 `perf.three-lifecycle-pause-no-resume` 静态提示（详情见 [task21a-acceptance-report.md](./task21a-acceptance-report.md)）。
 3. **官方容器（Web 模拟器）测试**：已完成双 DPR 触控用例（Feed 档案切换、进入详情、跳过开场进入新版「调查」主台、`E03-A` 关键帧与线索提取面板/折叠等效文字、辅助「档案」库、「比对」检验台、返回 Feed 再入详情）与独立详情冷启动复核。
 4. **真实手机测试**：**未验证**（须在所有者确认并安排真机预览/调试后，在 Android 与 iOS 抖音客户端内实测安全区、字体回退、触控手感、缩放与前后台切换）。
 5. **真人盲测**：**未验证**（待 Task 21-A 完成后暂停，由所有者亲自体验审核）。

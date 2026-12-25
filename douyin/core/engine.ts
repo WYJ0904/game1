@@ -122,6 +122,7 @@ export {
   hasExtractedClueForVersion,
   isCctvEvidenceItem,
   removeExtractedClue,
+  validateExtractedCluesForTrigger,
 } from '@/modules/investigation';
 export {
   DOUYIN_CCTV_SPECS,

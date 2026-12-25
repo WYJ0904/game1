@@ -104,8 +104,7 @@ function createHarness() {
       if (ctrl.getHitIds().includes(verHit)) {
         tap(verHit);
       }
-      // Active clue extraction gate: extract a concrete neutral clue if not yet extracted/archived
-      const cluePrefix = `clue:opt:${itemId}:${verId}:`;
+      // Active clue extraction gate: extract a relevant clue (accessible neutral hand/wrist for CCTV, excerpt for docs)
       const existingClues = ctrl.getExtractedClues()[`${itemId}@${verId}`] ?? [];
       const archived = ctrl
         .getArchivedDeductions()
@@ -113,12 +112,18 @@ function createHarness() {
           e.citations.some((c) => c.itemId === itemId && c.versionId === verId),
         );
       if (existingClues.length === 0 && !archived) {
-        const firstClueHit = ctrl.getHitIds().find((id) => id.startsWith(cluePrefix));
+        const preferredHit =
+          itemId === 'E03-A' || itemId === 'E03-B'
+            ? `clue:opt:${itemId}:${verId}:cctv-obs-hand-wrist`
+            : `clue:opt:${itemId}:${verId}:excerpt:${itemId}:${verId}`;
+        const hitToTap = ctrl.getHitIds().includes(preferredHit)
+          ? preferredHit
+          : ctrl.getHitIds().find((id) => id.startsWith(`clue:opt:${itemId}:${verId}:`));
         expect(
-          firstClueHit,
+          hitToTap,
           `Expected at least one clue extraction hit for ${itemId}@${verId}`,
         ).toBeTruthy();
-        tap(firstClueHit!);
+        tap(hitToTap!);
       }
       tap(`pin:toggle:${itemId}:${verId}`);
     }
@@ -298,6 +303,62 @@ describe('Douyin Canvas 2D runtime adapter (shared Case 001 engine)', () => {
       'proposition_mismatch',
     );
     expect(ctrl.getState().pinnedItems.length).toBe(2);
+
+    // Negative & frame-bound CCTV marking test on a fresh harness (zero prior hand/wrist clues)
+    const fresh = createHarness();
+    fresh.dismissBriefing();
+    fresh.tap('tab:records');
+    fresh.tap('record:E03-A');
+    fresh.tap('clue:opt:E03-A:v1:cctv-obs-cabin-time');
+    fresh.tap('pin:toggle:E03-A:v1');
+    fresh.tap('tab:records');
+    fresh.tap('record:E03-B');
+    fresh.tap('clue:opt:E03-B:v1:cctv-obs-face-attire');
+    fresh.tap('pin:toggle:E03-B:v1');
+    fresh.tap('tab:comparison');
+    fresh.tap('prop:identity_link');
+    fresh.tap('cmp:submit');
+    expect(fresh.ctrl.getState().progress.resolvedTriggerIds).not.toContain('T01');
+    expect(fresh.ctrl.getState().pinnedItems.length).toBe(2);
+    expect(fresh.drawnText.join('\n')).toContain('已提取线索不足以支撑判断');
+
+    // Positive: frame-bound CCTV marking on E03-A frame 03 + E03-B frame 02 (no fabricated timestamp)
+    fresh.tap('tab:records');
+    fresh.tap('record:E03-A');
+    fresh.tap('cctv:frame:E03-A:2');
+    fresh.tap('cctv:mark-mode:E03-A');
+    fresh.ctrl.onPointer('pointerdown', { x: 360, y: 590 }, { pointerId: 9 });
+    fresh.ctrl.onPointer('pointerup', { x: 360, y: 590 }, { pointerId: 9 });
+    fresh.frame();
+    const e03aMarks = (fresh.ctrl.getExtractedClues()['E03-A@v1'] ?? []).filter(
+      (c) => c.sourceKind === 'cctv_frame_mark',
+    );
+    expect(
+      e03aMarks.some(
+        (m) => m.framePoint?.frameIndex === 2 && m.framePoint.timeSeconds === 5,
+      ),
+    ).toBe(true);
+    fresh.tap('tab:records');
+    fresh.tap('record:E03-B');
+    fresh.tap('cctv:frame:E03-B:1');
+    fresh.tap('cctv:mark-mode:E03-B');
+    fresh.ctrl.onPointer('pointerdown', { x: 360, y: 590 }, { pointerId: 10 });
+    fresh.ctrl.onPointer('pointerup', { x: 360, y: 590 }, { pointerId: 10 });
+    fresh.frame();
+    const e03bMarks = (fresh.ctrl.getExtractedClues()['E03-B@v1'] ?? []).filter(
+      (c) => c.sourceKind === 'cctv_frame_mark',
+    );
+    expect(
+      e03bMarks.some(
+        (m) => m.framePoint?.frameIndex === 1 && m.framePoint.timeSeconds === null,
+      ),
+    ).toBe(true);
+
+    // Resubmit T01 on fresh harness -> SUCCEEDS purely from wrist-zone marks on frames 03 & 02!
+    fresh.tap('tab:comparison');
+    fresh.tap('cmp:submit');
+    expect(fresh.ctrl.getState().progress.resolvedTriggerIds).toContain('T01');
+    expect(fresh.ctrl.getState().pinnedItems.length).toBe(0);
 
     // T01 + T02 -> auto-archives findings & clears dock!
     expect(pinAndSubmit('E03-A', 'v1', 'E03-B', 'v1', 'identity_link')?.status).toBe(

@@ -32,17 +32,17 @@
   - `npm run typecheck`（Web + `tsconfig.douyin.json`）：通过
   - `npm run validate:content`：通过（`stages=6/6 items=23/23 versions=29/29 triggers=11/11`）
   - `npm run verify:media`：通过（`publicAssetFiles=21 cctvVerified=9 archivedOriginals=11`）
-  - `npm run test`：**24 个测试文件 / 125 项测试全部通过**（含原有 117 项经典工作台测试 + 3 项新版统一 6 阶段交互体验测试 + 5 项抖音适配器及公平性/滚动同步测试）
+  - `npm run test`：**24 个测试文件 / 127 项测试全部通过**（含原有 117 项经典工作台测试 + 5 项新版统一 6 阶段交互体验与线索关联/动态帧绑定测试 + 5 项抖音适配器正负向及公平性/滚动同步测试）
   - `npm run build:preview` 与 `npm run build`：通过
-  - `npm run build:douyin`：通过（`files=32`, `totalBytes=7908742` ≈ `7.54 MiB`, `originals=11`, `cctvKeyframes=8`, `engineSha256=8BCDB69E49B5DAFE`）
+  - `npm run build:douyin`：通过（`files=32`, `totalBytes=7913921` ≈ `7.55 MiB`, `originals=11`, `cctvKeyframes=8`, `engineSha256=AB35DEA33EB4DB85`）
 - **官方 CLI（`douyin-interact-bridge-cli 1.3.0` / `SDK 3.0.0`）**：
   - 目录 `check dist-douyin --json`：`ok: true`, `errors: []`, `warnings: 6`
   - `pack dist-douyin --out case-fracture-douyin-task21a-rc.zip --json`：`ok: true`
-  - ZIP 二次 `check case-fracture-douyin-task21a-rc.zip --json`：`ok: true`, `errors: []`, `warnings: 6`
+  - ZIP 二次 `check case-fracture-douyin-task21a-rc.zip --json`：`ok: true`, `errors: []`, `warnings: 7`（目录源码 6 项；二次校验打包产物时对转译后 `dy-web-chunks/index.js` 的 `perf.three-lifecycle-pause-no-resume` 出现已知静态误报，无新增代码风险）
 - **候选 ZIP 信息**（位于工作区外独立发布目录，不提交至 Git）：
   - 路径：`C:\Users\78252\Documents\裂痕档案-Task21A-发布候选包\case-fracture-douyin-task21a-rc.zip`
-  - 文件大小：`7,249,362` bytes（`6.914 MiB`）
-  - SHA-256：`EFD70B90B70D556F24ADCA81D09C1AB69FE3CFDF55699EC4E0FFFABAE65842A1`
+  - 文件大小：`7,250,871` bytes（`6.915 MiB`）
+  - SHA-256：`031AFDE3C0290B5C84FBD48B33BC5C35650F92CAEEBCDB43C6368969971B7C97`
   - 对应源码 Commit SHA：见 PR #23 最新 HEAD Commit（将在 PR 评论/最终交付消息中精确列出）
 
 ---
