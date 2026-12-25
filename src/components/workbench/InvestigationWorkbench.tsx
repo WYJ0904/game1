@@ -4,9 +4,11 @@ import type { CaseContentPack, CaseProgressState, EvidenceItemId } from '@/conte
 import { deriveEpistemicBoard, evaluateEndgameFactChain } from '@/modules/deduction';
 import { useI18n } from '@/modules/i18n';
 import {
+  addReportCitation,
   applyCaseProgressUpdate,
   buildTask05Bridge,
   clearPinnedEvidence,
+  clearReportCitations,
   createInitialWorkbenchState,
   dismissOpening,
   filterVisibleEvidencePackages,
@@ -24,13 +26,16 @@ import {
   isRobinAlternatePortraitUnlocked,
   isVersionUnlocked,
   locatePinnedEvidence,
+  openClosingReport,
   removePinnedEvidence,
+  removeReportCitation,
   replayOpening,
   replacePinnedVersion,
   requestDeathTimingReview,
   resetArchiveFilters,
   resolvePinnedItemView,
   returnToArchiveList,
+  returnToPreSubmissionSnapshot,
   saveReaderScrollPosition,
   selectCeoInterviewTopic,
   selectCharacter,
@@ -45,7 +50,11 @@ import {
   setOpeningBeat,
   setPackageFilter,
   setPartnerPortraitVariant,
+  setReportDeathNature,
+  setReportPersonField,
+  setReportStep,
   setViewMode,
+  submitClosingReport,
   submitWorkbenchDeduction,
   togglePinEvidence,
   type InvestigationWorkbenchState,
@@ -54,6 +63,8 @@ import {
 import { ArchiveLibraryRail } from './ArchiveLibraryRail';
 import { CaseOpeningSequence } from './CaseOpeningSequence';
 import { CharacterArchivePanel } from './CharacterArchivePanel';
+import { ClosingEndingView } from './ClosingEndingView';
+import { ClosingReportPanel } from './ClosingReportPanel';
 import { ComparisonRail, type UnlockedDeltaDisplay } from './ComparisonRail';
 import { EvidenceReader } from './EvidenceReader';
 import { InvestigationHeader } from './InvestigationHeader';
@@ -219,8 +230,9 @@ export function InvestigationWorkbench({
   );
 
   const endgameReadiness = useMemo(
-    () => evaluateEndgameFactChain(pack, state.progress),
-    [pack, state.progress],
+    () =>
+      evaluateEndgameFactChain(pack, state.progress, state.closingReport.draft.citations),
+    [pack, state.closingReport.draft.citations, state.progress],
   );
 
   const unlockedDeltaDisplay = useMemo<UnlockedDeltaDisplay | null>(() => {
@@ -317,6 +329,7 @@ export function InvestigationWorkbench({
   const caseTitle = pick(pack.metadata.publicTitle) || messages.workbenchTitleFallback;
 
   const isCharactersMode = state.viewMode === 'characters';
+  const isReportMode = state.viewMode === 'report';
 
   const scrollWorkbenchTop = useCallback(() => {
     if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
@@ -413,6 +426,40 @@ export function InvestigationWorkbench({
     scrollWorkbenchTop();
   }, [scrollWorkbenchTop, updateState]);
 
+  const handleOpenClosingReport = useCallback(() => {
+    updateState((prev) => openClosingReport(prev));
+    scrollWorkbenchTop();
+  }, [scrollWorkbenchTop, updateState]);
+
+  const handleRestartCase = useCallback(() => {
+    updateState(() => ({
+      ...createInitialWorkbenchState(pack),
+      openingDismissed: true,
+    }));
+    scrollWorkbenchTop();
+  }, [pack, scrollWorkbenchTop, updateState]);
+
+  if (state.closingReport.activeEnding) {
+    return (
+      <ClosingEndingView
+        pack={pack}
+        activeEnding={state.closingReport.activeEnding}
+        history={state.closingReport.history}
+        onReturnToInvestigation={() => {
+          updateState((prev) =>
+            returnToPreSubmissionSnapshot(prev, undefined, 'evidence'),
+          );
+          scrollWorkbenchTop();
+        }}
+        onReturnToReport={() => {
+          updateState((prev) => returnToPreSubmissionSnapshot(prev, undefined, 'report'));
+          scrollWorkbenchTop();
+        }}
+        onRestartCase={handleRestartCase}
+      />
+    );
+  }
+
   return (
     <>
       {!state.openingDismissed ? (
@@ -471,10 +518,20 @@ export function InvestigationWorkbench({
           >
             {messages.tabComparison} ({state.pinnedItems.length}/2)
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={state.mobileTab === 'report'}
+            className={`mobile-tab${state.mobileTab === 'report' ? ' active' : ''}`}
+            data-testid="mobile-tab-report"
+            onClick={() => updateState((prev) => setMobileTab(prev, 'report'))}
+          >
+            {messages.tabReport}
+          </button>
         </div>
 
         <div
-          className={`workbench-layout${isCharactersMode ? ' is-characters-mode' : ''}`}
+          className={`workbench-layout${isCharactersMode ? ' is-characters-mode' : ''}${isReportMode ? ' is-report-mode' : ''}`}
           data-active-tab={state.mobileTab}
         >
           <ArchiveLibraryRail
@@ -513,6 +570,39 @@ export function InvestigationWorkbench({
               }
               onOpenCeoInterview={hasE10CUnlocked ? handleOpenCeoInterview : undefined}
               onBackToReader={() => updateState((prev) => setViewMode(prev, 'evidence'))}
+            />
+          ) : isReportMode ? (
+            <ClosingReportPanel
+              pack={pack}
+              state={state}
+              progress={state.progress}
+              closingReport={state.closingReport}
+              endgameReadiness={endgameReadiness}
+              onSetStep={(step) => updateState((prev) => setReportStep(prev, step))}
+              onSetDeathNature={(value) =>
+                updateState((prev) => setReportDeathNature(prev, value))
+              }
+              onSetPersonField={(person, field, value) =>
+                updateState((prev) => setReportPersonField(prev, person, field, value))
+              }
+              onAddCitation={(cit) =>
+                updateState((prev) => addReportCitation(pack, prev, cit))
+              }
+              onRemoveCitation={(cit) =>
+                updateState((prev) => removeReportCitation(prev, cit))
+              }
+              onClearCitations={() => updateState((prev) => clearReportCitations(prev))}
+              onLocateCitation={(cit) =>
+                updateState((prev) => locatePinnedEvidence(pack, prev, cit))
+              }
+              onSubmitReport={() => {
+                updateState((prev) => submitClosingReport(pack, prev));
+                scrollWorkbenchTop();
+              }}
+              onReturnToInvestigation={() =>
+                updateState((prev) => setViewMode(prev, 'evidence'))
+              }
+              onRestartCase={handleRestartCase}
             />
           ) : (
             <EvidenceReader
@@ -644,6 +734,7 @@ export function InvestigationWorkbench({
             onOpenAlexProfile={handleOpenVictimProfile}
             onOpenElliotProfile={handleOpenElliotProfile}
             onOpenDanielProfile={handleOpenDanielProfile}
+            onOpenClosingReport={handleOpenClosingReport}
           />
         </div>
       </section>

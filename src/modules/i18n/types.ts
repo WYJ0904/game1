@@ -638,4 +638,120 @@ export interface MessageDictionary {
   readonly ceoInterviewOpenForensicsAction: string;
   readonly ceoInterviewOpenDanielProfileAction: string;
   readonly ceoInterviewPinnedVersionTag: string;
+
+  // Task 13 — Structured Closing Report, Citations, Four Endings & History
+  readonly workbenchViewReport: string;
+  readonly tabReport: string;
+  readonly endgameOpenReportAction: string;
+  readonly endgameCitationsReadyTag: string;
+  readonly endgameCitationsPendingTag: string;
+  readonly endgameFactReadyLabel: string;
+  readonly endgameCitationStatusLabel: string;
+
+  readonly reportHeading: string;
+  readonly reportSubtitle: string;
+  readonly reportBoundaryNote: string;
+  readonly reportStepFill: string;
+  readonly reportStepCheck: string;
+  readonly reportStepPreview: string;
+  readonly reportBackToInvestigationAction: string;
+  readonly reportBackToEditAction: string;
+  readonly reportGoToCheckAction: string;
+  readonly reportGoToPreviewAction: string;
+  readonly reportSubmitAction: string;
+  readonly reportVersionPrefix: string;
+  readonly reportUnselectedTag: string;
+  readonly reportChoiceYes: string;
+  readonly reportChoiceNo: string;
+
+  readonly reportDeathNatureHeading: string;
+  readonly reportDeathNatureHint: string;
+  readonly reportDeathNatureHomicide: string;
+  readonly reportDeathNatureAccident: string;
+  readonly reportDeathNatureInsufficient: string;
+
+  readonly reportCeoHeading: string;
+  readonly reportCeoHasIntentLabel: string;
+  readonly reportCeoCommittedAttemptLabel: string;
+  readonly reportCeoCausedDeathLabel: string;
+
+  readonly reportPartnerHeading: string;
+  readonly reportPartnerIsFirstResponderLabel: string;
+  readonly reportPartnerConcealedLabel: string;
+  readonly reportPartnerCausedDeathLabel: string;
+
+  readonly reportLawyerHeading: string;
+  readonly reportLawyerLeakedLabel: string;
+  readonly reportLawyerKnewIntentLabel: string;
+  readonly reportLawyerCausedDeathLabel: string;
+
+  readonly reportCitationsHeading: string;
+  readonly reportCitationsSubtitle: string;
+  readonly reportUnlockedCountLabel: string;
+  readonly reportCitedCountLabel: string;
+  readonly reportSelectItemLabel: string;
+  readonly reportSelectVersionLabel: string;
+  readonly reportAddCitationAction: string;
+  readonly reportClearCitationsAction: string;
+  readonly reportLocateCitationAction: string;
+  readonly reportRemoveCitationAction: string;
+  readonly reportCitationsEmpty: string;
+  readonly reportCitationAddedNotice: string;
+  readonly reportCitationRemovedNotice: string;
+  readonly reportCitationDuplicateNotice: string;
+  readonly reportCitationInvalidNotice: string;
+
+  readonly reportCheckHeading: string;
+  readonly reportCheckCompleteTitle: string;
+  readonly reportCheckCompleteBody: string;
+  readonly reportCheckIncompleteTitle: string;
+  readonly reportCheckIncompleteBody: string;
+  readonly reportCheckMissingFieldsLabel: string;
+  readonly reportCheckNoCitationsWarning: string;
+  readonly reportCheckInvalidCitationWarning: string;
+  readonly reportCheckDisclaimerNote: string;
+
+  readonly reportPreviewHeading: string;
+  readonly reportPreviewSubtitle: string;
+  readonly reportPreviewConclusionsHeading: string;
+  readonly reportPreviewCitationsHeading: string;
+  readonly reportPreviewSubmitCaution: string;
+
+  readonly reportInsufficientHeading: string;
+  readonly reportInsufficientReasonDeathMarked: string;
+  readonly reportInsufficientReasonNoCitations: string;
+  readonly reportInsufficientReasonInvalidCitation: string;
+  readonly reportInsufficientReasonVerdictUnmatched: string;
+  readonly reportInsufficientReasonMissingDeductions: string;
+  readonly reportInsufficientReasonMissingEvidence: string;
+  readonly reportInsufficientReasonMissingCitations: string;
+  readonly reportInsufficientReasonVersionMismatch: string;
+
+  readonly reportHistoryHeading: string;
+  readonly reportHistoryEmpty: string;
+  readonly reportHistoryStatusInsufficient: string;
+  readonly reportHistoryStatusFalseEnding: string;
+  readonly reportHistoryStatusTrueEnding: string;
+  readonly reportHistoryCitationsSuffix: string;
+  readonly reportHistoryViewSnapshotNote: string;
+
+  readonly reportRestartAction: string;
+  readonly reportRestartConfirmTitle: string;
+  readonly reportRestartConfirmBody: string;
+  readonly reportRestartConfirmAction: string;
+  readonly reportRestartCancelAction: string;
+
+  readonly endingFalseKicker: string;
+  readonly endingTrueKicker: string;
+  readonly endingTruePathConfessionLabel: string;
+  readonly endingTruePathObjectiveLabel: string;
+  readonly endingSubmittedVerdictHeading: string;
+  readonly endingSubmittedCitationsHeading: string;
+  readonly endingTimelineHeading: string;
+  readonly endingGuidanceHeading: string;
+  readonly endingReturnToSnapshotAction: string;
+  readonly endingReturnToReportAction: string;
+  readonly endingViewHistoryAction: string;
+  readonly endingShareCardHeading: string;
+  readonly endingShareCardNote: string;
 }

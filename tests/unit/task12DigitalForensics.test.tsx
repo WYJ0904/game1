@@ -401,7 +401,8 @@ describe('Task 12 — E08-B/E09-B Spoiler Fixes, Dual-Layer Digital Forensics, T
       ],
     ).not.toContain('泄密');
 
-    // Post-confession continuation: resolve T06 -> 3/4, then T07 -> 4/4 READY!
+    // Post-T06 objective check (NO T07 confession yet):
+    // Under Task 12 Fix A, all 4 objective chains are complete -> 4/4 READY via objective_pre_confession!
     progress = resolveStep(
       progress,
       [
@@ -411,9 +412,70 @@ describe('Task 12 — E08-B/E09-B Spoiler Fixes, Dual-Layer Digital Forensics, T
       'motive_or_contact',
     ).nextState;
     const afterT06Endgame = evaluateEndgameFactChain(CASE_001_CONTENT_PACK, progress);
-    expect(afterT06Endgame.completedCount).toBe(3);
-    expect(afterT06Endgame.readyForTrueEndingReport).toBe(false);
+    expect(afterT06Endgame.completedCount).toBe(4);
+    expect(afterT06Endgame.matchedPathId).toBe('objective_pre_confession');
+    expect(afterT06Endgame.readyForTrueEndingReport).toBe(true);
+    expect(afterT06Endgame.citationsReadyForTrueEndingReport).toBeNull();
+    // Pre-confession CEO pillar summary MUST NOT claim confession!
+    expect(
+      afterT06Endgame.pillars.find((p) => p.id === 'ceo_attempt_and_outcome')?.summary[
+        'zh-CN'
+      ],
+    ).toContain('未依赖认罪供述');
+    expect(
+      afterT06Endgame.pillars.find((p) => p.id === 'ceo_attempt_and_outcome')?.summary[
+        'zh-CN'
+      ],
+    ).not.toContain('已取得认罪笔录');
 
+    // Distinction between unlocked facts vs active closing-report citations
+    const emptyCiteEndgame = evaluateEndgameFactChain(
+      CASE_001_CONTENT_PACK,
+      progress,
+      [],
+    );
+    expect(emptyCiteEndgame.readyForTrueEndingReport).toBe(true);
+    expect(emptyCiteEndgame.citationsReadyForTrueEndingReport).toBe(false);
+
+    // Fix B regression: resolving T07 ALONE (without T08-T10) must NOT label CEO pillar as "已核实" / "Verified"!
+    let t07OnlyProgress = createInitialCaseProgress(CASE_001_CONTENT_PACK);
+    t07OnlyProgress = resolveStep(
+      t07OnlyProgress,
+      [
+        { itemId: 'E03-C', versionId: 'v1' },
+        { itemId: 'E04-B', versionId: 'v1' },
+      ],
+      'testimony_contradiction',
+    ).nextState;
+    t07OnlyProgress = resolveStep(
+      t07OnlyProgress,
+      [
+        { itemId: 'E07-A', versionId: 'v1' },
+        { itemId: 'E08-B', versionId: 'v1' },
+      ],
+      'motive_or_contact',
+    ).nextState;
+    t07OnlyProgress = resolveStep(
+      t07OnlyProgress,
+      [
+        { itemId: 'E08-A', versionId: 'v1' },
+        { itemId: 'E09-A', versionId: 'v1' },
+      ],
+      'motive_or_contact',
+    ).nextState;
+    const t07OnlyEndgame = evaluateEndgameFactChain(
+      CASE_001_CONTENT_PACK,
+      t07OnlyProgress,
+    );
+    const ceoPillarIncomplete = t07OnlyEndgame.pillars.find(
+      (p) => p.id === 'ceo_attempt_and_outcome',
+    );
+    expect(ceoPillarIncomplete?.completed).toBe(false);
+    expect(ceoPillarIncomplete?.label['zh-CN']).not.toContain('已核实');
+    expect(ceoPillarIncomplete?.label['en-US']).not.toContain('Verified');
+    expect(t07OnlyEndgame.readyForTrueEndingReport).toBe(false);
+
+    // Post-confession continuation: resolve T07 -> switches cleanly to post_confession 4/4 READY!
     progress = resolveStep(
       progress,
       [
@@ -424,6 +486,7 @@ describe('Task 12 — E08-B/E09-B Spoiler Fixes, Dual-Layer Digital Forensics, T
     ).nextState;
     const finalEndgame = evaluateEndgameFactChain(CASE_001_CONTENT_PACK, progress);
     expect(finalEndgame.completedCount).toBe(4);
+    expect(finalEndgame.matchedPathId).toBe('post_confession');
     expect(finalEndgame.readyForTrueEndingReport).toBe(true);
   });
 

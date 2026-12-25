@@ -48,6 +48,7 @@ interface ComparisonRailProps {
   readonly onOpenAlexProfile?: () => void;
   readonly onOpenElliotProfile?: () => void;
   readonly onOpenDanielProfile?: () => void;
+  readonly onOpenClosingReport?: () => void;
 }
 
 export function ComparisonRail({
@@ -68,6 +69,7 @@ export function ComparisonRail({
   onOpenAlexProfile,
   onOpenElliotProfile,
   onOpenDanielProfile,
+  onOpenClosingReport,
 }: ComparisonRailProps) {
   const { messages, pick } = useI18n();
   const pinnedCount = resolvedPins.filter(Boolean).length;
@@ -699,6 +701,17 @@ export function ComparisonRail({
               ? messages.endgameReadyBody
               : messages.endgameIncompleteBody}
           </p>
+          {endgameReadiness.citationsReadyForTrueEndingReport !== null ? (
+            <p
+              className="endgame-readiness-citation-note"
+              data-testid="endgame-citations-status"
+            >
+              {messages.endgameCitationStatusLabel}:{' '}
+              {endgameReadiness.citationsReadyForTrueEndingReport
+                ? messages.endgameCitationsReadyTag
+                : messages.endgameCitationsPendingTag}
+            </p>
+          ) : null}
           <ul className="endgame-pillar-list">
             {endgameReadiness.pillars.map((pillar) => (
               <li
@@ -719,6 +732,18 @@ export function ComparisonRail({
               </li>
             ))}
           </ul>
+          {onOpenClosingReport ? (
+            <div className="endgame-readiness-action">
+              <button
+                type="button"
+                className="btn-text is-bright feedback-jump-link"
+                data-testid="endgame-open-report-btn"
+                onClick={onOpenClosingReport}
+              >
+                {messages.endgameOpenReportAction} →
+              </button>
+            </div>
+          ) : null}
         </section>
       ) : null}
 
