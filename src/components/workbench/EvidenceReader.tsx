@@ -1,16 +1,17 @@
 import { useEffect, useRef } from 'react';
 import { getRecordMedia } from '@/app/recordMedia';
-import type {
-  CeoInterviewNode,
-  CeoInterviewTopicId,
-  EvidenceCitation,
-  EvidenceItemId,
-  EvidenceVersion,
-  EvidenceVersionId,
-  LawyerInterviewNode,
-  LawyerInterviewTopicId,
-  PartnerInterviewNode,
-  PartnerInterviewTopicId,
+import {
+  versionKey,
+  type CeoInterviewNode,
+  type CeoInterviewTopicId,
+  type EvidenceCitation,
+  type EvidenceItemId,
+  type EvidenceVersion,
+  type EvidenceVersionId,
+  type LawyerInterviewNode,
+  type LawyerInterviewTopicId,
+  type PartnerInterviewNode,
+  type PartnerInterviewTopicId,
 } from '@/content';
 import { useI18n } from '@/modules/i18n';
 import {
@@ -118,6 +119,7 @@ interface EvidenceReaderProps {
   readonly ceoInvestigation?: CeoInvestigationReaderContext;
   readonly attachments: readonly VisibleAttachmentView[];
   readonly pinnedItems: readonly PinnedEvidenceItem[];
+  readonly readVersionKeys: readonly string[];
   readonly pinNotice: PinNoticeState | null;
   readonly savedScrollTop: number;
   readonly onBackToList: () => void;
@@ -148,6 +150,7 @@ export function EvidenceReader({
   ceoInvestigation,
   attachments,
   pinnedItems,
+  readVersionKeys,
   pinNotice,
   savedScrollTop,
   onBackToList,
@@ -831,16 +834,24 @@ export function EvidenceReader({
                   {versions.map((version) => {
                     const active = version.versionId === activeVersion.versionId;
                     const pinnedHere = pinnedForItem?.versionId === version.versionId;
+                    const isVersionRead = readVersionKeys.includes(
+                      versionKey(item.id, version.versionId),
+                    );
                     return (
                       <button
                         key={version.versionId}
                         type="button"
-                        className={`version-tab${active ? ' active' : ''}${pinnedHere ? ' is-pinned' : ''}`}
+                        className={`version-tab${active ? ' active' : ''}${pinnedHere ? ' is-pinned' : ''}${!isVersionRead ? ' is-unread' : ''}`}
+                        data-testid={`version-tab-${item.id}-${version.versionId}`}
+                        data-version-read={isVersionRead ? 'true' : 'false'}
                         onClick={() => onSelectVersion(item.id, version.versionId)}
                         aria-pressed={active}
                       >
                         {pick(version.versionLabel)}
                         {pinnedHere ? ` · ${messages.recordPinnedTag}` : ''}
+                        {!active
+                          ? ` · ${isVersionRead ? messages.versionReadTag : messages.versionUnreadTag}`
+                          : ''}
                       </button>
                     );
                   })}

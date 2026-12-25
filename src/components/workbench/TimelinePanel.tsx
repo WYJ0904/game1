@@ -4,6 +4,7 @@ import type {
   CaseProgressState,
   EvidenceCitation,
   EvidenceItemCategory,
+  TimelineEventId,
 } from '@/content';
 import type { CharacterId } from '@/content/schema';
 import { useI18n } from '@/modules/i18n';
@@ -11,9 +12,11 @@ import type { MessageDictionary } from '@/modules/i18n/types';
 import {
   compareTimelineEvents,
   filterTimelineEvents,
+  getTimelineAxisBounds,
   getTimelineFilterCharacters,
   getTimelineFilterSourceCategories,
-  getTimelineFilterTimeRanges,
+  getTimelineMetrics,
+  getTimelineTimeRangeOptions,
   projectTimelineEvents,
   type TimelineEventFilterType,
   type TimelineFilterState,
@@ -35,6 +38,7 @@ export interface TimelinePanelProps {
   readonly onToggleCompare: (eventId: string) => void;
   readonly onClearCompare: () => void;
   readonly onOpenEvidenceVersion: (citation: EvidenceCitation) => void;
+  readonly onRecordNoteForEvent?: (eventId: TimelineEventId) => void;
   readonly onBackToEvidence: () => void;
   readonly onOpenReport: () => void;
 }
@@ -52,22 +56,6 @@ function getTimeKindLabel(messages: MessageDictionary, kind: VisibleTimeKind): s
   }
 }
 
-function getTimeRangeLabel(
-  messages: MessageDictionary,
-  bucket: Exclude<TimelineTimeRangeFilter, 'all'>,
-): string {
-  switch (bucket) {
-    case 'pre_incident':
-      return messages.timelineTimeRangePre;
-    case 'core_window':
-      return messages.timelineTimeRangeCore;
-    case 'post_incident':
-      return messages.timelineTimeRangePost;
-    case 'pending_review':
-      return messages.timelineTimeRangePending;
-  }
-}
-
 export function TimelinePanel({
   pack,
   progress,
@@ -79,6 +67,7 @@ export function TimelinePanel({
   onToggleCompare,
   onClearCompare,
   onOpenEvidenceVersion,
+  onRecordNoteForEvent,
   onBackToEvidence,
   onOpenReport,
 }: TimelinePanelProps) {
@@ -106,9 +95,14 @@ export function TimelinePanel({
     [allVisibleEvents],
   );
 
-  const availableTimeRanges = useMemo(
-    () => getTimelineFilterTimeRanges(allVisibleEvents),
+  const timeRangeOptions = useMemo(
+    () => getTimelineTimeRangeOptions(allVisibleEvents),
     [allVisibleEvents],
+  );
+
+  const availableTimeRanges = useMemo(
+    () => timeRangeOptions.map((opt) => opt.bucket),
+    [timeRangeOptions],
   );
 
   const hasForensicEstimateVisible = useMemo(
@@ -179,12 +173,25 @@ export function TimelinePanel({
     return compareTimelineEvents(a, b);
   }, [comparePairEvents]);
 
-  const verifiedCount = useMemo(
-    () => allVisibleEvents.filter((event) => event.isTrueEventVerified).length,
-    [allVisibleEvents],
+  const metrics = useMemo(() => getTimelineMetrics(allVisibleEvents), [allVisibleEvents]);
+
+  const revealedFilteredEvents = useMemo(
+    () =>
+      filteredEvents.filter(
+        (e) => e.isTimeRevealed && e.startMinute !== null && e.endMinute !== null,
+      ),
+    [filteredEvents],
   );
 
-  const pendingCount = allVisibleEvents.length - verifiedCount;
+  const pendingFilteredEvents = useMemo(
+    () => filteredEvents.filter((e) => !e.isTimeRevealed || e.startMinute === null),
+    [filteredEvents],
+  );
+
+  const axisBounds = useMemo(
+    () => getTimelineAxisBounds(filteredEvents),
+    [filteredEvents],
+  );
 
   const handleAxisNodeClick = (eventId: string) => {
     onSelectEvent(eventId);
@@ -215,6 +222,16 @@ export function TimelinePanel({
     event.isForensicEstimate
       ? messages.timelineTimeForensicEstimateLabel
       : getTimeKindLabel(messages, event.timeKind);
+
+  const getMarkerClass = (event: VisibleTimelineEvent): string => {
+    if (event.isForensicEstimate) return 'is-estimate';
+    if (event.timeKind === 'pending') return 'is-pending';
+    if (event.epistemicStatus === 'witness_testimony') return 'is-testimony';
+    if (event.isTrueEventVerified) return 'is-verified';
+    if (event.epistemicStatus === 'investigation_hypothesis') return 'is-hypothesis';
+    if (event.timeKind === 'approximate') return 'is-approx';
+    return 'is-exact';
+  };
 
   return (
     <main
@@ -257,7 +274,7 @@ export function TimelinePanel({
             {messages.timelineVisibleCountLabel}
           </span>
           <span className="timeline-metric-value" data-testid="timeline-visible-count">
-            {allVisibleEvents.length}
+            {metrics.visibleCount}
           </span>
         </div>
         <div className="timeline-metric-cell">
@@ -265,7 +282,15 @@ export function TimelinePanel({
             {messages.timelineVerifiedCountLabel}
           </span>
           <span className="timeline-metric-value" data-testid="timeline-verified-count">
-            {verifiedCount}
+            {metrics.verifiedFactCount}
+          </span>
+        </div>
+        <div className="timeline-metric-cell">
+          <span className="timeline-metric-label">
+            {messages.timelineTestimonyCountLabel}
+          </span>
+          <span className="timeline-metric-value" data-testid="timeline-testimony-count">
+            {metrics.testimonyCount}
           </span>
         </div>
         <div className="timeline-metric-cell">
@@ -273,7 +298,7 @@ export function TimelinePanel({
             {messages.timelinePendingCountLabel}
           </span>
           <span className="timeline-metric-value" data-testid="timeline-pending-count">
-            {pendingCount}
+            {metrics.pendingCount}
           </span>
         </div>
       </div>
@@ -379,9 +404,9 @@ export function TimelinePanel({
               }
             >
               <option value="all">{messages.timelineFilterAllLabel}</option>
-              {availableTimeRanges.map((bucket) => (
-                <option key={bucket} value={bucket}>
-                  {getTimeRangeLabel(messages, bucket)}
+              {timeRangeOptions.map((opt) => (
+                <option key={opt.bucket} value={opt.bucket}>
+                  {pick(opt.label)}
                 </option>
               ))}
             </select>
@@ -415,7 +440,7 @@ export function TimelinePanel({
         </div>
       </section>
 
-      {/* Desktop horizontal calibrated axis overview (hidden on mobile <= 980px) */}
+      {/* Desktop horizontal calibrated axis overview (ticks strictly from revealed events) */}
       {filteredEvents.length > 0 ? (
         <div
           className="timeline-axis-strip"
@@ -423,41 +448,74 @@ export function TimelinePanel({
           aria-label={messages.timelineAxisLabel}
           data-testid="timeline-horizontal-axis"
         >
-          <div className="timeline-axis-rail">
-            {filteredEvents.map((event) => {
-              const isSelected = activeEventId === event.id;
-              const isCompared = selectedCompareEventIds.includes(event.id);
-              const markerClass = event.isForensicEstimate
-                ? 'is-estimate'
-                : event.timeKind === 'approximate'
-                  ? 'is-approx'
-                  : event.timeKind === 'pending'
-                    ? 'is-pending'
-                    : event.isTrueEventVerified
-                      ? 'is-verified'
-                      : 'is-exact';
-              return (
-                <button
-                  key={event.id}
-                  type="button"
-                  className={`timeline-axis-node ${markerClass}${isSelected ? ' active' : ''}${isCompared ? ' compared' : ''}`}
-                  data-testid={`timeline-axis-${event.id}`}
-                  aria-pressed={isSelected}
-                  onClick={() => handleAxisNodeClick(event.id)}
-                >
-                  <span className="timeline-axis-dot" aria-hidden="true" />
-                  <span className="timeline-axis-time">
-                    {event.timeKind === 'pending'
-                      ? locale === 'zh-CN'
-                        ? '待复核'
-                        : 'Pending'
-                      : pick(event.displayTime)}
+          {axisBounds && revealedFilteredEvents.length > 0 ? (
+            <div className="timeline-axis-calibrated">
+              <div className="timeline-axis-rail">
+                {revealedFilteredEvents.map((event) => {
+                  const isSelected = activeEventId === event.id;
+                  const isCompared = selectedCompareEventIds.includes(event.id);
+                  const markerClass = getMarkerClass(event);
+                  return (
+                    <button
+                      key={event.id}
+                      type="button"
+                      className={`timeline-axis-node ${markerClass}${isSelected ? ' active' : ''}${isCompared ? ' compared' : ''}`}
+                      data-testid={`timeline-axis-${event.id}`}
+                      aria-pressed={isSelected}
+                      onClick={() => handleAxisNodeClick(event.id)}
+                    >
+                      <span className="timeline-axis-dot" aria-hidden="true" />
+                      <span className="timeline-axis-time">
+                        {pick(event.displayTime)}
+                      </span>
+                      <span className="timeline-axis-id">{event.id}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="timeline-axis-scale" aria-hidden="true">
+                {axisBounds.ticks.map((tick) => (
+                  <span
+                    key={tick.minute}
+                    className="timeline-axis-tick"
+                    style={{ left: `${Math.min(96, Math.max(2, tick.positionPct))}%` }}
+                  >
+                    {tick.label}
                   </span>
-                  <span className="timeline-axis-id">{event.id}</span>
-                </button>
-              );
-            })}
-          </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {pendingFilteredEvents.length > 0 ? (
+            <div className="timeline-axis-pending-group">
+              <span className="timeline-axis-pending-label">
+                {messages.timelineAxisPendingLabel}
+              </span>
+              <div className="timeline-axis-pending-list">
+                {pendingFilteredEvents.map((event) => {
+                  const isSelected = activeEventId === event.id;
+                  const isCompared = selectedCompareEventIds.includes(event.id);
+                  return (
+                    <button
+                      key={event.id}
+                      type="button"
+                      className={`timeline-axis-node is-pending${isSelected ? ' active' : ''}${isCompared ? ' compared' : ''}`}
+                      data-testid={`timeline-axis-${event.id}`}
+                      aria-pressed={isSelected}
+                      onClick={() => handleAxisNodeClick(event.id)}
+                    >
+                      <span className="timeline-axis-dot" aria-hidden="true" />
+                      <span className="timeline-axis-time">
+                        {messages.timelineTimePendingShortLabel}
+                      </span>
+                      <span className="timeline-axis-id">{event.id}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
         </div>
       ) : null}
 
@@ -599,15 +657,7 @@ export function TimelinePanel({
             const isHistoryOpen =
               expandedHistoryEventIds.includes(event.id) ||
               (event.hasUpdatedInterpretation && isSelected);
-            const markerClass = event.isForensicEstimate
-              ? 'is-estimate'
-              : event.timeKind === 'approximate'
-                ? 'is-approx'
-                : event.timeKind === 'pending'
-                  ? 'is-pending'
-                  : event.isTrueEventVerified
-                    ? 'is-verified'
-                    : 'is-exact';
+            const markerClass = getMarkerClass(event);
 
             return (
               <li
@@ -618,6 +668,8 @@ export function TimelinePanel({
                 data-time-kind={event.timeKind}
                 data-forensic-estimate={event.isForensicEstimate ? 'true' : 'false'}
                 data-epistemic={event.epistemicStatus}
+                data-verification-state={event.verificationState}
+                data-verified={event.isTrueEventVerified ? 'true' : 'false'}
               >
                 <div className="timeline-node-rail" aria-hidden="true">
                   <span className="timeline-node-marker" />
@@ -648,6 +700,20 @@ export function TimelinePanel({
                     >
                       {getEpistemicLabel(messages, event.epistemicStatus)}
                     </span>
+
+                    {event.id === 'TL-09' &&
+                    event.epistemicStatus === 'witness_testimony' &&
+                    event.hasUpdatedInterpretation &&
+                    progress.resolvedTriggerIds.includes('T05') ? (
+                      <span
+                        className={`timeline-updated-tag${event.isDeathPrecedenceVerified ? ' is-corroborated' : ''}`}
+                        data-testid="timeline-death-precedence-badge"
+                      >
+                        {event.isDeathPrecedenceVerified
+                          ? messages.timelineDeathPrecedenceVerifiedTag
+                          : messages.timelineDeathPrecedencePendingTag}
+                      </span>
+                    ) : null}
 
                     {event.hasUpdatedInterpretation ? (
                       <span className="timeline-updated-tag">
@@ -715,6 +781,17 @@ export function TimelinePanel({
                         {isHistoryOpen
                           ? messages.timelineHistoryHideAction
                           : messages.timelineHistoryShowAction}
+                      </button>
+                    ) : null}
+
+                    {onRecordNoteForEvent ? (
+                      <button
+                        type="button"
+                        className="btn-text"
+                        data-testid={`timeline-note-btn-${event.id}`}
+                        onClick={() => onRecordNoteForEvent(event.id)}
+                      >
+                        {messages.timelineRecordNoteAction}
                       </button>
                     ) : null}
                   </div>

@@ -4,6 +4,7 @@ import type { CaseContentPack, CaseProgressState, EvidenceItemId } from '@/conte
 import { deriveEpistemicBoard, evaluateEndgameFactChain } from '@/modules/deduction';
 import { useI18n } from '@/modules/i18n';
 import {
+  addDeductionNote,
   addReportCitation,
   applyCaseProgressUpdate,
   buildTask05Bridge,
@@ -11,8 +12,10 @@ import {
   clearReportCitations,
   clearTimelineCompareEvents,
   createInitialWorkbenchState,
+  deleteDeductionNote,
   dismissOpening,
   filterVisibleEvidencePackages,
+  getCharacterInterviewItemId,
   getCurrentStage,
   getVisibleCategories,
   getVisibleCeoInterviewNodes,
@@ -34,6 +37,7 @@ import {
   replacePinnedVersion,
   requestDeathTimingReview,
   resetArchiveFilters,
+  resetNotesFilters,
   resetTimelineFilters,
   resolvePinnedItemView,
   returnToArchiveList,
@@ -44,12 +48,16 @@ import {
   selectEvidenceItem,
   selectEvidenceVersion,
   selectLawyerInterviewTopic,
+  selectNote,
   selectPartnerInterviewTopic,
+  selectRelationship,
   selectTimelineEvent,
   setCategoryFilter,
+  setCharacterSubView,
   setCompareVersion,
   setDeductionProposition,
   setMobileTab,
+  setNotesFilters,
   setOpeningBeat,
   setPackageFilter,
   setPartnerPortraitVariant,
@@ -58,14 +66,19 @@ import {
   setReportStep,
   setTimelineFilters,
   setViewMode,
+  startEditingNote,
   submitClosingReport,
   submitWorkbenchDeduction,
   togglePinEvidence,
   toggleTimelineCompareEvent,
   toggleTimelineHistoryEvent,
+  updateDeductionNote,
+  type DeductionNoteKind,
   type InvestigationWorkbenchState,
   type Task05DeductionBridge,
 } from '@/modules/workbench';
+import type { TimelineEventId } from '@/content';
+import type { CharacterId } from '@/content/schema';
 import { ArchiveLibraryRail } from './ArchiveLibraryRail';
 import { CaseOpeningSequence } from './CaseOpeningSequence';
 import { CharacterArchivePanel } from './CharacterArchivePanel';
@@ -74,6 +87,7 @@ import { ClosingReportPanel } from './ClosingReportPanel';
 import { ComparisonRail, type UnlockedDeltaDisplay } from './ComparisonRail';
 import { EvidenceReader } from './EvidenceReader';
 import { InvestigationHeader } from './InvestigationHeader';
+import { NotesPanel } from './NotesPanel';
 import { TimelinePanel } from './TimelinePanel';
 
 export interface InvestigationWorkbenchProps {
@@ -337,7 +351,16 @@ export function InvestigationWorkbench({
 
   const isCharactersMode = state.viewMode === 'characters';
   const isTimelineMode = state.viewMode === 'timeline';
+  const isNotesMode = state.viewMode === 'notes';
   const isReportMode = state.viewMode === 'report';
+
+  const [noteDraftPreset, setNoteDraftPreset] = useState<{
+    readonly kind?: DeductionNoteKind;
+    readonly characterIds?: readonly CharacterId[];
+    readonly timelineEventIds?: readonly TimelineEventId[];
+    readonly key: number;
+  } | null>(null);
+  const [notePresetCounter, setNotePresetCounter] = useState(0);
 
   const scrollWorkbenchTop = useCallback(() => {
     if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
@@ -439,7 +462,64 @@ export function InvestigationWorkbench({
     scrollWorkbenchTop();
   }, [scrollWorkbenchTop, updateState]);
 
+  const handleCreateNoteForCharacter = useCallback(
+    (charId: CharacterId) => {
+      setNotePresetCounter((n) => {
+        const nextKey = n + 1;
+        setNoteDraftPreset({
+          kind: 'relationship_hypothesis',
+          characterIds: [charId],
+          key: nextKey,
+        });
+        return nextKey;
+      });
+      updateState((prev) => setViewMode(prev, 'notes'));
+      scrollWorkbenchTop();
+    },
+    [scrollWorkbenchTop, updateState],
+  );
+
+  const handleRecordNoteForEvent = useCallback(
+    (eventId: TimelineEventId) => {
+      setNotePresetCounter((n) => {
+        const nextKey = n + 1;
+        setNoteDraftPreset({
+          kind: 'observation',
+          timelineEventIds: [eventId],
+          key: nextKey,
+        });
+        return nextKey;
+      });
+      updateState((prev) => setViewMode(prev, 'notes'));
+      scrollWorkbenchTop();
+    },
+    [scrollWorkbenchTop, updateState],
+  );
+
+  const handleOpenNoteById = useCallback(
+    (noteId: string) => {
+      updateState((prev) => setViewMode(selectNote(prev, noteId), 'notes'));
+      scrollWorkbenchTop();
+    },
+    [scrollWorkbenchTop, updateState],
+  );
+
+  const handleOpenInterviewByChar = useCallback(
+    (charId: CharacterId) => {
+      updateState((prev) => {
+        const target = getCharacterInterviewItemId(prev.progress, charId);
+        if (!target) return prev;
+        return selectEvidenceItem(pack, prev, target);
+      });
+      scrollWorkbenchTop();
+    },
+    [pack, scrollWorkbenchTop, updateState],
+  );
+
+  void notePresetCounter;
+
   const handleRestartCase = useCallback(() => {
+    setNoteDraftPreset(null);
     updateState(() => ({
       ...createInitialWorkbenchState(pack),
       openingDismissed: true,
@@ -533,6 +613,16 @@ export function InvestigationWorkbench({
           <button
             type="button"
             role="tab"
+            aria-selected={state.mobileTab === 'notes'}
+            className={`mobile-tab${state.mobileTab === 'notes' ? ' active' : ''}`}
+            data-testid="mobile-tab-notes"
+            onClick={() => updateState((prev) => setMobileTab(prev, 'notes'))}
+          >
+            {messages.tabNotes}
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={state.mobileTab === 'comparison'}
             className={`mobile-tab${state.mobileTab === 'comparison' ? ' active' : ''}`}
             onClick={() => updateState((prev) => setMobileTab(prev, 'comparison'))}
@@ -552,7 +642,7 @@ export function InvestigationWorkbench({
         </div>
 
         <div
-          className={`workbench-layout${isCharactersMode ? ' is-characters-mode' : ''}${isTimelineMode ? ' is-timeline-mode' : ''}${isReportMode ? ' is-report-mode' : ''}`}
+          className={`workbench-layout${isCharactersMode ? ' is-characters-mode' : ''}${isTimelineMode ? ' is-timeline-mode' : ''}${isNotesMode ? ' is-notes-mode' : ''}${isReportMode ? ' is-report-mode' : ''}`}
           data-active-tab={state.mobileTab}
         >
           <ArchiveLibraryRail
@@ -563,6 +653,7 @@ export function InvestigationWorkbench({
             categoryFilter={state.categoryFilter}
             selectedItemId={state.selectedItemId}
             readItemIds={state.readItemIds}
+            readVersionKeys={state.readVersionKeys}
             pinnedItems={state.pinnedItems}
             visibleVersionCounts={visibleVersionCounts}
             onSelectPackage={(pkgId) =>
@@ -579,12 +670,29 @@ export function InvestigationWorkbench({
 
           {isCharactersMode ? (
             <CharacterArchivePanel
+              pack={pack}
+              progress={state.progress}
               characters={visibleCharacters}
               selectedCharacterId={state.selectedCharacterId}
               relationships={activeCharacterRelationships}
+              relationshipUi={state.relationshipUi}
+              playerNotes={state.notes.items}
               onSelectCharacter={(charId) =>
                 updateState((prev) => selectCharacter(prev, charId))
               }
+              onChangeSubView={(subView) =>
+                updateState((prev) => setCharacterSubView(prev, subView))
+              }
+              onSelectRelationship={(relId) =>
+                updateState((prev) => selectRelationship(prev, relId))
+              }
+              onOpenEvidenceVersion={(cit) => {
+                updateState((prev) => locatePinnedEvidence(pack, prev, cit));
+                scrollWorkbenchTop();
+              }}
+              onOpenInterviewByChar={handleOpenInterviewByChar}
+              onOpenNoteById={handleOpenNoteById}
+              onCreateNoteForCharacter={handleCreateNoteForCharacter}
               onOpenPartnerInterview={handleOpenPartnerInterview}
               onOpenLawyerInterview={
                 hasE07BUnlocked ? handleOpenLawyerInterview : undefined
@@ -617,10 +725,64 @@ export function InvestigationWorkbench({
                 updateState((prev) => locatePinnedEvidence(pack, prev, cit));
                 scrollWorkbenchTop();
               }}
+              onRecordNoteForEvent={handleRecordNoteForEvent}
               onBackToEvidence={() =>
                 updateState((prev) => setViewMode(prev, 'evidence'))
               }
               onOpenReport={handleOpenClosingReport}
+            />
+          ) : isNotesMode ? (
+            <NotesPanel
+              pack={pack}
+              progress={state.progress}
+              notesState={state.notes}
+              epistemicBoard={epistemicBoard}
+              onAddNote={(input) =>
+                updateState((prev) => addDeductionNote(pack, prev, input))
+              }
+              onUpdateNote={(noteId, input) =>
+                updateState((prev) => updateDeductionNote(pack, prev, noteId, input))
+              }
+              onDeleteNote={(noteId) =>
+                updateState((prev) => deleteDeductionNote(prev, noteId))
+              }
+              onUpdateFilters={(patch) =>
+                updateState((prev) => setNotesFilters(prev, patch))
+              }
+              onResetFilters={() => updateState((prev) => resetNotesFilters(prev))}
+              onStartEditing={(noteId) =>
+                updateState((prev) => startEditingNote(prev, noteId))
+              }
+              onOpenEvidenceVersion={(cit) => {
+                updateState((prev) => locatePinnedEvidence(pack, prev, cit));
+                scrollWorkbenchTop();
+              }}
+              onOpenTimelineEvent={(eventId) => {
+                updateState((prev) =>
+                  setViewMode(selectTimelineEvent(prev, eventId), 'timeline'),
+                );
+                scrollWorkbenchTop();
+              }}
+              onOpenRelationshipGraph={(charIds) => {
+                updateState((prev) => {
+                  const firstChar = charIds[0];
+                  const next = firstChar ? selectCharacter(prev, firstChar) : prev;
+                  return setCharacterSubView(setViewMode(next, 'characters'), 'graph');
+                });
+                scrollWorkbenchTop();
+              }}
+              onBackToEvidence={() =>
+                updateState((prev) => setViewMode(prev, 'evidence'))
+              }
+              onOpenCharacters={() => {
+                updateState((prev) =>
+                  setCharacterSubView(setViewMode(prev, 'characters'), 'graph'),
+                );
+                scrollWorkbenchTop();
+              }}
+              onOpenReport={handleOpenClosingReport}
+              initialDraftPreset={noteDraftPreset}
+              onConsumePreset={() => setNoteDraftPreset(null)}
             />
           ) : isReportMode ? (
             <ClosingReportPanel
@@ -719,6 +881,7 @@ export function InvestigationWorkbench({
               }}
               attachments={activeAttachments}
               pinnedItems={state.pinnedItems}
+              readVersionKeys={state.readVersionKeys}
               pinNotice={state.pinNotice}
               savedScrollTop={
                 activeDetail ? (state.readerScrollByItem[activeDetail.item.id] ?? 0) : 0

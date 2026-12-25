@@ -6,6 +6,7 @@ import {
   INITIAL_LAWYER_INTERVIEW_TOPIC_ID,
   INITIAL_PARTNER_INTERVIEW_TOPIC_ID,
   createInitialCaseProgress,
+  versionKey,
 } from '@/content';
 import type {
   CaseContentPack,
@@ -21,6 +22,7 @@ import type {
 import type { CharacterId, EvidencePackageId } from '@/content/schema';
 import { submitFormalDeduction } from '@/modules/deduction';
 import { createInitialClosingReportState } from './closingReport';
+import { createInitialNotesState, pruneNotesForProgress } from './notes';
 import { createInitialTimelineFilters, type TimelineFilterState } from './timeline';
 import {
   getVisibleCeoInterviewNodes,
@@ -37,11 +39,13 @@ import {
 } from './selectors';
 import type {
   CeoInterviewUiState,
+  CharacterSubViewMode,
   InvestigationWorkbenchState,
   LawyerInterviewUiState,
   PartnerInterviewUiState,
   PartnerPortraitVariant,
   PinActionResult,
+  RelationshipUiState,
   Task05DeductionBridge,
   TimelineUiState,
   WorkbenchCategoryFilter,
@@ -51,6 +55,49 @@ import type {
 
 export const MAX_PINNED_EVIDENCE = 2;
 export const MAX_TIMELINE_COMPARE = 2;
+
+export function createInitialRelationshipUiState(): RelationshipUiState {
+  return {
+    subView: 'graph',
+    selectedRelationshipId: null,
+  };
+}
+
+function recordReadVersion(
+  readVersionKeys: readonly string[],
+  readItemIds: readonly EvidenceItemId[],
+  itemId: EvidenceItemId,
+  versionId: EvidenceVersionId | null | undefined,
+): {
+  readonly readVersionKeys: readonly string[];
+  readonly readItemIds: readonly EvidenceItemId[];
+} {
+  if (!versionId) {
+    return { readVersionKeys, readItemIds };
+  }
+  const key = versionKey(itemId, versionId);
+  const nextKeys = readVersionKeys.includes(key)
+    ? readVersionKeys
+    : [...readVersionKeys, key];
+  const nextItems = readItemIds.includes(itemId) ? readItemIds : [...readItemIds, itemId];
+  return {
+    readVersionKeys: nextKeys,
+    readItemIds: nextItems,
+  };
+}
+
+function deriveReadItemIdsFromVersionKeys(
+  readVersionKeys: readonly string[],
+): readonly EvidenceItemId[] {
+  const ids: EvidenceItemId[] = [];
+  for (const key of readVersionKeys) {
+    const sep = key.indexOf('@');
+    if (sep <= 0) continue;
+    const itemId = key.slice(0, sep);
+    if (!ids.includes(itemId)) ids.push(itemId);
+  }
+  return ids;
+}
 
 export function createInitialTimelineUiState(): TimelineUiState {
   return {
@@ -143,13 +190,19 @@ export function createInitialWorkbenchState(
     selectedVersionByItem:
       firstDetail && firstVersionId ? { [firstDetail.item.id]: firstVersionId } : {},
     compareVersionByItem: {},
-    readItemIds: firstDetail ? [firstDetail.item.id] : [],
+    readItemIds: firstDetail && firstVersionId ? [firstDetail.item.id] : [],
+    readVersionKeys:
+      firstDetail && firstVersionId
+        ? [versionKey(firstDetail.item.id, firstVersionId)]
+        : [],
     pinnedItems: [],
     pinSequence: 0,
     categoryFilter: 'all',
     activePackageId: 'all',
     viewMode: 'evidence',
     selectedCharacterId: firstCharacterId,
+    relationshipUi: createInitialRelationshipUiState(),
+    notes: createInitialNotesState(),
     readerScrollByItem: {},
     mobileTab: 'reader',
     pinNotice: null,
@@ -181,7 +234,12 @@ export function selectEvidenceItem(
       ? versionId
       : (state.selectedVersionByItem[itemId] ?? detail.versions[0]?.versionId);
 
-  const alreadyRead = state.readItemIds.includes(itemId);
+  const readUpdate = recordReadVersion(
+    state.readVersionKeys,
+    state.readItemIds,
+    itemId,
+    targetVersionId,
+  );
 
   return {
     ...state,
@@ -189,7 +247,8 @@ export function selectEvidenceItem(
     selectedVersionByItem: targetVersionId
       ? { ...state.selectedVersionByItem, [itemId]: targetVersionId }
       : state.selectedVersionByItem,
-    readItemIds: alreadyRead ? state.readItemIds : [...state.readItemIds, itemId],
+    readItemIds: readUpdate.readItemIds,
+    readVersionKeys: readUpdate.readVersionKeys,
     viewMode: 'evidence',
     mobileTab: 'reader',
     pinNotice: null,
@@ -198,6 +257,7 @@ export function selectEvidenceItem(
 
 /**
  * Switches the active reading version for an item.
+ * Records exact (itemId@versionId) reading state without marking other versions read.
  * Strictly leaves pinnedItems untouched so pinned citations remain stable.
  */
 export function selectEvidenceVersion(
@@ -208,6 +268,12 @@ export function selectEvidenceVersion(
 ): InvestigationWorkbenchState {
   if (!isVersionUnlocked(pack, state.progress, itemId, versionId)) return state;
   const existingCompare = state.compareVersionByItem[itemId];
+  const readUpdate = recordReadVersion(
+    state.readVersionKeys,
+    state.readItemIds,
+    itemId,
+    versionId,
+  );
   return {
     ...state,
     selectedVersionByItem: {
@@ -218,6 +284,8 @@ export function selectEvidenceVersion(
       existingCompare === versionId
         ? { ...state.compareVersionByItem, [itemId]: null }
         : state.compareVersionByItem,
+    readItemIds: readUpdate.readItemIds,
+    readVersionKeys: readUpdate.readVersionKeys,
     pinNotice: null,
   };
 }
@@ -241,12 +309,21 @@ export function setCompareVersion(
   const activeVersionId = state.selectedVersionByItem[itemId];
   if (activeVersionId === compareVersionId) return state;
 
+  const readUpdate = recordReadVersion(
+    state.readVersionKeys,
+    state.readItemIds,
+    itemId,
+    compareVersionId,
+  );
+
   return {
     ...state,
     compareVersionByItem: {
       ...state.compareVersionByItem,
       [itemId]: compareVersionId,
     },
+    readItemIds: readUpdate.readItemIds,
+    readVersionKeys: readUpdate.readVersionKeys,
   };
 }
 
@@ -437,9 +514,11 @@ export function setViewMode(
       ? 'characters'
       : viewMode === 'timeline'
         ? 'timeline'
-        : viewMode === 'report'
-          ? 'report'
-          : 'reader';
+        : viewMode === 'notes'
+          ? 'notes'
+          : viewMode === 'report'
+            ? 'report'
+            : 'reader';
   return {
     ...state,
     viewMode,
@@ -459,6 +538,32 @@ export function selectCharacter(
   };
 }
 
+export function setCharacterSubView(
+  state: InvestigationWorkbenchState,
+  subView: CharacterSubViewMode,
+): InvestigationWorkbenchState {
+  return {
+    ...state,
+    relationshipUi: {
+      ...state.relationshipUi,
+      subView,
+    },
+  };
+}
+
+export function selectRelationship(
+  state: InvestigationWorkbenchState,
+  relationshipId: string | null,
+): InvestigationWorkbenchState {
+  return {
+    ...state,
+    relationshipUi: {
+      ...state.relationshipUi,
+      selectedRelationshipId: relationshipId,
+    },
+  };
+}
+
 export function setMobileTab(
   state: InvestigationWorkbenchState,
   mobileTab: WorkbenchMobileTab,
@@ -468,9 +573,11 @@ export function setMobileTab(
       ? 'characters'
       : mobileTab === 'timeline'
         ? 'timeline'
-        : mobileTab === 'report'
-          ? 'report'
-          : 'evidence';
+        : mobileTab === 'notes'
+          ? 'notes'
+          : mobileTab === 'report'
+            ? 'report'
+            : 'evidence';
   return { ...state, mobileTab, viewMode };
 }
 
@@ -809,7 +916,11 @@ export function applyCaseProgressUpdate(
     isVersionUnlocked(pack, nextProgress, pin.itemId, pin.versionId),
   );
 
-  const retainedReadItemIds = state.readItemIds.filter((id) => visibleItemById.has(id));
+  const unlockedVersionSet = new Set(nextProgress.unlockedVersionKeys);
+  const retainedReadVersionKeys = state.readVersionKeys.filter((key) =>
+    unlockedVersionSet.has(key),
+  );
+  const retainedReadItemIds = deriveReadItemIdsFromVersionKeys(retainedReadVersionKeys);
 
   const retainedSelectedVersionByItem: Record<EvidenceItemId, EvidenceVersionId> = {};
   for (const [itemId, versionId] of Object.entries(state.selectedVersionByItem)) {
@@ -988,16 +1099,29 @@ export function applyCaseProgressUpdate(
     isVersionUnlocked(pack, nextProgress, cit.itemId, cit.versionId),
   );
 
+  const retainedNotes = pruneNotesForProgress(pack, state.notes, nextProgress);
+
+  const currentRelId = state.relationshipUi.selectedRelationshipId;
+  const relStillValid =
+    currentRelId === null ||
+    nextProgress.unlockedRelationshipIds.includes(currentRelId) ||
+    retainedNotes.items.some((note) => `HYP-NOTE-${note.id}` === currentRelId);
+
   return {
     ...state,
     progress: nextProgress,
     pinnedItems: retainedPins,
     readItemIds: retainedReadItemIds,
+    readVersionKeys: retainedReadVersionKeys,
     selectedItemId: nextSelectedItemId,
     selectedVersionByItem: retainedSelectedVersionByItem,
     compareVersionByItem: retainedCompareVersionByItem,
     readerScrollByItem: retainedScrollByItem,
     selectedCharacterId: nextCharacterId,
+    relationshipUi: relStillValid
+      ? state.relationshipUi
+      : { ...state.relationshipUi, selectedRelationshipId: null },
+    notes: retainedNotes,
     partnerInterview: {
       activeTopicId: nextActiveTopicId,
       askedTopicIds: baseAskedTopics,

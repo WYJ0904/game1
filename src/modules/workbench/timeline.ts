@@ -15,6 +15,17 @@ import type { LocalizedText } from '@/modules/i18n/types';
 
 export type VisibleTimeKind = TimeKind | 'pending';
 
+/**
+ * Distinct verification classification separating obtained testimonies from
+ * objectively verified facts, pending hypotheses, and established conclusions.
+ */
+export type TimelineVerificationState =
+  | 'unverified'
+  | 'hypothesis'
+  | 'testimony_received'
+  | 'fact_verified'
+  | 'conclusion_verified';
+
 export type TimelineEventFilterType =
   | 'all'
   | 'objective_fact'
@@ -55,6 +66,7 @@ export interface VisibleTimelineEvent {
   readonly startMinute: number | null;
   readonly endMinute: number | null;
   readonly epistemicStatus: EpistemicStatus;
+  readonly verificationState: TimelineVerificationState;
   readonly currentInterpretation: LocalizedText;
   readonly interpretationHistory: readonly TimelineInterpretationEntry[];
   readonly hasUpdatedInterpretation: boolean;
@@ -62,8 +74,46 @@ export interface VisibleTimelineEvent {
   readonly supportingItemRefs: readonly TimelineSupportingEvidenceRef[];
   readonly sourceCategories: readonly EvidenceItemCategory[];
   readonly involvedCharacterIds: readonly CharacterId[];
+  /**
+   * Strictly true ONLY when an event's updated true interpretation is backed by
+   * objective facts or established conclusions — NEVER true for witness_testimony
+   * or uncorroborated investigation_hypothesis.
+   */
   readonly isTrueEventVerified: boolean;
+  /**
+   * Specifically tracks whether independent death-timing review (T11) corroborated
+   * that Alex died prior to Robin's arrival (~21:10).
+   */
+  readonly isDeathPrecedenceVerified: boolean;
   readonly timeRangeBucket: Exclude<TimelineTimeRangeFilter, 'all'>;
+}
+
+export interface TimelineTimeRangeOption {
+  readonly bucket: Exclude<TimelineTimeRangeFilter, 'all'>;
+  readonly label: LocalizedText;
+  readonly minMinute: number | null;
+  readonly maxMinute: number | null;
+  readonly eventCount: number;
+}
+
+export interface TimelineAxisTick {
+  readonly minute: number;
+  readonly label: string;
+  readonly positionPct: number;
+}
+
+export interface TimelineAxisBounds {
+  readonly minMinute: number;
+  readonly maxMinute: number;
+  readonly spanMinutes: number;
+  readonly ticks: readonly TimelineAxisTick[];
+}
+
+export interface TimelineMetrics {
+  readonly visibleCount: number;
+  readonly verifiedFactCount: number;
+  readonly testimonyCount: number;
+  readonly pendingCount: number;
 }
 
 export interface TimelineFilterState {
@@ -94,6 +144,13 @@ export function createInitialTimelineFilters(): TimelineFilterState {
     timeRange: 'all',
     searchQuery: '',
   };
+}
+
+export function formatMinutesAsClock(totalMinutes: number): string {
+  const normalized = ((Math.round(totalMinutes) % 1440) + 1440) % 1440;
+  const hh = String(Math.floor(normalized / 60)).padStart(2, '0');
+  const mm = String(normalized % 60).padStart(2, '0');
+  return `${hh}:${mm}`;
 }
 
 function buildSupportingRef(
@@ -178,14 +235,57 @@ function formatDisplayTime(event: TimelineEvent): LocalizedText {
 }
 
 /**
+ * Determines whether unlocked evidence genuinely supports revealing this event's
+ * specific timestamp. Prevents inferring exact times (e.g. TL-01 20:40 from E04-B v1
+ * or TL-07 20:52–21:00 prior to E02-A v2).
+ */
+function canRevealEventTime(
+  eventId: TimelineEventId,
+  versionSet: ReadonlySet<string>,
+): boolean {
+  switch (eventId) {
+    case 'TL-01':
+      // E04-B never records 20:40; only E05-A telemetry proves the 20:40 baseline.
+      return versionSet.has('E05-A@v1');
+    case 'TL-02':
+      return versionSet.has('E05-A@v1');
+    case 'TL-03':
+      return versionSet.has('E05-B@v1') || versionSet.has('E10-B@v1');
+    case 'TL-04':
+      return versionSet.has('E10-A@v1');
+    case 'TL-05':
+      return versionSet.has('E10-A@v1') || versionSet.has('E10-B@v1');
+    case 'TL-06':
+      return (
+        versionSet.has('E05-B@v1') ||
+        versionSet.has('E09-B@v1') ||
+        versionSet.has('E10-B@v1')
+      );
+    case 'TL-07':
+      // Death-timing interval stays pending until supplemental forensic review (E02-A v2).
+      return versionSet.has('E02-A@v2');
+    case 'TL-08':
+      return versionSet.has('E03-A@v1') || versionSet.has('E03-C@v1');
+    case 'TL-09':
+      return versionSet.has('E03-C@v1');
+    case 'TL-10':
+      return versionSet.has('E01-A@v1');
+    default:
+      return false;
+  }
+}
+
+/**
  * Single source of truth projecting Case 001's canonical timeline.ts into
  * strictly spoiler-safe, progress-aware player-visible events.
  *
  * Guarantees:
- * - Never leaks locked trueEvent text, hidden death intervals (20:52–21:00),
- *   accident mechanics, unverified partner identity/conduct, or R-8841 outcome.
+ * - Never leaks locked trueEvent text, hidden timestamps (20:40 before E05-A,
+ *   20:52–21:00 before E02-A v2), accident mechanics, unverified partner identity/conduct,
+ *   or R-8841 outcome.
+ * - Strictly separates obtained witness testimony from objectively verified facts.
+ * - Partner's claim that Alex was already dead on arrival stays unverified until T11 resolves.
  * - Pre-confession objective path resolves TL-04 cleanly without requiring T07.
- * - Preserves original record & interpretation history as investigation advances.
  * - Both investigation timeline and true-ending timeline share this exact projector.
  */
 export function projectTimelineEvents(
@@ -244,7 +344,6 @@ export function projectTimelineEvents(
     }
 
     // Do NOT expose events that have zero unlocked supporting records yet
-    // (e.g., TL-02..TL-06 stay hidden before T02 unlocks E05/E09/E10!).
     if (supportingItemRefs.length === 0) {
       continue;
     }
@@ -259,16 +358,21 @@ export function projectTimelineEvents(
       involvedCharacterIds = [];
     }
 
-    // 3. Mask hidden forensic death-timing interval (TL-07) until E02-A@v2 unlocks
-    const isTL07 = event.id === 'TL-07';
-    const isTimeRevealed = !isTL07 || versionSet.has('E02-A@v2');
+    // 3. Mask specific timestamps until unlocked evidence actually proves them
+    const isTimeRevealed = canRevealEventTime(event.id, versionSet);
+    const isIntervalEvent = event.timeKind === 'interval';
 
     const displayTime: LocalizedText = isTimeRevealed
       ? formatDisplayTime(event)
-      : {
-          'zh-CN': '待复核区间',
-          'en-US': 'Pending Review Window',
-        };
+      : isIntervalEvent
+        ? {
+            'zh-CN': '待复核区间',
+            'en-US': 'Pending Review Window',
+          }
+        : {
+            'zh-CN': '待核实时间',
+            'en-US': 'Time Pending Verification',
+          };
     const timeKind: VisibleTimeKind = isTimeRevealed ? event.timeKind : 'pending';
     const isForensicEstimate = isTimeRevealed ? event.isForensicEstimate : false;
     const startMinute = isTimeRevealed ? event.startMinute : null;
@@ -312,10 +416,12 @@ export function projectTimelineEvents(
     });
 
     let isTrueEventVerified = false;
+    let isDeathPrecedenceVerified = false;
     let currentEpistemicStatus: EpistemicStatus = initialStatus;
+    let verificationState: TimelineVerificationState =
+      initialStatus === 'investigation_hypothesis' ? 'hypothesis' : 'unverified';
 
     if (event.id === 'TL-07') {
-      // Split display layer:
       // Stage A (< E02-A@v2): pending only, no 20:52-21:00, no accident cause.
       // Stage B (E02-A@v2 unlocked, < T10): reveal forensic estimate interval ONLY.
       // Stage C (E02-A@v2 unlocked AND T10 resolved): full trueEvent verbatim.
@@ -336,6 +442,7 @@ export function projectTimelineEvents(
           basisLabels: ['E02-A v2'],
         });
         currentEpistemicStatus = 'objective_fact';
+        verificationState = 'unverified';
       }
       if (isTimeRevealed && resolvedSet.has('T10')) {
         history.push({
@@ -349,23 +456,23 @@ export function projectTimelineEvents(
           basisLabels: supportingItemRefs.map((r) => `${r.code} ${r.versionId}`),
         });
         currentEpistemicStatus = 'final_conclusion';
+        verificationState = 'conclusion_verified';
         isTrueEventVerified = true;
       }
     } else if (event.id === 'TL-09') {
-      // Intermediate update after T02 (before T05) — keeps CF-RX-07 & body alteration secret
       if (resolvedSet.has('T02')) {
         history.push({
           id: 'TL-09-t02',
           label: {
-            'zh-CN': '补充证词 · 承认到访',
+            'zh-CN': '补充证词 · 承认到访（待客观互证）',
             'en-US': 'Supplemental Testimony · Visit Acknowledged',
           },
           epistemicStatus: 'witness_testimony',
           text: {
             'zh-CN':
-              'Robin 承认曾于 21:12—21:17 停留于办公楼层，但对现场经过的说明仍待进一步交叉核验。',
+              'Robin 承认曾于 21:12—21:17 停留于办公楼层，但对现场经过的说明仍属于人物证词，待进一步客观核验。',
             'en-US':
-              'Robin acknowledged spending 21:12–21:17 on the office floor; the account of what happened inside remains subject to further cross-checking.',
+              'Robin acknowledged spending 21:12–21:17 on the office floor; the account of what happened inside remains witness testimony awaiting objective verification.',
           },
           basisLabels: ['E03-C v1', 'E04-B v2'].filter((label) => {
             const [id, ver] = label.split(' ');
@@ -373,20 +480,62 @@ export function projectTimelineEvents(
           }),
         });
         currentEpistemicStatus = 'witness_testimony';
+        verificationState = 'testimony_received';
       }
       if (baseTrueUnlocked) {
+        const hasT11 = resolvedSet.has('T11');
         history.push({
           id: 'TL-09-t05',
           label: {
-            'zh-CN': '最终补充供述 · 人物证词',
-            'en-US': 'Final Statement · Witness Testimony',
+            'zh-CN': '最终补充供述 · 人物证词（不等同已证实客观事实）',
+            'en-US': 'Final Statement · Witness Testimony (Not Objective Proof)',
           },
           epistemicStatus: 'witness_testimony',
-          text: event.trueEvent,
+          text: hasT11
+            ? {
+                'zh-CN':
+                  'Robin 供述其发现 Alex 时对方已死亡，并出于恐惧与隐私压力改变死者外观后离开。其中“改变外观与动机”仍属人物证词。',
+                'en-US':
+                  'Robin testified finding Alex already deceased, altering the body’s appearance out of fear and privacy pressure, and departing. The motive and alteration details remain witness testimony.',
+              }
+            : {
+                'zh-CN':
+                  'Robin 供述称到场时 Alex 已经死亡，随后出于恐惧与隐私压力改变死者外观并离开。注意：在完成独立死亡时间核验前，不能仅凭该证词确认“到场时死者已经死亡”。',
+                'en-US':
+                  'Robin testified that Alex was already deceased upon arrival, then altered the body’s appearance out of fear and privacy pressure before leaving. Note: until independent death-timing verification is complete, this testimony alone cannot prove death preceded arrival.',
+              },
           basisLabels: supportingItemRefs.map((r) => `${r.code} ${r.versionId}`),
         });
         currentEpistemicStatus = 'witness_testimony';
-        isTrueEventVerified = true;
+        verificationState = 'testimony_received';
+        // Witness testimony MUST NEVER count as objectively verified fact!
+        isTrueEventVerified = false;
+
+        if (hasT11) {
+          history.push({
+            id: 'TL-09-t11',
+            label: {
+              'zh-CN': '独立时间互证 · 死亡早于到访',
+              'en-US': 'Independent Timing Check · Death Preceded Arrival',
+            },
+            epistemicStatus: 'objective_fact',
+            text: {
+              'zh-CN':
+                '独立死亡时间核验（E02-A v2 与 E03-C v1 互证）确认 Alex 死亡区间早于约 21:10 的到访；但 Robin 关于现场经过与动机的自述仍作为证词保留。',
+              'en-US':
+                'Independent death-timing verification (E02-A v2 vs. E03-C v1) corroborates that Alex died before the ~21:10 arrival; Robin’s account of scene actions and motive remains categorized as testimony.',
+            },
+            basisLabels: ['E02-A v2', 'E03-C v1'].filter((label) => {
+              const [id, ver] = label.split(' ');
+              return id && ver && versionSet.has(`${id}@${ver}`);
+            }),
+          });
+          isDeathPrecedenceVerified = true;
+          // Overall event still contains uncorroborated witness testimony regarding scene conduct.
+          currentEpistemicStatus = 'witness_testimony';
+          verificationState = 'testimony_received';
+          isTrueEventVerified = false;
+        }
       }
     } else if (event.id === 'TL-02' && baseTrueUnlocked) {
       // T03 forms hypothesis; T04 confirms objective research alignment!
@@ -409,6 +558,7 @@ export function projectTimelineEvents(
         basisLabels: supportingItemRefs.map((r) => `${r.code} ${r.versionId}`),
       });
       currentEpistemicStatus = statusAfterUnlock;
+      verificationState = resolvedSet.has('T04') ? 'fact_verified' : 'hypothesis';
       isTrueEventVerified = resolvedSet.has('T04');
     } else if (baseTrueUnlocked) {
       const updatedStatus: EpistemicStatus = (() => {
@@ -427,29 +577,39 @@ export function projectTimelineEvents(
             return 'objective_fact';
         }
       })();
+      const isTestimony = updatedStatus === 'witness_testimony';
       history.push({
         id: `${event.id}-verified`,
-        label:
-          updatedStatus === 'witness_testimony'
+        label: isTestimony
+          ? {
+              'zh-CN': '已取得证词 · 待独立客观互证',
+              'en-US': 'Testimony Received · Pending Independent Proof',
+            }
+          : updatedStatus === 'final_conclusion'
             ? {
-                'zh-CN': '更新认识 · 人物证词（待客观互证）',
-                'en-US': 'Updated Reading · Witness Testimony',
+                'zh-CN': '已核实结论 · 交叉核验完成',
+                'en-US': 'Verified Conclusion · Cross-Checked',
               }
-            : updatedStatus === 'final_conclusion'
-              ? {
-                  'zh-CN': '已核实结论 · 交叉核验完成',
-                  'en-US': 'Verified Conclusion · Cross-Checked',
-                }
-              : {
-                  'zh-CN': '已核实记录 · 客观数据印证',
-                  'en-US': 'Verified Record · Objectively Confirmed',
-                },
+            : {
+                'zh-CN': '已核实记录 · 客观数据印证',
+                'en-US': 'Verified Record · Objectively Confirmed',
+              },
         epistemicStatus: updatedStatus,
         text: event.trueEvent,
         basisLabels: supportingItemRefs.map((r) => `${r.code} ${r.versionId}`),
       });
       currentEpistemicStatus = updatedStatus;
-      isTrueEventVerified = true;
+      // Fix C: witness testimony MUST NOT be counted as objectively verified facts!
+      if (isTestimony) {
+        verificationState = 'testimony_received';
+        isTrueEventVerified = false;
+      } else if (updatedStatus === 'final_conclusion') {
+        verificationState = 'conclusion_verified';
+        isTrueEventVerified = true;
+      } else {
+        verificationState = 'fact_verified';
+        isTrueEventVerified = true;
+      }
     }
 
     const latestEntry = history[history.length - 1]!;
@@ -468,6 +628,7 @@ export function projectTimelineEvents(
       startMinute,
       endMinute,
       epistemicStatus: currentEpistemicStatus,
+      verificationState,
       currentInterpretation: latestEntry.text,
       interpretationHistory: history,
       hasUpdatedInterpretation: history.length > 1,
@@ -476,6 +637,7 @@ export function projectTimelineEvents(
       sourceCategories,
       involvedCharacterIds,
       isTrueEventVerified,
+      isDeathPrecedenceVerified,
       timeRangeBucket: getTimeRangeBucket(isTimeRevealed, event.startMinute),
     });
   }
@@ -503,20 +665,141 @@ export function getTimelineFilterSourceCategories(
 }
 
 /**
- * Returns available time-range filter options strictly based on visible events
- * so pending vs revealed windows never leak hidden timestamps.
+ * Returns dynamic time-range filter options whose labels derive STRICTLY from
+ * the min/max minutes of currently visible, time-revealed events.
+ * Never displays hardcoded future timestamps (e.g. 20:40, 20:52) before evidence unlocks.
  */
-export function getTimelineFilterTimeRanges(
+export function getTimelineTimeRangeOptions(
   events: readonly VisibleTimelineEvent[],
-): readonly Exclude<TimelineTimeRangeFilter, 'all'>[] {
-  const present = new Set(events.map((event) => event.timeRangeBucket));
+): readonly TimelineTimeRangeOption[] {
   const order: readonly Exclude<TimelineTimeRangeFilter, 'all'>[] = [
     'pre_incident',
     'core_window',
     'post_incident',
     'pending_review',
   ];
-  return order.filter((bucket) => present.has(bucket));
+
+  const options: TimelineTimeRangeOption[] = [];
+
+  for (const bucket of order) {
+    const bucketEvents = events.filter((event) => event.timeRangeBucket === bucket);
+    if (bucketEvents.length === 0) continue;
+
+    if (bucket === 'pending_review') {
+      options.push({
+        bucket,
+        minMinute: null,
+        maxMinute: null,
+        eventCount: bucketEvents.length,
+        label: {
+          'zh-CN': '时间待核实 / 待复核',
+          'en-US': 'Time Pending Verification',
+        },
+      });
+      continue;
+    }
+
+    const revealedStarts = bucketEvents
+      .map((e) => e.startMinute)
+      .filter((m): m is number => m !== null);
+    const revealedEnds = bucketEvents
+      .map((e) => e.endMinute)
+      .filter((m): m is number => m !== null);
+    const minMinute = Math.min(...revealedStarts);
+    const maxMinute = Math.max(...revealedEnds);
+    const rangeText =
+      minMinute === maxMinute
+        ? formatMinutesAsClock(minMinute)
+        : `${formatMinutesAsClock(minMinute)}—${formatMinutesAsClock(maxMinute)}`;
+    const rangeTextEn =
+      minMinute === maxMinute
+        ? formatMinutesAsClock(minMinute)
+        : `${formatMinutesAsClock(minMinute)}–${formatMinutesAsClock(maxMinute)}`;
+
+    const label: LocalizedText =
+      bucket === 'pre_incident'
+        ? {
+            'zh-CN': `事故前（${rangeText}）`,
+            'en-US': `Pre-Incident (${rangeTextEn})`,
+          }
+        : bucket === 'core_window'
+          ? {
+              'zh-CN': `核心时段（${rangeText}）`,
+              'en-US': `Core Window (${rangeTextEn})`,
+            }
+          : {
+              'zh-CN': `案发后（${rangeText}）`,
+              'en-US': `Post-Incident (${rangeTextEn})`,
+            };
+
+    options.push({
+      bucket,
+      minMinute,
+      maxMinute,
+      eventCount: bucketEvents.length,
+      label,
+    });
+  }
+
+  return options;
+}
+
+/**
+ * Returns available time-range bucket keys strictly based on visible events.
+ */
+export function getTimelineFilterTimeRanges(
+  events: readonly VisibleTimelineEvent[],
+): readonly Exclude<TimelineTimeRangeFilter, 'all'>[] {
+  return getTimelineTimeRangeOptions(events).map((opt) => opt.bucket);
+}
+
+/**
+ * Computes proportional axis bounds and tick marks strictly from currently visible
+ * events that have revealed timestamps. Returns null if no event has a revealed time.
+ */
+export function getTimelineAxisBounds(
+  events: readonly VisibleTimelineEvent[],
+): TimelineAxisBounds | null {
+  const revealed = events.filter(
+    (e) => e.isTimeRevealed && e.startMinute !== null && e.endMinute !== null,
+  );
+  if (revealed.length === 0) return null;
+
+  const minMinute = Math.min(...revealed.map((e) => e.startMinute!));
+  const maxMinute = Math.max(...revealed.map((e) => e.endMinute!));
+  const spanMinutes = Math.max(1, maxMinute - minMinute);
+
+  const uniqueMinutes = Array.from(
+    new Set(revealed.map((e) => e.startMinute!).sort((a, b) => a - b)),
+  );
+  const ticks: TimelineAxisTick[] = uniqueMinutes.map((minute) => ({
+    minute,
+    label: formatMinutesAsClock(minute),
+    positionPct: ((minute - minMinute) / spanMinutes) * 100,
+  }));
+
+  return { minMinute, maxMinute, spanMinutes, ticks };
+}
+
+/**
+ * Computes honest, epistemically separated timeline counts.
+ * Never mixes witness testimonies into objectively verified facts.
+ */
+export function getTimelineMetrics(
+  events: readonly VisibleTimelineEvent[],
+): TimelineMetrics {
+  const visibleCount = events.length;
+  const verifiedFactCount = events.filter((e) => e.isTrueEventVerified).length;
+  const testimonyCount = events.filter(
+    (e) => e.epistemicStatus === 'witness_testimony',
+  ).length;
+  const pendingCount = visibleCount - verifiedFactCount - testimonyCount;
+  return {
+    visibleCount,
+    verifiedFactCount,
+    testimonyCount,
+    pendingCount,
+  };
 }
 
 export function filterTimelineEvents(
