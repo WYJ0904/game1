@@ -1,8 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { ShareCardModal } from '@/components/share/ShareCardModal';
 import type { CaseContentPack, DeathNatureChoice } from '@/content';
 import { versionKey } from '@/content';
 import { useI18n } from '@/modules/i18n';
 import type { MessageDictionary } from '@/modules/i18n/types';
+import { useTelemetry, type TelemetryActionKind } from '@/modules/telemetry';
 import {
   projectTimelineEvents,
   type ActiveEndingViewState,
@@ -66,8 +68,21 @@ export function ClosingEndingView({
 }: ClosingEndingViewProps & {
   readonly preSubmissionProgress?: Parameters<typeof projectTimelineEvents>[1];
 }) {
-  const { messages, pick } = useI18n();
+  const { locale, messages, pick } = useI18n();
+  const isZh = locale === 'zh-CN';
+  const { track, elapsedSinceCaseStartMs } = useTelemetry();
   const [confirmRestartOpen, setConfirmRestartOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const handleShareAction = useCallback(
+    (actionKind: TelemetryActionKind) => {
+      track({
+        name: 'share_action',
+        actionKind,
+        endingCode: activeEnding.endingId,
+      });
+    },
+    [track, activeEnding.endingId],
+  );
 
   const endingDef = useMemo(
     () => pack.endings.find((e) => e.id === activeEnding.endingId),
@@ -299,6 +314,25 @@ export function ClosingEndingView({
             {endingDef ? pick(endingDef.shareCardStatusLabel) : ''}
           </p>
           <p className="report-boundary-note">{messages.endingShareCardNote}</p>
+          <div className="report-banner-actions">
+            <button
+              type="button"
+              className="btn-outline"
+              data-testid="closing-ending-share-btn"
+              onClick={() => setShareOpen(true)}
+            >
+              {isZh ? '生成无剧透分享卡' : 'Open share card'}
+            </button>
+          </div>
+          <ShareCardModal
+            open={shareOpen}
+            onClose={() => setShareOpen(false)}
+            statusLabel={endingDef ? pick(endingDef.shareCardStatusLabel) : ''}
+            elapsedMs={elapsedSinceCaseStartMs()}
+            completedTriggersCount={preSubmissionProgress?.resolvedTriggerIds.length ?? 0}
+            totalTriggersCount={pack.triggers.length}
+            onShareAction={handleShareAction}
+          />
         </div>
 
         <div className="closing-ending-actions">
@@ -348,6 +382,7 @@ export function ClosingEndingView({
                 data-testid="ending-restart-confirm-btn"
                 onClick={() => {
                   setConfirmRestartOpen(false);
+                  track({ name: 'replay_start', actionKind: 'replay_new_run' });
                   onRestartCase();
                 }}
               >

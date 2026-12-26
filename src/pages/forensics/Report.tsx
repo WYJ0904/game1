@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import './forensics.css';
+import { ShareCardModal } from '@/components/share/ShareCardModal';
 import { useI18n } from '@/modules/i18n';
+import { useTelemetry, type TelemetryActionKind } from '@/modules/telemetry';
 import { versionKey } from '@/content/engine';
 import {
   returnToPreSubmissionSnapshot,
@@ -21,8 +23,20 @@ interface Props extends Omit<ChapterProps, 'onExit'> {
 }
 export function Report({ state, onChange, verdict, back }: Props) {
   const { pick } = useI18n();
+  const { track, elapsedSinceCaseStartMs } = useTelemetry();
   const t = (zh: string, en: string) => pick(line(zh, en));
   const [omitted, omit] = useState<string[]>([]);
+  const [shareOpen, setShareOpen] = useState(false);
+  const handleShareAction = useCallback(
+    (actionKind: TelemetryActionKind) => {
+      track({
+        name: 'share_action',
+        actionKind,
+        endingCode: state.closingReport.activeEnding?.endingId,
+      });
+    },
+    [track, state.closingReport.activeEnding?.endingId],
+  );
   const { activeEnding: end, lastInsufficient } = state.closingReport;
   const refs = sourcesForReport(state);
   const selected = refs.filter(
@@ -38,15 +52,33 @@ export function Report({ state, onChange, verdict, back }: Props) {
         <h1>{pick(ending.title)}</h1>
         <p>{pick(end.resolvedNarrative)}</p>
         {end.endingKind === 'false' && <p>{pick(end.resolvedSummary)}</p>}
-        <button
-          className="fx-link"
-          onClick={() => {
-            onChange(returnToPreSubmissionSnapshot(state));
-            back();
-          }}
-        >
-          {t('回到提交前', 'Return to investigation')}
-        </button>
+        <div className="fx-actions">
+          <button
+            className="fx-link"
+            onClick={() => {
+              onChange(returnToPreSubmissionSnapshot(state));
+              back();
+            }}
+          >
+            {t('回到提交前', 'Return to investigation')}
+          </button>
+          <button
+            className="fx-link"
+            data-testid="ending-share-btn"
+            onClick={() => setShareOpen(true)}
+          >
+            {t('无剧透分享卡', 'Spoiler-free share card')}
+          </button>
+        </div>
+        <ShareCardModal
+          open={shareOpen}
+          onClose={() => setShareOpen(false)}
+          statusLabel={pick(ending.shareCardStatusLabel)}
+          elapsedMs={elapsedSinceCaseStartMs()}
+          completedTriggersCount={state.progress.resolvedTriggerIds.length}
+          totalTriggersCount={pack.triggers.length}
+          onShareAction={handleShareAction}
+        />
       </section>
     );
   }
