@@ -63,7 +63,9 @@ export function resolveAerisConfig(env) {
 
 export function createAerisIdentityClient(env, options = {}) {
   const config = resolveAerisConfig(env);
-  const fetchImpl = options.fetchImpl ?? globalThis.fetch;
+  const fetchImpl = options.fetchImpl
+    ? options.fetchImpl
+    : (input, init) => globalThis.fetch(input, init);
 
   async function call(op, input, extra = {}) {
     if (!config) {
@@ -121,8 +123,16 @@ export function createAerisIdentityClient(env, options = {}) {
         };
       }
       return { ok: true, status: response.status, data, transient: false };
-    } catch {
-      return { ok: false, status: 502, code: 'aeris_unreachable', transient: true };
+    } catch (err) {
+      const errName = err instanceof Error ? err.name : 'fetch_error';
+      const errMsg =
+        err instanceof Error
+          ? String(err.message).replace(config.clientSecret, '[REDACTED]').slice(0, 160)
+          : '';
+      console.error(
+        JSON.stringify({ event: 'aeris_backchannel_error', op, errName, errMsg }),
+      );
+      return { ok: false, status: 503, code: 'aeris_unreachable', transient: true };
     } finally {
       clearTimeout(timer);
     }
