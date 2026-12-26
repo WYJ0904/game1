@@ -1,0 +1,163 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { describe, expect, it } from 'vitest';
+import { I18nProvider } from '@/modules/i18n';
+import { FirstHalfPage } from '@/pages/FirstHalfPage';
+
+function renderFirstHalf() {
+  return render(
+    <I18nProvider defaultLocale="zh-CN">
+      <MemoryRouter initialEntries={['/play']}>
+        <FirstHalfPage />
+      </MemoryRouter>
+    </I18nProvider>,
+  );
+}
+
+describe('Official First-Half Investigation Experience (/play)', () => {
+  it('completes the full first-half arc (Scene -> CCTV T01 -> Interview T02 -> Medical T03/T04/T05 -> Lawyer T06/T07 -> Handoff)', () => {
+    renderFirstHalf();
+
+    // 0. Opening briefing -> crime scene
+    expect(screen.getByTestId('fh-opening-scene')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('fh-opening-next'));
+    fireEvent.click(screen.getByTestId('fh-opening-enter'));
+    expect(screen.getByTestId('fh-scene-act')).toBeInTheDocument();
+
+    // 1. Crime scene hotspots + fact/hypothesis sorting (with negative check)
+    fireEvent.click(screen.getByTestId('fh-hotspot-desk'));
+    fireEvent.click(screen.getByTestId('fh-hotspot-glass'));
+    fireEvent.click(screen.getByTestId('fh-hotspot-position'));
+    expect(screen.getByTestId('fh-zone-detail')).toHaveTextContent('E02-B');
+
+    // Negative: misclassifying police theory as fact gets corrected
+    fireEvent.click(screen.getByTestId('fh-sort-ST-HUMILIATION-fact'));
+    expect(screen.getByTestId('fh-sort-feedback-ST-HUMILIATION')).toHaveTextContent(
+      '尚未被证实的推测',
+    );
+    fireEvent.click(screen.getByTestId('fh-sort-ST-GLASS-fact'));
+    fireEvent.click(screen.getByTestId('fh-sort-ST-HUMILIATION-hypothesis'));
+    fireEvent.click(screen.getByTestId('fh-sort-ST-DEFENSE-WOUNDS-fact'));
+    fireEvent.click(screen.getByTestId('fh-sort-ST-STRUGGLE-hypothesis'));
+    expect(screen.getByTestId('fh-scene-complete-card')).toBeInTheDocument();
+
+    // Proceed to CCTV
+    fireEvent.click(screen.getByTestId('fh-go-cctv-btn'));
+    expect(screen.getByTestId('fh-cctv-act')).toBeInTheDocument();
+
+    // 2. CCTV: neutral options, E03-B has no play button, sync E03-C, resolve T01
+    expect(screen.getByTestId('fh-video-E03-A')).toBeInTheDocument();
+    expect(screen.queryByTestId('fh-play-E03-B')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('fh-sync-cctv-log-btn'));
+    expect(screen.getByTestId('fh-cctv-log-synced')).toBeInTheDocument();
+
+    // Negative: irrelevant observation rejected
+    fireEvent.click(screen.getByTestId('fh-obs-E03-A-face_angle'));
+    fireEvent.click(screen.getByTestId('fh-obs-E03-B-belongings'));
+    fireEvent.click(screen.getByTestId('fh-form-hypothesis-btn'));
+    fireEvent.click(screen.getByTestId('fh-hyp-working_link'));
+    fireEvent.click(screen.getByTestId('fh-confirm-hypothesis-btn'));
+    expect(screen.getByTestId('fh-hyp-feedback')).toHaveTextContent('不足以支持');
+    fireEvent.click(screen.getByRole('button', { name: '关闭' }));
+
+    // Positive T01
+    fireEvent.click(screen.getByTestId('fh-obs-E03-A-hand_wrist'));
+    fireEvent.click(screen.getByTestId('fh-obs-E03-B-hand_wrist'));
+    fireEvent.click(screen.getByTestId('fh-form-hypothesis-btn'));
+    fireEvent.click(screen.getByTestId('fh-hyp-working_link'));
+    fireEvent.click(screen.getByTestId('fh-confirm-hypothesis-btn'));
+    expect(screen.getByTestId('fh-t01-done-card')).toBeInTheDocument();
+
+    // Auxiliary tools drawer opens on demand
+    fireEvent.click(screen.getByTestId('fh-tools-toggle'));
+    expect(screen.getByTestId('fh-tools-drawer')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('fh-tool-tab-hints'));
+    expect(screen.getByTestId('fh-hints-panel')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('fh-tools-toggle'));
+
+    // 3. Partner Interrogation (T02 reversal)
+    fireEvent.click(screen.getByTestId('fh-go-interrogation-btn'));
+    expect(screen.getByTestId('fh-interrogation-act')).toBeInTheDocument();
+    expect(screen.getByTestId('fh-robin-portrait')).toHaveAttribute(
+      'src',
+      expect.stringContaining('robin_public'),
+    );
+
+    // Negative: reservation doesn't refute whereabouts
+    fireEvent.click(screen.getByTestId('fh-present-evidence-btn'));
+    fireEvent.click(screen.getByTestId('fh-evidence-E04-A'));
+    fireEvent.click(screen.getByTestId('fh-submit-present-btn'));
+    expect(screen.getByTestId('fh-confront-feedback')).toHaveTextContent('晚餐预约');
+
+    // Positive T02: present E03-C
+    fireEvent.click(screen.getByTestId('fh-present-evidence-btn'));
+    fireEvent.click(screen.getByTestId('fh-evidence-E03-C'));
+    fireEvent.click(screen.getByTestId('fh-submit-present-btn'));
+    expect(screen.getByTestId('fh-robin-portrait')).toHaveAttribute(
+      'src',
+      expect.stringContaining('robin_private'),
+    );
+    expect(screen.getByTestId('fh-t02-fork-card')).toBeInTheDocument();
+
+    // 4. Medical & Research (T03 -> T04 -> Return Robin T05 -> E02-A v2)
+    fireEvent.click(screen.getByTestId('fh-go-medical-btn'));
+    expect(screen.getByTestId('fh-medical-act')).toBeInTheDocument();
+
+    // Negative: signal dropout 20:52+ is NOT the surge peak
+    fireEvent.click(screen.getByTestId('fh-cp-CP-2052'));
+    fireEvent.click(screen.getByTestId('fh-link-t03-btn'));
+    expect(screen.getByTestId('fh-t03-feedback')).toHaveTextContent('断连失联');
+
+    // Positive T03
+    fireEvent.click(screen.getByTestId('fh-cp-CP-2047'));
+    fireEvent.click(screen.getByTestId('fh-link-t03-btn'));
+    expect(screen.getByTestId('fh-t03-done')).toBeInTheDocument();
+
+    // Negative T04: Rule 03 does not match reproductive addendum
+    fireEvent.click(screen.getByTestId('fh-rule-rule-03'));
+    fireEvent.click(screen.getByTestId('fh-verify-t04-btn'));
+    expect(screen.getByTestId('fh-t04-feedback')).toHaveTextContent('无法直接解释');
+
+    // Positive T04: Rule 02 unseals Rule 04 & Alex alternate portrait
+    fireEvent.click(screen.getByTestId('fh-rule-rule-02'));
+    fireEvent.click(screen.getByTestId('fh-verify-t04-btn'));
+    expect(screen.getByTestId('fh-rule04-unsealed')).toBeInTheDocument();
+    expect(screen.getByTestId('fh-alex-portrait')).toBeInTheDocument();
+
+    // Return to Robin for T05
+    fireEvent.click(screen.getByTestId('fh-return-robin-btn'));
+    fireEvent.click(screen.getByTestId('fh-topic-PI-T02-APPEARANCE'));
+    fireEvent.click(screen.getByTestId('fh-present-evidence-btn'));
+    fireEvent.click(screen.getByTestId('fh-evidence-E06-C'));
+    fireEvent.click(screen.getByTestId('fh-submit-present-btn'));
+    expect(screen.getByTestId('fh-confront-feedback')).toHaveTextContent('v3');
+
+    // Independent death review E02-A v2
+    fireEvent.click(screen.getByTestId('fh-go-medical-btn'));
+    fireEvent.click(screen.getByTestId('fh-request-death-review-btn'));
+    expect(screen.getByTestId('fh-death-review-result')).toHaveTextContent('20:52—21:00');
+
+    // 5. Lawyer, Legal Rights & Commercial Motive (T06 -> T07)
+    fireEvent.click(screen.getByTestId('fh-medical-to-lawyer-btn'));
+    expect(screen.getByTestId('fh-lawyer-act')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('fh-filter-overlap-btn'));
+    fireEvent.click(screen.getByTestId('fh-confront-elliot-btn'));
+    expect(screen.getByTestId('fh-t06-done')).toBeInTheDocument();
+
+    // T07 requires both E08-A binding instrument & Daniel's signed receipt WO-03
+    fireEvent.click(screen.getByTestId('fh-submit-t07-btn'));
+    expect(screen.getByTestId('fh-t07-feedback')).toHaveTextContent('请同时确认');
+    fireEvent.click(screen.getByTestId('fh-pick-e08a-btn'));
+    fireEvent.click(screen.getByTestId('fh-order-WO-03'));
+    fireEvent.click(screen.getByTestId('fh-submit-t07-btn'));
+    expect(screen.getByTestId('fh-t07-handoff-card')).toBeInTheDocument();
+
+    // 6. Handoff console shows live 7/7 + JSON interface preview
+    fireEvent.click(screen.getByTestId('fh-go-handoff-btn'));
+    expect(screen.getByTestId('fh-handoff-act')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('fh-toggle-json-btn'));
+    const jsonEl = screen.getByTestId('fh-handoff-json');
+    expect(jsonEl).toHaveTextContent('"handoffReason": "t07_confession_reached"');
+    expect(jsonEl).toHaveTextContent('"hasConfessionV2": true');
+  });
+});

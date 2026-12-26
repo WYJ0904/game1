@@ -1,0 +1,890 @@
+/*
+ * Case Fracture (裂痕档案) — Official First-Half Game Container (/play)
+ * Strictly obeys DESIGN.md:
+ * - Runway black / cool slate neutrals, Ferrari Rosso Corsa (#da291c) ONLY on primary CTAs & active marks.
+ * - Zero border-radius globally, zero shadows, zero pill tags, single geometric sans family.
+ */
+
+/* Opening 2-beat cinema screen */
+.fh-opening {
+  position: relative;
+  min-height: calc(100svh - var(--header-height));
+  width: 100%;
+  overflow: hidden;
+  background-color: var(--color-bg-canvas);
+  display: flex;
+}
+
+.fh-opening-media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.56;
+  animation: fhPlateIn var(--duration-plate) var(--ease-cinema) both;
+}
+
+.fh-opening-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.92) 0%,
+    rgba(0, 0, 0, 0.72) 50%,
+    rgba(0, 0, 0, 0.35) 100%
+  );
+}
+
+.fh-opening-inner {
+  position: relative;
+  z-index: 2;
+  max-width: 1400px;
+  width: 100%;
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-5);
+}
+
+.fh-opening-top,
+.fh-opening-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.fh-opening-copy {
+  max-width: 680px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  animation: fhTextIn var(--duration-opening) var(--ease-cinema) both;
+}
+
+.fh-hero-title {
+  margin: 0;
+  font-size: clamp(32px, 4.4vw, 52px);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: var(--color-ink-primary);
+}
+
+.fh-opening-body {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--color-ink-muted);
+}
+
+/* Unified Shell */
+.fh-shell {
+  min-height: calc(100vh - var(--header-height));
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-4) var(--space-7);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.fh-topbar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  border-bottom: 1px solid var(--color-border-hairline);
+  padding-bottom: var(--space-2);
+}
+
+.fh-topbar-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.fh-act-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.fh-act-btn {
+  cursor: pointer;
+  padding: 6px 0;
+  color: var(--color-ink-secondary);
+  border-bottom: 1px solid transparent;
+  transition:
+    color var(--duration-fast) var(--ease-cinema),
+    border-color var(--duration-fast) var(--ease-cinema);
+}
+
+.fh-act-btn:hover:not(:disabled) {
+  color: var(--color-ink-primary);
+}
+
+.fh-act-btn.is-active {
+  color: var(--color-ink-primary);
+  font-weight: 500;
+  border-bottom-color: var(--color-accent-red);
+}
+
+.fh-act-btn.is-done {
+  color: var(--color-ink-muted);
+}
+
+.fh-act-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.fh-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.fh-objective-bar {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding-top: var(--space-1);
+}
+
+.fh-objective-tag {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--color-accent-red);
+  flex-shrink: 0;
+}
+
+.fh-objective-text {
+  font-size: 14px;
+  color: var(--color-ink-primary);
+}
+
+.fh-stage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* Shared Scene Typography & Containers */
+.fh-scene {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  animation: fhPlateIn var(--duration-plate) var(--ease-cinema) both;
+}
+
+.fh-scene.is-reversal-flash {
+  outline: 1px solid var(--color-accent-red);
+  outline-offset: 8px;
+}
+
+.fh-scene-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.fh-kicker {
+  margin: 0 0 6px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--color-ink-secondary);
+}
+
+.fh-title {
+  margin: 0;
+  font-size: clamp(22px, 2.8vw, 34px);
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--color-ink-primary);
+}
+
+.fh-sub-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--color-ink-primary);
+}
+
+.fh-plate-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--color-ink-primary);
+}
+
+.fh-body {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--color-ink-primary);
+}
+
+.fh-muted {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-ink-muted);
+}
+
+.fh-caption {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--color-ink-secondary);
+}
+
+.fh-meta-label {
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  color: var(--color-ink-secondary);
+}
+
+.fh-inline-stat {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 13px;
+  color: var(--color-ink-muted);
+}
+
+.fh-action-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.fh-done-mark {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--color-ink-primary);
+  border-bottom: 1px solid var(--color-rule-active);
+  padding-bottom: 2px;
+}
+
+.fh-module-block {
+  border-top: 1px solid var(--color-border-hairline);
+  padding-top: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.fh-module-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.fh-callout-line {
+  padding: 12px 16px;
+  border-left: 2px solid var(--color-rule-active);
+  background-color: var(--color-bg-deep);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Story Beat Transition Card */
+.fh-beat-card {
+  padding: var(--space-4);
+  border: 1px solid var(--color-rule-active);
+  background-color: var(--color-bg-deep);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.fh-beat-tag {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--color-accent-red);
+}
+
+.fh-quiet-next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border-hairline);
+  flex-wrap: wrap;
+}
+
+/* Act 1: Interactive Floorplan */
+.fh-scene-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.fh-floorplan-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.fh-floorplan-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background-color: var(--color-bg-deep);
+  border: 1px solid var(--color-border-hairline);
+  overflow: hidden;
+}
+
+.fh-floorplan-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.fh-hotspot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--color-ink-primary);
+  background-color: rgba(0, 0, 0, 0.85);
+  color: var(--color-ink-primary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition:
+    background-color var(--duration-fast) var(--ease-cinema),
+    border-color var(--duration-fast) var(--ease-cinema);
+}
+
+.fh-hotspot.is-visited {
+  border-color: var(--color-rule-active);
+}
+
+.fh-hotspot.is-active {
+  background-color: var(--color-accent-red);
+  border-color: var(--color-accent-red);
+  color: var(--color-on-accent);
+}
+
+.fh-inspector-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.fh-zone-tabs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  border-bottom: 1px solid var(--color-border-hairline);
+  flex-wrap: wrap;
+}
+
+.fh-tab-btn {
+  cursor: pointer;
+  padding: 6px 0 8px;
+  font-size: 13px;
+  color: var(--color-ink-secondary);
+  border-bottom: 1px solid transparent;
+}
+
+.fh-tab-btn:hover {
+  color: var(--color-ink-primary);
+}
+
+.fh-tab-btn.is-active {
+  color: var(--color-ink-primary);
+  border-bottom-color: var(--color-accent-red);
+}
+
+.fh-note-plate {
+  border: 1px solid var(--color-border-hairline);
+  background-color: var(--color-bg-deep);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* Fact vs Hypothesis Sorting */
+.fh-sort-section {
+  border-top: 1px solid var(--color-border-hairline);
+  padding-top: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.fh-sort-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.fh-sort-row {
+  border: 1px solid var(--color-border-hairline);
+  background-color: var(--color-bg-deep);
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.fh-sort-row.is-done {
+  border-color: var(--color-rule-active);
+}
+
+.fh-sort-copy {
+  flex: 1;
+  min-width: 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fh-sort-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.fh-choice-btn {
+  cursor: pointer;
+  padding: 8px 14px;
+  border: 1px solid var(--color-border-hairline);
+  background-color: var(--color-bg-canvas);
+  color: var(--color-ink-muted);
+  font-size: 13px;
+}
+
+.fh-choice-btn:hover {
+  border-color: var(--color-rule-active);
+  color: var(--color-ink-primary);
+}
+
+.fh-inline-feedback {
+  margin: 4px 0 0;
+  font-size: 13px;
+  padding-left: 10px;
+  border-left: 2px solid var(--color-rule-active);
+  color: var(--color-ink-muted);
+}
+
+.fh-inline-feedback.is-warn {
+  border-left-color: var(--color-accent-red);
+  color: var(--color-ink-primary);
+}
+
+/* Act 2: CCTV Extensions */
+.fh-obs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.fh-obs-grid > :last-child:nth-child(odd) {
+  grid-column: span 2;
+}
+
+.fh-log-console {
+  border: 1px solid var(--color-border-hairline);
+  background-color: var(--color-bg-deep);
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.fh-log-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.fh-mini-timeline {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-2);
+}
+
+.fh-tl-cell {
+  border-top: 1px solid var(--color-rule-active);
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fh-tl-cell.is-ref {
+  border-top-color: var(--color-border-hairline);
+}
+
+.fh-tl-time {
+  font-size: 15px;
+  color: var(--color-ink-primary);
+}
+
+.fh-inline-dock {
+  border: 1px solid var(--color-border-hairline);
+  background-color: var(--color-bg-deep);
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+/* Act 3: Emotional Staging */
+.fh-frame-tense {
+  border-color: var(--color-rule-active);
+}
+
+.fh-frame-reversal {
+  border-color: var(--color-accent-red);
+}
+
+.fh-portrait-reveal {
+  animation: fhPlateIn 650ms var(--ease-cinema) both;
+}
+
+.fh-emotion-line {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  padding-left: 10px;
+  border-left: 2px solid var(--color-border-hairline);
+  color: var(--color-ink-secondary);
+}
+
+.fh-emotion-line.is-tense {
+  border-left-color: var(--color-rule-active);
+  color: var(--color-ink-muted);
+}
+
+.fh-emotion-line.is-reversal {
+  border-left-color: var(--color-accent-red);
+  color: var(--color-ink-primary);
+}
+
+/* Act 4: Medical & Research */
+.fh-rule-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.fh-rule-btn {
+  cursor: pointer;
+  text-align: left;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-hairline);
+  background-color: var(--color-bg-deep);
+  color: var(--color-ink-primary);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fh-rule-btn:hover {
+  border-color: var(--color-rule-active);
+}
+
+.fh-rule-btn.is-selected {
+  border-color: var(--color-accent-red);
+  background-color: var(--color-bg-surface);
+}
+
+.fh-unsealed-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: var(--space-4);
+  border: 1px solid var(--color-accent-red);
+  background-color: var(--color-bg-deep);
+  padding: var(--space-4);
+  align-items: start;
+}
+
+.fh-unsealed-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.fh-alex-reveal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.fh-mini-portrait-frame {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border: 1px solid var(--color-border-hairline);
+  overflow: hidden;
+  background-color: var(--color-bg-canvas);
+}
+
+/* Act 5: Lawyer, Rights & Motive */
+.fh-lawyer-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.fh-timeline-col,
+.fh-elliot-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.fh-contact-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fh-contact-row {
+  border-left: 2px solid var(--color-border-hairline);
+  padding: 8px 12px;
+  background-color: var(--color-bg-deep);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fh-contact-row.is-overlap {
+  border-left-color: var(--color-accent-red);
+}
+
+.fh-elliot-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.fh-elliot-avatar {
+  width: 64px;
+  height: 80px;
+  object-fit: cover;
+  object-position: center 18%;
+  border: 1px solid var(--color-border-hairline);
+}
+
+.fh-legal-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.fh-legal-doc {
+  border: 1px solid var(--color-border-hairline);
+  background-color: var(--color-bg-deep);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.fh-legal-doc.is-picked {
+  border-color: var(--color-rule-active);
+  background-color: var(--color-bg-surface);
+}
+
+.fh-legal-doc.is-draft {
+  border-style: dashed;
+}
+
+.fh-order-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.fh-order-card {
+  cursor: pointer;
+  text-align: left;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-hairline);
+  background-color: var(--color-bg-deep);
+  color: var(--color-ink-primary);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fh-order-card:hover {
+  border-color: var(--color-rule-active);
+}
+
+.fh-order-card.is-active {
+  border-color: var(--color-accent-red);
+  background-color: var(--color-bg-surface);
+}
+
+/* Act 6: Handoff Console */
+.fh-handoff-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-2);
+}
+
+.fh-handoff-cell {
+  cursor: pointer;
+  text-align: left;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border-hairline);
+  background-color: var(--color-bg-deep);
+  color: var(--color-ink-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fh-handoff-cell.is-done {
+  border-color: var(--color-rule-active);
+  color: var(--color-ink-primary);
+}
+
+.fh-json-preview {
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-hairline);
+  background-color: var(--color-bg-canvas);
+  color: var(--color-ink-muted);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-x: auto;
+}
+
+/* Auxiliary Tools Drawer */
+.fh-tools-drawer {
+  position: fixed;
+  top: var(--header-height);
+  right: 0;
+  bottom: 0;
+  width: min(560px, 100vw);
+  z-index: 60;
+  background-color: var(--color-bg-canvas);
+  border-left: 1px solid var(--color-border-hairline);
+  display: flex;
+  flex-direction: column;
+}
+
+.fh-tools-head {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border-hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.fh-tools-body {
+  padding: var(--space-4);
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.fh-archive-tool {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.fh-archive-preview {
+  border-top: 1px solid var(--color-border-hairline);
+  padding-top: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fh-hint-card {
+  border: 1px solid var(--color-border-hairline);
+  background-color: var(--color-bg-deep);
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+@keyframes fhPlateIn {
+  from {
+    opacity: 0;
+    transform: scale(1.01);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes fhTextIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fh-opening-media,
+  .fh-opening-copy,
+  .fh-scene,
+  .fh-portrait-reveal {
+    animation: none;
+  }
+}
+
+@media (max-width: 1024px) {
+  .fh-scene-grid,
+  .fh-lawyer-grid,
+  .fh-legal-pair,
+  .fh-order-grid,
+  .fh-rule-grid,
+  .fh-unsealed-split {
+    grid-template-columns: 1fr;
+  }
+
+  .fh-obs-grid {
+    grid-template-columns: 1fr;
+  }
+}

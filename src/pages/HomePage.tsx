@@ -4,7 +4,7 @@ import { HOME_PUBLIC_METADATA } from '@/content/case001/publicPreview';
 import { useI18n } from '@/modules/i18n';
 
 export function HomePage() {
-  const { messages, pick } = useI18n();
+  const { locale, messages, pick } = useI18n();
   const [featuredEntry, ...secondaryEntries] = HOME_PUBLIC_METADATA.previewItems;
 
   return (
@@ -30,6 +30,9 @@ export function HomePage() {
           <div className="cinema-actions">
             <Link to="/workbench" className="btn-cta">
               {messages.homeStartAction}
+            </Link>
+            <Link to="/play" className="btn-text is-bright">
+              {locale === 'zh-CN' ? '新版前半段试玩 →' : 'Play First Half →'}
             </Link>
           </div>
 
