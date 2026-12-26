@@ -1,5 +1,6 @@
 import { createAerisIdentityClient } from './aeris-client.mjs';
 import {
+  hmacBase64Url,
   randomOpaqueToken,
   sha256Hex,
   timingSafeEqualStr,
@@ -31,6 +32,8 @@ const ONCE_PER_SESSION_EVENTS = new Set([
 
 const STAGES_ORDERED = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6'];
 const ENDINGS_ORDERED = ['END-A', 'END-B', 'END-C', 'END-D'];
+const DEDUPE_RETENTION_SECONDS = 30 * 24 * 60 * 60;
+const RAW_EVENT_RETENTION_DAYS = 30;
 
 function safeDisplayHint(rawHint) {
   const s = String(rawHint ?? '').trim();
@@ -53,7 +56,143 @@ function rowToSnapshot(row) {
   };
 }
 
+function rateLimitKeySecret(env) {
+  return String(
+    env?.RATE_LIMIT_SALT || env?.AERIS_GAME_SSO_CLIENT_SECRET || 'cf-game-ephemeral-salt',
+  );
+}
+
+/**
+ * D1-backed hashed sliding-window rate limiter.
+ * Stores ZERO raw IP addresses — only keyed HMAC digests with short TTL.
+ * Fails open gracefully if the optional rate_limits table isn't migrated yet.
+ */
+async function checkRateLimit(db, env, request, scope, limit, windowSeconds) {
+  if (!db) return { allowed: true };
+  try {
+    const now = unixSeconds();
+    const ip = String(request.headers.get('CF-Connecting-IP') || 'unknown').slice(0, 64);
+    const windowBucket = Math.floor(now / windowSeconds);
+    const bucketKey = await hmacBase64Url(
+      rateLimitKeySecret(env),
+      `rl:${scope}:${windowBucket}:${ip}`,
+    );
+    const expiresAt = (windowBucket + 1) * windowSeconds + 5;
+
+    await db
+      .prepare('DELETE FROM rate_limits WHERE expires_at <= ?1')
+      .bind(now)
+      .run()
+      .catch(() => {});
+
+    const row = await db
+      .prepare('SELECT count, expires_at FROM rate_limits WHERE bucket_key = ?1')
+      .bind(bucketKey)
+      .first();
+
+    if (row && Number(row.expires_at) > now && Number(row.count) >= limit) {
+      return {
+        allowed: false,
+        retryAfter: Math.max(1, Number(row.expires_at) - now),
+      };
+    }
+
+    if (row && Number(row.expires_at) > now) {
+      await db
+        .prepare('UPDATE rate_limits SET count = count + 1 WHERE bucket_key = ?1')
+        .bind(bucketKey)
+        .run();
+    } else {
+      await db
+        .prepare(
+          'INSERT OR REPLACE INTO rate_limits (bucket_key, count, expires_at) VALUES (?1, 1, ?2)',
+        )
+        .bind(bucketKey, expiresAt)
+        .run();
+    }
+    return { allowed: true };
+  } catch {
+    return { allowed: true };
+  }
+}
+
+/**
+ * Records a server-verified conversion event (event_source = 'server').
+ * NEVER stores accountId in telemetry_events — uses a one-way HMAC dedupe key only.
+ */
+async function recordServerVerifiedEvent(
+  db,
+  env,
+  {
+    eventName,
+    dedupeRaw,
+    authKind = null,
+    actionKind = null,
+    outcome = null,
+    isTest = 0,
+  },
+) {
+  if (!db) return;
+  try {
+    const now = unixSeconds();
+    const opaqueSessionKey = await hmacBase64Url(
+      rateLimitKeySecret(env),
+      `srv:${dedupeRaw}`,
+    );
+    const dedupeKey = `srv:${eventName}:${opaqueSessionKey}`;
+    const dedupeRes = await db
+      .prepare(
+        'INSERT OR IGNORE INTO telemetry_dedupe (dedupe_key, event_name, created_at) VALUES (?1, ?2, ?3)',
+      )
+      .bind(dedupeKey, eventName, now)
+      .run();
+    if (Number(dedupeRes?.meta?.changes ?? 0) === 0) {
+      return;
+    }
+
+    // Opportunistic retention cleanup of expired dedupe markers.
+    await db
+      .prepare('DELETE FROM telemetry_dedupe WHERE created_at <= ?1')
+      .bind(now - DEDUPE_RETENTION_SECONDS)
+      .run()
+      .catch(() => {});
+
+    await db
+      .prepare(
+        `INSERT INTO telemetry_events (
+           event_name, occurred_at, session_key, stage_code, rule_code,
+           ending_code, outcome, auth_kind, action_kind, hint_tier, elapsed_ms, is_test, event_source
+         ) VALUES (?1, ?2, ?3, NULL, NULL, NULL, ?4, ?5, ?6, NULL, NULL, ?7, 'server')`,
+      )
+      .bind(
+        eventName,
+        new Date().toISOString(),
+        opaqueSessionKey.slice(0, 43),
+        outcome,
+        authKind,
+        actionKind,
+        isTest ? 1 : 0,
+      )
+      .run();
+  } catch {
+    // Telemetry failures MUST never break auth or cloud save operations.
+  }
+}
+
+/**
+ * Strictly fail-closed session verification:
+ * 1. If Aeris identity service is disabled/unconfigured -> `service_disabled` (never authenticates!).
+ * 2. If local session row is missing, expired, revoked, or lacks `aeris_grant` -> definitive failure.
+ * 3. Calls Aeris `introspect`:
+ *    - Definitive invalidation (`401` / `active === false` / `sub` mismatch / `exp` passed):
+ *      marks `revoked_at` in `game_sessions`, clears cookie, returns `401` (NEVER touches `game_saves`!).
+ *    - Transient outage (`5xx` / timeout / network error / `429`):
+ *      DOES NOT revoke session, DOES NOT clear cookie, returns `upstream_unavailable` (`503`, retryable!).
+ */
 async function resolveAuthenticatedSession(request, env, aerisClient) {
+  if (!aerisClient.isConfigured) {
+    return { status: 'service_disabled' };
+  }
   const rawToken = readSessionCookie(request);
   if (!rawToken) return { status: 'missing' };
   const db = env?.DB;
@@ -72,17 +211,58 @@ async function resolveAuthenticatedSession(request, env, aerisClient) {
   if (Number(row.expires_at) <= unixSeconds()) {
     return { status: 'expired' };
   }
+  if (!row.aeris_grant || typeof row.aeris_grant !== 'string') {
+    await db
+      .prepare('UPDATE game_sessions SET revoked_at = ?1 WHERE token_hash = ?2')
+      .bind(new Date().toISOString(), tokenHash)
+      .run();
+    return { status: 'invalid' };
+  }
 
-  // Optional live grant introspection when Aeris backchannel is configured.
-  if (aerisClient.isConfigured && row.aeris_grant) {
-    const check = await aerisClient.introspect(row.aeris_grant);
-    if (check.status === 401 || (check.ok && check.data?.active === false)) {
-      await db
-        .prepare('UPDATE game_sessions SET revoked_at = ?1 WHERE token_hash = ?2')
-        .bind(new Date().toISOString(), tokenHash)
-        .run();
-      return { status: 'revoked' };
+  const check = await aerisClient.introspect(row.aeris_grant);
+  if (!check.ok) {
+    if (check.transient) {
+      // Transient upstream outage: preserve session row, cookie, and cloud saves!
+      return { status: 'upstream_unavailable' };
     }
+    // Definitive rejection (e.g. 401/403 from Aeris) -> revoke local session.
+    await db
+      .prepare('UPDATE game_sessions SET revoked_at = ?1 WHERE token_hash = ?2')
+      .bind(new Date().toISOString(), tokenHash)
+      .run();
+    return { status: 'revoked' };
+  }
+
+  if (check.data?.active !== true) {
+    await db
+      .prepare('UPDATE game_sessions SET revoked_at = ?1 WHERE token_hash = ?2')
+      .bind(new Date().toISOString(), tokenHash)
+      .run();
+    return { status: 'revoked' };
+  }
+
+  // Strict subject binding check: Aeris grant subject MUST match local session account_id.
+  const remoteSub = String(check.data?.sub ?? '').trim();
+  if (!remoteSub || remoteSub !== String(row.account_id)) {
+    await db
+      .prepare('UPDATE game_sessions SET revoked_at = ?1 WHERE token_hash = ?2')
+      .bind(new Date().toISOString(), tokenHash)
+      .run();
+    return { status: 'invalid' };
+  }
+
+  // Respect Aeris grant expiration if provided.
+  const remoteExp = check.data?.exp;
+  if (
+    remoteExp !== undefined &&
+    remoteExp !== null &&
+    Number(remoteExp) <= unixSeconds()
+  ) {
+    await db
+      .prepare('UPDATE game_sessions SET revoked_at = ?1 WHERE token_hash = ?2')
+      .bind(new Date().toISOString(), tokenHash)
+      .run();
+    return { status: 'expired' };
   }
 
   return { status: 'authenticated', session: row };
@@ -142,6 +322,8 @@ function buildTelemetryReport(
   for (const row of filtered) {
     rawEventCounts[row.event_name] = (rawEventCounts[row.event_name] ?? 0) + 1;
     const sk = row.session_key;
+    const isServerVerified = (row.event_source ?? 'client') === 'server';
+
     switch (row.event_name) {
       case 'game_open':
         sessions.gameOpen.add(sk);
@@ -202,14 +384,24 @@ function buildTelemetryReport(
         else sessions.authEntrySignIn.add(sk);
         break;
       case 'auth_success':
-        if (row.auth_kind === 'new_registration') sessions.authSuccessNewReg.add(sk);
-        else if (row.auth_kind === 'existing_login') sessions.authSuccessLogin.add(sk);
-        else sessions.authSuccessUnverified.add(sk);
+        // STRICT: count verified new registrations & logins ONLY from server-written events!
+        if (!isServerVerified) {
+          sessions.authSuccessUnverified.add(sk);
+        } else if (row.auth_kind === 'new_registration') {
+          sessions.authSuccessNewReg.add(sk);
+        } else if (row.auth_kind === 'existing_login') {
+          sessions.authSuccessLogin.add(sk);
+        } else {
+          sessions.authSuccessUnverified.add(sk);
+        }
         break;
       case 'save_result':
         if (row.outcome === 'ok') {
-          saveCounts.ok += 1;
-          sessions.saveSuccess.add(sk);
+          // STRICT: only count cloud save success from server-written events!
+          if (isServerVerified) {
+            saveCounts.ok += 1;
+            sessions.saveSuccess.add(sk);
+          }
         } else if (row.action_kind === 'save_conflict') {
           saveCounts.conflict += 1;
           sessions.saveFail.add(sk);
@@ -248,12 +440,17 @@ function buildTelemetryReport(
   return {
     generatedAt: new Date().toISOString(),
     window: { from, to },
+    retentionPolicy: {
+      rawEventsDays: RAW_EVENT_RETENTION_DAYS,
+      dedupeKeysDays: Math.round(DEDUPE_RETENTION_SECONDS / 86400),
+      rateLimits: 'ephemeral_window_auto_pruned',
+    },
     testSessionsExcluded: testExcludedCount,
     includedEvents: filtered.length,
     collectionGaps: [
       'Anonymous ephemeral session keys cannot guarantee cross-device human deduplication.',
       'share_action counts player share intent (copy/card/native prompt), not confirmed social posting.',
-      'auth_success new_registration counts only Aeris-verified new account registrations; unverified or existing logins are reported separately.',
+      'verifiedNewRegistrationSessions, verifiedExistingLoginSessions, and cloudSaveSuccessSessions are strictly derived from server-verified event_source=server records; client-submitted conversion claims are rejected.',
     ],
     eventCounts: rawEventCounts,
     funnel: {
@@ -358,10 +555,17 @@ export async function handleGameApiRequest(context, options = {}) {
   // Auth Routes (Task 16)
   // ---------------------------
   if (path === '/api/auth/session' && method === 'GET') {
-    if (!aerisClient.isConfigured && !env?.DB) {
+    if (!aerisClient.isConfigured) {
       return jsonResponse({ status: 'unconfigured' });
     }
     const resolved = await resolveAuthenticatedSession(request, env, aerisClient);
+    if (resolved.status === 'upstream_unavailable') {
+      // Do NOT clear valid session cookie during transient upstream outage.
+      return jsonResponse(
+        { status: 'guest', reason: 'service_unavailable', retryable: true },
+        503,
+      );
+    }
     if (resolved.status !== 'authenticated') {
       const clear =
         resolved.status === 'invalid' ||
@@ -371,7 +575,7 @@ export async function handleGameApiRequest(context, options = {}) {
           : {};
       return jsonResponse(
         {
-          status: aerisClient.isConfigured ? 'guest' : 'unconfigured',
+          status: resolved.status === 'service_disabled' ? 'unconfigured' : 'guest',
           ...(resolved.status === 'expired' || resolved.status === 'revoked'
             ? { reason: resolved.status }
             : {}),
@@ -402,6 +606,24 @@ export async function handleGameApiRequest(context, options = {}) {
     if (!env?.DB) {
       return errorResponse('storage_unavailable', 'Session storage unavailable.', 503);
     }
+
+    const isRegister = path === '/api/auth/register';
+    const rl = await checkRateLimit(
+      env.DB,
+      env,
+      request,
+      isRegister ? 'auth_register' : 'auth_sign_in',
+      isRegister ? 10 : 20,
+      isRegister ? 300 : 60,
+    );
+    if (!rl.allowed) {
+      return jsonResponse(
+        { ok: false, error: 'rate_limited', message: 'Too many requests.' },
+        429,
+        { 'Retry-After': String(rl.retryAfter) },
+      );
+    }
+
     const parsed = await readBoundedJson(request, 4096);
     if (!parsed.ok) {
       return errorResponse(parsed.code, 'Invalid request body.', parsed.status);
@@ -418,7 +640,6 @@ export async function handleGameApiRequest(context, options = {}) {
       return errorResponse('invalid_credentials', 'Invalid credentials format.', 400);
     }
 
-    const isRegister = path === '/api/auth/register';
     if (isRegister) {
       if (password !== confirmPassword) {
         return errorResponse('password_mismatch', 'Passwords do not match.', 400);
@@ -438,26 +659,39 @@ export async function handleGameApiRequest(context, options = {}) {
 
     if (!authResult.ok) {
       const status =
-        authResult.status === 401 || authResult.status === 403
+        authResult.status === 401 ||
+        authResult.status === 403 ||
+        authResult.status === 409 ||
+        authResult.status === 428 ||
+        authResult.status === 429
           ? authResult.status
-          : authResult.status === 409 || authResult.status === 429
-            ? authResult.status
-            : 502;
-      return errorResponse(authResult.code, 'Authentication failed.', status);
+          : 502;
+      return errorResponse(authResult.code, 'Authentication failed.', status, {
+        ...(authResult.transient ? { retryable: true } : {}),
+      });
     }
 
     const accountId = String(authResult.data?.accountId ?? '').trim();
-    if (!accountId || accountId.length > 128) {
+    const aerisGrant =
+      typeof authResult.data?.grant === 'string' && authResult.data.grant.length >= 16
+        ? authResult.data.grant
+        : '';
+    if (!accountId || accountId.length > 128 || !aerisGrant) {
       return errorResponse('aeris_invalid_response', 'Invalid identity response.', 502);
     }
+
+    // Authoritative authKind comes ONLY from server operation (never client body).
     const authKind = isRegister ? 'new_registration' : 'existing_login';
     const displayHint = safeDisplayHint(authResult.data?.displayHint ?? username);
-    const aerisGrant =
-      typeof authResult.data?.grant === 'string' ? authResult.data.grant : null;
 
     const opaqueToken = randomOpaqueToken(32);
     const tokenHash = await sha256Hex(opaqueToken);
-    const expiresAt = unixSeconds() + getSessionTtlSeconds();
+    const localExp = unixSeconds() + getSessionTtlSeconds();
+    const remoteExp = Number(authResult.data?.exp);
+    const expiresAt =
+      Number.isFinite(remoteExp) && remoteExp > unixSeconds()
+        ? Math.min(localExp, Math.floor(remoteExp))
+        : localExp;
 
     await env.DB.prepare(
       `INSERT INTO game_sessions (token_hash, account_id, display_hint, aeris_grant, auth_kind, created_at, expires_at, revoked_at)
@@ -474,6 +708,16 @@ export async function handleGameApiRequest(context, options = {}) {
       )
       .run();
 
+    // Server-verified auth_success telemetry (deduplicated per account for new_registration).
+    const isTestEnv = String(env?.GAME_ENV ?? '').toLowerCase() === 'test' ? 1 : 0;
+    await recordServerVerifiedEvent(env.DB, env, {
+      eventName: 'auth_success',
+      dedupeRaw: isRegister ? `reg:${accountId}` : `login:${tokenHash}`,
+      authKind,
+      outcome: 'ok',
+      isTest: isTestEnv,
+    });
+
     return jsonResponse(
       {
         ok: true,
@@ -483,7 +727,13 @@ export async function handleGameApiRequest(context, options = {}) {
         authKind,
       },
       isRegister ? 201 : 200,
-      { 'Set-Cookie': buildSessionCookie(request, opaqueToken) },
+      {
+        'Set-Cookie': buildSessionCookie(
+          request,
+          opaqueToken,
+          Math.max(1, expiresAt - unixSeconds()),
+        ),
+      },
     );
   }
 
@@ -522,14 +772,31 @@ export async function handleGameApiRequest(context, options = {}) {
       return errorResponse('storage_unavailable', 'Cloud save unavailable.', 503);
     }
 
-    // Strict server-verified session — NEVER trust client-supplied user_id/accountId.
+    // Strict fail-closed session verification against Aeris.
     const resolved = await resolveAuthenticatedSession(request, env, aerisClient);
-    if (resolved.status !== 'authenticated') {
+    if (
+      resolved.status === 'service_disabled' ||
+      resolved.status === 'upstream_unavailable' ||
+      resolved.status === 'unavailable'
+    ) {
       return errorResponse(
-        resolved.status === 'expired' ? 'session_expired' : 'unauthorized',
-        'Valid Aeris session required for cloud saves.',
+        resolved.status === 'service_disabled'
+          ? 'aeris_not_configured'
+          : 'aeris_unavailable',
+        'Identity verification temporarily unavailable. Existing cloud saves are preserved.',
+        503,
+        { retryable: resolved.status === 'upstream_unavailable' },
+      );
+    }
+    if (resolved.status !== 'authenticated') {
+      return jsonResponse(
+        {
+          ok: false,
+          error: resolved.status === 'expired' ? 'session_expired' : 'unauthorized',
+          message: 'Valid Aeris session required for cloud saves.',
+        },
         401,
-        {},
+        { 'Set-Cookie': buildClearSessionCookie(request) },
       );
     }
     const accountId = resolved.session.account_id;
@@ -558,6 +825,7 @@ export async function handleGameApiRequest(context, options = {}) {
       }
       const data = checked.value;
       const nowIso = new Date().toISOString();
+      const isTestEnv = String(env?.GAME_ENV ?? '').toLowerCase() === 'test' ? 1 : 0;
 
       const existing = await env.DB.prepare(
         'SELECT * FROM game_saves WHERE account_id = ?1 AND case_id = ?2',
@@ -626,6 +894,14 @@ export async function handleGameApiRequest(context, options = {}) {
           );
         }
 
+        await recordServerVerifiedEvent(env.DB, env, {
+          eventName: 'save_result',
+          dedupeRaw: `save:${accountId}:${caseId}`,
+          outcome: 'ok',
+          actionKind: 'save_upload',
+          isTest: isTestEnv,
+        });
+
         return jsonResponse({
           ok: true,
           mode: 'cloud',
@@ -634,7 +910,6 @@ export async function handleGameApiRequest(context, options = {}) {
         });
       }
 
-      // First cloud save for this (account_id, case_id)
       if (data.expectedRevision !== null && data.expectedRevision > 0) {
         return errorResponse(
           'conflict',
@@ -681,6 +956,14 @@ export async function handleGameApiRequest(context, options = {}) {
         );
       }
 
+      await recordServerVerifiedEvent(env.DB, env, {
+        eventName: 'save_result',
+        dedupeRaw: `save:${accountId}:${caseId}`,
+        outcome: 'ok',
+        actionKind: 'save_upload',
+        isTest: isTestEnv,
+      });
+
       return jsonResponse(
         { ok: true, mode: 'cloud', revision: 1, updatedAt: nowIso },
         201,
@@ -706,6 +989,14 @@ export async function handleGameApiRequest(context, options = {}) {
     if (!env?.DB) {
       return jsonResponse({ ok: true, accepted: false, reason: 'unavailable' }, 202);
     }
+    const rl = await checkRateLimit(env.DB, env, request, 'telemetry_ingest', 60, 60);
+    if (!rl.allowed) {
+      return jsonResponse(
+        { ok: false, error: 'rate_limited', message: 'Too many telemetry events.' },
+        429,
+        { 'Retry-After': String(rl.retryAfter) },
+      );
+    }
     const parsed = await readBoundedJson(request, 4096);
     if (!parsed.ok) {
       return errorResponse(parsed.code, 'Invalid telemetry body.', parsed.status);
@@ -715,6 +1006,22 @@ export async function handleGameApiRequest(context, options = {}) {
       return errorResponse(checked.code, 'Telemetry event rejected.', 400);
     }
     const ev = checked.value;
+
+    // SECURITY: clients MUST NOT forge server-verified auth_success or save_result: ok!
+    if (ev.name === 'auth_success') {
+      return errorResponse(
+        'server_verified_event_only',
+        'auth_success is recorded exclusively by the server after Aeris verification.',
+        403,
+      );
+    }
+    if (ev.name === 'save_result' && ev.outcome === 'ok') {
+      return errorResponse(
+        'server_verified_event_only',
+        'save_result success is recorded exclusively by the server after D1 write.',
+        403,
+      );
+    }
 
     // Server-side deduplication for once-per-session and per-stage events.
     let dedupeKey = null;
@@ -737,11 +1044,17 @@ export async function handleGameApiRequest(context, options = {}) {
       }
     }
 
+    // Opportunistic retention cleanup of expired dedupe entries (> 30 days).
+    await env.DB.prepare('DELETE FROM telemetry_dedupe WHERE created_at <= ?1')
+      .bind(unixSeconds() - DEDUPE_RETENTION_SECONDS)
+      .run()
+      .catch(() => {});
+
     await env.DB.prepare(
       `INSERT INTO telemetry_events (
          event_name, occurred_at, session_key, stage_code, rule_code,
-         ending_code, outcome, auth_kind, action_kind, hint_tier, elapsed_ms, is_test
-       ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)`,
+         ending_code, outcome, auth_kind, action_kind, hint_tier, elapsed_ms, is_test, event_source
+       ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, 'client')`,
     )
       .bind(
         ev.name,
@@ -801,7 +1114,7 @@ export async function handleGameApiRequest(context, options = {}) {
     }
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
     const stmt = env.DB.prepare(
-      `SELECT event_name, occurred_at, session_key, stage_code, rule_code, ending_code, outcome, auth_kind, action_kind, hint_tier, elapsed_ms, is_test
+      `SELECT event_name, occurred_at, session_key, stage_code, rule_code, ending_code, outcome, auth_kind, action_kind, hint_tier, elapsed_ms, is_test, event_source
        FROM telemetry_events ${where} ORDER BY occurred_at ASC`,
     );
     const result = params.length ? await stmt.bind(...params).all() : await stmt.all();

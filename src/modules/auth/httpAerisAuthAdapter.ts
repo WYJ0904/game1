@@ -40,7 +40,11 @@ function parseSessionPayload(data: unknown): AuthSessionState {
       authKind: parseAuthKind(record.authKind),
     };
   }
-  if (record.reason === 'expired' || record.reason === 'revoked') {
+  if (
+    record.reason === 'expired' ||
+    record.reason === 'revoked' ||
+    record.reason === 'service_unavailable'
+  ) {
     return { status: 'guest', reason: record.reason };
   }
   return { status: 'guest' };
@@ -104,9 +108,17 @@ export function createHttpAerisAuthAdapter(
           cache: 'no-store',
         });
         if (!response.ok) {
-          return response.status === 503
-            ? { status: 'unconfigured' }
-            : { status: 'guest' };
+          if (response.status === 503) {
+            const body = (await response.json().catch(() => null)) as Record<
+              string,
+              unknown
+            > | null;
+            if (body?.reason === 'service_unavailable') {
+              return { status: 'guest', reason: 'service_unavailable' };
+            }
+            return { status: 'unconfigured' };
+          }
+          return { status: 'guest' };
         }
         const data = await response.json().catch(() => null);
         return parseSessionPayload(data);

@@ -9,7 +9,10 @@
 export type AuthKind = 'existing_login' | 'new_registration' | 'unverified';
 
 export type AuthSessionState =
-  | { readonly status: 'guest'; readonly reason?: 'expired' | 'revoked' }
+  | {
+      readonly status: 'guest';
+      readonly reason?: 'expired' | 'revoked' | 'service_unavailable';
+    }
   | { readonly status: 'unconfigured' }
   | {
       readonly status: 'authenticated';

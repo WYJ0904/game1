@@ -92,11 +92,15 @@ export function WorkbenchShell() {
         debounceMs: 600,
         onStatusChange: (next) => setSyncStatus(next),
         onSaveOutcome: (outcome, action) => {
-          track({
-            name: 'save_result',
-            outcome: outcome.ok ? 'ok' : 'fail',
-            actionKind: action,
-          });
+          // Successful cloud saves (outcome: 'ok') are recorded authoritatively by the server;
+          // clients report ONLY failure / conflict signals for availability tracking.
+          if (!outcome.ok) {
+            track({
+              name: 'save_result',
+              outcome: 'fail',
+              actionKind: action,
+            });
+          }
         },
       }),
     [cloudAdapter, track],
@@ -115,11 +119,7 @@ export function WorkbenchShell() {
     prevAuthStatusRef.current = session.status;
 
     if (session.status === 'authenticated' && prev !== 'authenticated') {
-      track({
-        name: 'auth_success',
-        authKind: session.authKind ?? 'unverified',
-        outcome: 'ok',
-      });
+      // auth_success is recorded authoritatively by the server inside /api/auth/sign-in|register.
       const current = isWorkbenchState(sessionStateRef.current)
         ? sessionStateRef.current
         : createInitialWorkbenchState(CASE_001_CONTENT_PACK);
