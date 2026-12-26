@@ -105,7 +105,7 @@ describe('Task 20-A — Production lazy routes & recovery boundaries', () => {
     );
 
     expect(screen.getByRole('heading', { name: /裂痕档案/ })).toBeInTheDocument();
-    await user.click(screen.getByRole('link', { name: /进入调查|开始调查/ }));
+    await user.click(screen.getByRole('link', { name: '经典工作台' }));
 
     await waitFor(
       () => {
@@ -114,22 +114,29 @@ describe('Task 20-A — Production lazy routes & recovery boundaries', () => {
       { timeout: 10000 },
     );
     await user.click(screen.getByTestId('opening-skip-btn'));
-    await user.click(screen.getByTestId('tutorial-skip-btn'));
+    if (screen.queryByTestId('tutorial-skip-btn')) {
+      await user.click(screen.getByTestId('tutorial-skip-btn'));
+    }
 
-    // Pin E03-A, navigate back home, toggle locale, return to workbench
-    await user.click(screen.getByRole('button', { name: /E03-A/ }));
-    await user.click(screen.getByTestId('cctv-pin-E03-A'));
-    expect(screen.getByTestId('pin-slot-0')).toHaveTextContent(/E03-A/);
+    // Open CCTV lead, extract neutral observation clue, dock E03-A, roundtrip home + toggle locale
+    await user.click(screen.getByTestId('inv-lead-E03-A'));
+    await user.click(screen.getByTestId('clue-opt-cctv-obs-hand-wrist'));
+    await user.click(screen.getByTestId('extractor-dock-btn-E03-A'));
+    expect(
+      screen.getByRole('region', { name: /证据比对|Comparison/i }),
+    ).toHaveTextContent(/E03-A/);
 
     await user.click(screen.getByRole('link', { name: '首页' }));
     expect(screen.getByRole('heading', { name: /裂痕档案/ })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /切换语言|Switch/i }));
-    await user.click(screen.getByRole('link', { name: /Enter Investigation/i }));
+    await user.click(screen.getByRole('link', { name: 'Classic workbench' }));
 
     await waitFor(
       () => {
-        expect(screen.getByTestId('pin-slot-0')).toHaveTextContent(/E03-A/);
+        expect(
+          screen.getByRole('region', { name: /Comparison|证据比对/i }),
+        ).toHaveTextContent(/E03-A/);
       },
       { timeout: 10000 },
     );

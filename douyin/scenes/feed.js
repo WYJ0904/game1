@@ -5,6 +5,9 @@
 //   - 零圆角（0px）、零阴影（无 shadowBlur）、纯黑背景 + 冷灰 + Rosso Corsa #da291c 主按钮
 //   - 公开无剧透：仅展示第001案标题、钩子与初始 3 份开放档案预览
 
+import { EDITION } from '../edition.js';
+
+const IS_LANDSCAPE_DETAIL = EDITION === 'landscape';
 const TAP_SLOP = 22;
 const TAP_TIME = 750;
 const MIN_HIT = 88;
@@ -22,8 +25,8 @@ const PREVIEW_DOSSIERS = [
   },
   {
     code: 'E03-A',
-    title: '案发当晚电梯监控片段',
-    meta: '大楼物业电梯监控系统 · 21:10—21:17',
+    title: '案发当晚电梯监控关键帧序列',
+    meta: '大楼物业电梯监控系统 · 约 21:10（非连续录像）',
   },
 ];
 
@@ -213,13 +216,21 @@ export function createScene() {
 
       // Kicker
       ctx.fillStyle = '#a7a7a7';
-      app.drawFittedText(ctx, '第001案 · 最后的指令', cx, m.kickerY, bandW, 44, {
-        fontSize: 22,
-        minFontSize: 16,
-        fontWeight: 450,
-        fontFamily: font,
-        maxLines: 1,
-      });
+      app.drawFittedText(
+        ctx,
+        IS_LANDSCAPE_DETAIL ? '第001案 · 横屏电影版（建议横持）' : '第001案 · 最后的指令',
+        cx,
+        m.kickerY,
+        bandW,
+        44,
+        {
+          fontSize: 22,
+          minFontSize: 16,
+          fontWeight: 450,
+          fontFamily: font,
+          maxLines: 1,
+        },
+      );
 
       // Display Title (Runway weight 400-500, crisp monochrome)
       ctx.fillStyle = '#ffffff';
@@ -299,13 +310,21 @@ export function createScene() {
       ctx.fillStyle = press?.hit === 'entry' ? '#b01e0a' : '#da291c';
       ctx.fillRect(e.x, e.y, e.width, e.height);
       ctx.fillStyle = '#ffffff';
-      app.drawFittedText(ctx, '进入调查', e.cx, e.cy, e.width - 24, e.height - 16, {
-        fontSize: 32,
-        minFontSize: 22,
-        fontWeight: 600,
-        fontFamily: font,
-        maxLines: 1,
-      });
+      app.drawFittedText(
+        ctx,
+        IS_LANDSCAPE_DETAIL ? '进入横屏调查' : '进入调查',
+        e.cx,
+        e.cy,
+        e.width - 24,
+        e.height - 16,
+        {
+          fontSize: 32,
+          minFontSize: 22,
+          fontWeight: 600,
+          fontFamily: font,
+          maxLines: 1,
+        },
+      );
     },
   };
 }

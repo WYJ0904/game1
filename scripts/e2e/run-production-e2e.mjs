@@ -202,7 +202,7 @@ async function ensureMobileTabIfVisible(page, tabLabelRegex) {
 async function enterWorkbenchClean(page, baseUrl) {
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
   await page.getByRole('heading', { name: /裂痕档案|Case Fracture/ }).waitFor();
-  const cta = page.locator('a.btn-cta').first();
+  const cta = page.getByTestId('classic-workbench');
   await cta.click();
   await page.getByTestId('opening-skip-btn').waitFor({ timeout: 15000 });
   await page.getByTestId('opening-skip-btn').click();
@@ -507,7 +507,7 @@ async function run() {
       await page.getByRole('heading', { name: /裂痕档案/ }).waitFor();
 
       // Navigate to /workbench (BrowserRouter clean path)
-      await page.locator('a.btn-cta').first().click();
+      await page.getByTestId('classic-workbench').click();
       await page.getByTestId('opening-skip-btn').waitFor();
       assert(
         new URL(page.url()).pathname === '/workbench',
@@ -523,7 +523,7 @@ async function run() {
       await page.getByRole('heading', { name: /裂痕档案/ }).waitFor();
       await page.locator('button.locale-toggle').click();
       await page.getByRole('heading', { name: /Case Fracture/i }).waitFor();
-      await page.locator('a.btn-cta').first().click();
+      await page.getByTestId('classic-workbench').click();
       await page.getByTestId('pin-slot-0').waitFor();
       assert(
         /E03-A/.test((await page.getByTestId('pin-slot-0').textContent()) ?? ''),
@@ -543,7 +543,7 @@ async function run() {
       // Direct /index.html entry switches to hash mode cleanly
       await page.goto(`${webUrl}/index.html`, { waitUntil: 'networkidle' });
       await page.getByRole('heading', { name: /裂痕档案/ }).waitFor();
-      await page.locator('a.btn-cta').first().click();
+      await page.getByTestId('classic-workbench').click();
       await page.getByTestId('opening-skip-btn').waitFor();
       assert(
         page.url().includes('#/workbench'),
@@ -585,7 +585,7 @@ async function run() {
         for (const entry of entries) {
           await page.goto(entry, { waitUntil: 'networkidle' });
           await page.getByRole('heading', { name: /裂痕档案/ }).waitFor();
-          await page.locator('a.btn-cta').first().click();
+          await page.getByTestId('classic-workbench').click();
           await page.getByTestId('opening-skip-btn').waitFor();
           assert(
             page.url().includes('#/workbench'),
@@ -601,7 +601,7 @@ async function run() {
           await page.getByRole('heading', { name: /裂痕档案/ }).waitFor();
           await page.locator('button.locale-toggle').click();
           await page.getByRole('heading', { name: /Case Fracture/i }).waitFor();
-          await page.locator('a.btn-cta').first().click();
+          await page.getByTestId('classic-workbench').click();
           await ensureMobileTabIfVisible(page, /比对|Comparison/);
           assert(
             /E03-A/.test((await page.getByTestId('pin-slot-0').textContent()) ?? ''),
@@ -655,7 +655,7 @@ async function run() {
         await ensureStorageEmpty(page, 'home');
 
         // Enter workbench & verify tutorial + replay
-        await page.locator('a.btn-cta').first().click();
+        await page.getByTestId('classic-workbench').click();
         await page.getByTestId('opening-skip-btn').waitFor();
         await page.getByTestId('opening-skip-btn').click();
         await page.getByTestId('tutorial-guide-strip').waitFor();
@@ -1157,7 +1157,7 @@ async function run() {
           `${vp.label} home horizontal overflow: ${homeOverflow}px`,
         );
 
-        await page.locator('a.btn-cta').first().click();
+        await page.getByTestId('classic-workbench').click();
         await page.getByTestId('opening-skip-btn').waitFor();
         await page.getByTestId('opening-skip-btn').click();
         await page.getByTestId('tutorial-skip-btn').click();
@@ -1320,7 +1320,7 @@ async function run() {
           return r.continue();
         });
         await page.goto(webUrl, { waitUntil: 'networkidle' });
-        await page.locator('a.btn-cta').first().click();
+        await page.getByTestId('classic-workbench').click();
         await page.getByTestId('route-error-fallback').waitFor({ timeout: 10000 });
         await page.getByTestId('route-error-retry-btn').click();
         await page.getByTestId('opening-skip-btn').waitFor({ timeout: 10000 });

@@ -110,6 +110,21 @@ export {
   projectRelationshipGraph,
 } from '@/modules/workbench/relationships';
 export {
+  CCTV_NEUTRAL_CLUE_OPTIONS,
+  addExtractedClue,
+  archiveMatchedDeduction,
+  buildStageMissionBrief,
+  createCctvFrameMarkClue,
+  createExtractedClueFromOption,
+  deriveInvestigationCue,
+  getExtractedCluesForVersion,
+  getNeutralClueOptionsForVersion,
+  hasExtractedClueForVersion,
+  isCctvEvidenceItem,
+  removeExtractedClue,
+  validateExtractedCluesForTrigger,
+} from '@/modules/investigation';
+export {
   DOUYIN_CCTV_SPECS,
   DOUYIN_CHARACTER_MEDIA,
   DOUYIN_CORRIDOR_MEDIA,
@@ -121,3 +136,4 @@ export {
 } from './mediaMap';
 export { DOUYIN_NOTE_KIND_LABELS, DOUYIN_PRESET_NOTE_TEMPLATES } from './notePresets';
 export { createDetailController } from './detailView';
+export { createGameController } from './game/controller';

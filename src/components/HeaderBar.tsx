@@ -1,10 +1,20 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { resolvePublicAssetUrl } from '@/app/assetUrl';
+import { AudioControl } from '@/components/audio/AudioControl';
+import { useAuth } from '@/modules/auth';
 import { useI18n } from '@/modules/i18n';
+import { useTelemetry } from '@/modules/telemetry';
 
-export function HeaderBar() {
-  const { messages, toggleLocale } = useI18n();
+export interface HeaderBarProps {
+  readonly syncLabel?: string | null;
+}
+
+export function HeaderBar({ syncLabel }: HeaderBarProps = {}) {
+  const { locale, messages, toggleLocale } = useI18n();
+  const isZh = locale === 'zh-CN';
+  const { session, openAuthModal, signOut } = useAuth();
+  const { track } = useTelemetry();
   const { pathname } = useLocation();
   const isHome = pathname === '/';
   const [scrolled, setScrolled] = useState(false);
@@ -25,6 +35,14 @@ export function HeaderBar() {
   ]
     .filter(Boolean)
     .join(' ');
+
+  const handleOpenAuth = (mode: 'sign_in' | 'register') => {
+    track({
+      name: 'auth_entry',
+      actionKind: mode === 'register' ? 'register_click' : 'signin_click',
+    });
+    openAuthModal(mode);
+  };
 
   return (
     <header className={headerClass}>
@@ -57,7 +75,36 @@ export function HeaderBar() {
         </nav>
 
         <div className="header-actions">
-          <span className="header-meta-label">{messages.authGuestLabel}</span>
+          {session.status === 'authenticated' ? (
+            <div className="header-auth-controls" data-testid="auth-authenticated-bar">
+              <span className="header-sync-hint">
+                {syncLabel ?? (isZh ? '已登录' : 'Signed in')}
+              </span>
+              <button
+                type="button"
+                className="locale-toggle"
+                data-testid="auth-signout-btn"
+                onClick={() => void signOut()}
+              >
+                {isZh ? '退出' : 'Sign out'}
+              </button>
+            </div>
+          ) : (
+            <div className="header-auth-controls">
+              <span className="header-meta-label">{messages.authGuestLabel}</span>
+              <button
+                type="button"
+                className="locale-toggle"
+                data-testid="auth-signin-btn"
+                onClick={() => handleOpenAuth('sign_in')}
+              >
+                {isZh ? '登录' : 'Sign in'}
+              </button>
+            </div>
+          )}
+
+          <AudioControl />
+
           <button
             type="button"
             className="locale-toggle"

@@ -20,15 +20,43 @@ export interface ProgressSnapshot {
 }
 
 export type SaveOutcome =
-  | { readonly ok: true; readonly mode: 'memory' | 'cloud'; readonly revision: number }
+  | {
+      readonly ok: true;
+      readonly mode: 'memory' | 'cloud';
+      readonly revision: number;
+      readonly updatedAt?: string;
+    }
   | {
       readonly ok: false;
-      readonly reason: 'guest_only' | 'not_configured' | 'conflict' | 'error';
+      readonly reason:
+        | 'guest_only'
+        | 'not_configured'
+        | 'unauthorized'
+        | 'conflict'
+        | 'incompatible_version'
+        | 'network_error'
+        | 'error';
       readonly remoteSnapshot?: ProgressSnapshot;
     };
+
+export interface LoadSaveResult {
+  readonly ok: boolean;
+  readonly snapshot: ProgressSnapshot | null;
+  readonly reason?:
+    | 'not_configured'
+    | 'unauthorized'
+    | 'incompatible_version'
+    | 'network_error'
+    | 'error';
+}
 
 export interface CloudSaveAdapter {
   readonly isConfigured: boolean;
   loadLatest: (caseId: string) => Promise<ProgressSnapshot | null>;
-  saveSnapshot: (snapshot: ProgressSnapshot) => Promise<SaveOutcome>;
+  loadLatestResult?: (caseId: string) => Promise<LoadSaveResult>;
+  saveSnapshot: (
+    snapshot: ProgressSnapshot,
+    expectedRevision?: number | null,
+  ) => Promise<SaveOutcome>;
+  deleteSave?: (caseId: string) => Promise<{ readonly ok: boolean }>;
 }

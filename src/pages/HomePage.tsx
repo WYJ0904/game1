@@ -1,11 +1,21 @@
 import { Link } from 'react-router-dom';
 import { HERO_OPENING_MEDIA, getRecordMedia } from '@/app/recordMedia';
 import { HOME_PUBLIC_METADATA } from '@/content/case001/publicPreview';
+import { useAudio } from '@/modules/audio';
 import { useI18n } from '@/modules/i18n';
+import { useTelemetry } from '@/modules/telemetry';
 
-export function HomePage() {
-  const { messages, pick } = useI18n();
+export function HomePage({ classicOnly = false }: { classicOnly?: boolean }) {
+  const { locale, messages, pick } = useI18n();
+  const { playSfx } = useAudio();
+  const { track, markCaseStart } = useTelemetry();
   const [featuredEntry, ...secondaryEntries] = HOME_PUBLIC_METADATA.previewItems;
+
+  const handleStartCase = () => {
+    markCaseStart();
+    track({ name: 'case_start', stageCode: 'S1' });
+    playSfx('transition');
+  };
 
   return (
     <>
@@ -28,9 +38,23 @@ export function HomePage() {
           <p className="cinema-hook">{pick(HOME_PUBLIC_METADATA.publicHook)}</p>
 
           <div className="cinema-actions">
-            <Link to="/workbench" className="btn-cta">
+            <Link
+              to={classicOnly ? '/workbench' : '/play'}
+              className="btn-cta"
+              onClick={handleStartCase}
+            >
               {messages.homeStartAction}
             </Link>
+            {!classicOnly && (
+              <Link
+                to="/workbench"
+                className="btn-text is-bright"
+                data-testid="classic-workbench"
+                onClick={handleStartCase}
+              >
+                {locale === 'zh-CN' ? '经典工作台' : 'Classic workbench'}
+              </Link>
+            )}
           </div>
 
           <p className="cinema-guest-line">{messages.homeGuestNote}</p>

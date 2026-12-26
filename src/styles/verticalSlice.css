@@ -1,0 +1,627 @@
+/*
+ * Case Fracture (裂痕档案) — Core Gameplay Vertical Slice Prototype (/prototype)
+ * Strictly obeys DESIGN.md:
+ * - Pure black / deep slate, cool gray hairlines, Rosso Corsa #da291c ONLY for key CTAs & active reticles.
+ * - Zero border-radius, zero shadows, zero pill badges, zero font-size overrides.
+ */
+
+.vs-shell {
+  min-height: calc(100vh - var(--header-height));
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-4) 116px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* Minimal Scene Progress Bar */
+.vs-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-border-hairline);
+  flex-wrap: wrap;
+}
+
+.vs-steps {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.vs-step-btn {
+  cursor: pointer;
+  color: var(--color-ink-secondary);
+  padding: 6px 0;
+  border-bottom: 1px solid transparent;
+  transition:
+    color var(--duration-fast) var(--ease-cinema),
+    border-color var(--duration-fast) var(--ease-cinema);
+}
+
+.vs-step-btn:hover:not(:disabled) {
+  color: var(--color-ink-primary);
+}
+
+.vs-step-btn.is-active {
+  color: var(--color-ink-primary);
+  font-weight: 500;
+  border-bottom-color: var(--color-accent-red);
+}
+
+.vs-step-btn.is-done {
+  color: var(--color-ink-muted);
+}
+
+.vs-step-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.vs-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+/* Concise Scene Header */
+.vs-scene-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.vs-scene-kicker {
+  margin: 0 0 4px;
+  color: var(--color-ink-secondary);
+  letter-spacing: 0.06em;
+}
+
+.vs-scene-title {
+  margin: 0;
+  font-weight: 400;
+  color: var(--color-ink-primary);
+}
+
+.vs-micro-hint {
+  margin: 0;
+  padding: 8px 14px;
+  border-left: 2px solid var(--color-rule-active);
+  background-color: var(--color-bg-deep);
+  color: var(--color-ink-muted);
+}
+
+/* Scene 1: Dual Elevator Surveillance Stage */
+.vs-cctv-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.vs-monitor {
+  background-color: var(--color-bg-deep);
+  border: 1px solid var(--color-border-hairline);
+  display: flex;
+  flex-direction: column;
+}
+
+.vs-monitor.is-marking {
+  border-color: var(--color-accent-red);
+}
+
+.vs-monitor-head {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--color-border-hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.vs-monitor-id {
+  color: var(--color-ink-primary);
+  font-weight: 500;
+}
+
+.vs-monitor-meta {
+  color: var(--color-ink-secondary);
+}
+
+.vs-viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background-color: #050505;
+  overflow: hidden;
+}
+
+.vs-viewport.is-marking {
+  cursor: crosshair;
+}
+
+.vs-media-el {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.vs-zoom-wrap {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  position: relative;
+}
+
+.vs-zoom-inner {
+  width: 100%;
+  height: 100%;
+  transform-origin: center center;
+  transition: transform var(--duration-fast) var(--ease-cinema);
+  position: relative;
+}
+
+.vs-mark-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background: transparent;
+  cursor: crosshair;
+}
+
+.vs-reticle {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--color-accent-red);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 7;
+}
+
+.vs-reticle::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  background-color: var(--color-accent-red);
+  transform: translate(-50%, -50%);
+}
+
+.vs-viewport-hud-top,
+.vs-viewport-hud-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 5;
+  background: rgba(0, 0, 0, 0.55);
+  color: var(--color-ink-muted);
+}
+
+.vs-viewport-hud-top {
+  top: 0;
+}
+
+.vs-viewport-hud-bottom {
+  bottom: 0;
+}
+
+.vs-controls {
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid var(--color-border-hairline);
+}
+
+.vs-ctrl-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.vs-ctrl-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.vs-ctrl-btn {
+  cursor: pointer;
+  padding: 6px 10px;
+  border: 1px solid var(--color-border-hairline);
+  background-color: var(--color-bg-canvas);
+  color: var(--color-ink-muted);
+  transition:
+    border-color var(--duration-fast) var(--ease-cinema),
+    color var(--duration-fast) var(--ease-cinema),
+    background-color var(--duration-fast) var(--ease-cinema);
+}
+
+.vs-ctrl-btn:hover:not(:disabled) {
+  border-color: var(--color-rule-active);
+  color: var(--color-ink-primary);
+}
+
+.vs-ctrl-btn.is-active {
+  border-color: var(--color-rule-active);
+  background-color: var(--color-bg-surface);
+  color: var(--color-ink-primary);
+}
+
+.vs-ctrl-btn.is-mark-on {
+  border-color: var(--color-accent-red);
+  color: var(--color-ink-primary);
+  background-color: var(--color-bg-surface);
+}
+
+.vs-ctrl-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.vs-scrub {
+  width: 100%;
+  accent-color: var(--color-accent-red);
+  cursor: pointer;
+}
+
+.vs-obs-panel {
+  padding: 12px 14px;
+  border-top: 1px solid var(--color-border-hairline);
+  background-color: var(--color-bg-canvas);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vs-obs-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--color-ink-secondary);
+}
+
+.vs-obs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.vs-obs-btn {
+  cursor: pointer;
+  text-align: left;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border-hairline);
+  background-color: var(--color-bg-deep);
+  color: var(--color-ink-muted);
+}
+
+.vs-obs-btn:hover {
+  border-color: var(--color-rule-active);
+  color: var(--color-ink-primary);
+}
+
+.vs-obs-btn.is-picked {
+  border-color: var(--color-rule-active);
+  background-color: var(--color-bg-surface);
+  color: var(--color-ink-primary);
+}
+
+/* Bottom Live Finding Strip */
+.vs-bottom-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 45;
+  background-color: rgba(0, 0, 0, 0.96);
+  border-top: 1px solid var(--color-border-hairline);
+}
+
+.vs-bottom-inner {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 12px var(--space-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.vs-finding-slots {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: 1;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.vs-finding-slot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border: 1px solid var(--color-border-hairline);
+  background-color: var(--color-bg-deep);
+  color: var(--color-ink-secondary);
+  min-width: 220px;
+}
+
+.vs-finding-slot.is-filled {
+  border-color: var(--color-rule-active);
+  color: var(--color-ink-primary);
+}
+
+.vs-slot-thumb {
+  width: 56px;
+  height: 32px;
+  object-fit: cover;
+  display: block;
+  flex-shrink: 0;
+}
+
+.vs-slot-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.vs-slot-meta {
+  color: var(--color-ink-secondary);
+}
+
+.vs-slot-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Scene 2: Interrogation Room */
+.vs-interrogation {
+  display: grid;
+  grid-template-columns: 360px minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.vs-portrait-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.vs-portrait-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  background-color: var(--color-bg-deep);
+  border: 1px solid var(--color-border-hairline);
+  overflow: hidden;
+}
+
+.vs-portrait-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 18%;
+  display: block;
+}
+
+.vs-portrait-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--color-ink-secondary);
+}
+
+.vs-portrait-name {
+  margin: 0;
+  color: var(--color-ink-primary);
+  font-weight: 500;
+}
+
+.vs-dialogue-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.vs-stage-box {
+  border: 1px solid var(--color-border-hairline);
+  background-color: var(--color-bg-deep);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 280px;
+}
+
+.vs-stage-box.is-reversal {
+  border-color: var(--color-accent-red);
+}
+
+.vs-q-line {
+  margin: 0;
+  color: var(--color-ink-secondary);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-border-hairline);
+}
+
+.vs-reply-line {
+  margin: 0;
+  color: var(--color-ink-primary);
+}
+
+.vs-demeanor {
+  margin: 0;
+  color: var(--color-ink-secondary);
+  border-left: 2px solid var(--color-border-hairline);
+  padding-left: 12px;
+}
+
+.vs-dialogue-actions {
+  margin-top: auto;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border-hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.vs-topics-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vs-topic-btn {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  text-align: left;
+  padding: 10px 14px;
+  background-color: var(--color-bg-deep);
+  border: 1px solid var(--color-border-hairline);
+  color: var(--color-ink-muted);
+}
+
+.vs-topic-btn:hover {
+  border-color: var(--color-rule-active);
+  color: var(--color-ink-primary);
+}
+
+.vs-topic-btn.is-active {
+  border-color: var(--color-rule-active);
+  background-color: var(--color-bg-surface);
+  color: var(--color-ink-primary);
+}
+
+.vs-topic-btn.is-new {
+  border-left: 2px solid var(--color-accent-red);
+}
+
+.vs-feedback-banner {
+  padding: 12px 14px;
+  border-left: 2px solid var(--color-accent-red);
+  background-color: var(--color-bg-surface);
+  color: var(--color-ink-primary);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.vs-feedback-banner.is-ok {
+  border-left-color: var(--color-ink-primary);
+}
+
+/* Evidence Tray Modal inside Interrogation */
+.vs-tray-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.vs-tray-card {
+  border: 1px solid var(--color-border-hairline);
+  background-color: var(--color-bg-deep);
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.vs-tray-card.is-selected {
+  border-color: var(--color-rule-active);
+  background-color: var(--color-bg-surface);
+}
+
+.vs-tray-card h4,
+.vs-tray-card p {
+  margin: 0;
+}
+
+.vs-tray-meta {
+  color: var(--color-ink-secondary);
+}
+
+/* Hints Drawer */
+.vs-hints-box {
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-hairline);
+  background-color: var(--color-bg-deep);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Completion / Transition Panel */
+.vs-transition-card {
+  padding: var(--space-4);
+  border: 1px solid var(--color-rule-active);
+  background-color: var(--color-bg-deep);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.vs-transition-tag {
+  margin: 0;
+  color: var(--color-accent-red);
+  font-weight: 500;
+}
+
+.vs-transition-title {
+  margin: 0;
+  font-weight: 400;
+  color: var(--color-ink-primary);
+}
+
+.vs-transition-body {
+  margin: 0;
+  color: var(--color-ink-muted);
+  max-width: 68ch;
+}
+
+@media (max-width: 1024px) {
+  .vs-cctv-grid,
+  .vs-interrogation,
+  .vs-tray-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .vs-obs-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .vs-bottom-inner {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

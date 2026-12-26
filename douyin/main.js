@@ -14,16 +14,31 @@ import {
   resolveSafeRegions,
   safeBox,
 } from './safe-layout.js';
+import { EDITION } from './edition.js';
 import { createScene as createFeedScene } from './scenes/feed.js';
 
 const ready = dy.deferFeedReady();
 const requestDetail = () => dy.enterDetail();
 
-const TITLE = '裂痕档案';
-const W = 720;
-const H = 1560;
+const IS_LANDSCAPE_DETAIL = EDITION === 'landscape';
+const TITLE = IS_LANDSCAPE_DETAIL ? '裂痕档案（横屏版）' : '裂痕档案';
+let W = 720;
+let H = 1560;
 const MIN_HIT = 88;
-const DESIGN_BOUNDS = { left: 0, top: 0, right: W, bottom: H };
+let DESIGN_BOUNDS = { left: 0, top: 0, right: W, bottom: H };
+
+function updateDesignSpace(sceneName) {
+  const nextW = sceneName === 'detail' && IS_LANDSCAPE_DETAIL ? 1560 : 720;
+  const nextH = sceneName === 'detail' && IS_LANDSCAPE_DETAIL ? 720 : 1560;
+  if (nextW === W && nextH === H) return false;
+  W = nextW;
+  H = nextH;
+  DESIGN_BOUNDS = { left: 0, top: 0, right: W, bottom: H };
+  view.scale = Math.min(canvas.width / W, canvas.height / H);
+  view.ox = (canvas.width - W * view.scale) / 2;
+  view.oy = (canvas.height - H * view.scale) / 2;
+  return true;
+}
 
 const canvas = document.createElement('canvas');
 document.body.appendChild(canvas);
@@ -110,8 +125,13 @@ let lastVibrateAt = 0;
 
 const app = {
   title: TITLE,
-  W,
-  H,
+  edition: EDITION,
+  get W() {
+    return W;
+  },
+  get H() {
+    return H;
+  },
   canvas,
   store,
   selfDrawnDetail: requestDetail !== null,
@@ -240,7 +260,8 @@ function switchScene(name) {
     invalidate();
   }
   wanted = name;
-  if (sceneChanged || !regions) {
+  const spaceChanged = updateDesignSpace(wanted);
+  if (sceneChanged || spaceChanged || !regions) {
     regions = computeRegions(wanted);
     box = layoutBox(regions, wanted);
   }
@@ -408,5 +429,8 @@ dy.onLifecycleChange(function (state) {
   }
   switchScene(state.scene ?? 'feed');
   if (readyCalled && state.type === 'show') setTimeout(prefetchDetailIfFeed, 0);
-  invalidate();
+  if (frameId === null) {
+    last = performance.now();
+    frameId = requestAnimationFrame(frame);
+  }
 });

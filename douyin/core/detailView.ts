@@ -97,6 +97,21 @@ import {
   getCharacterInterviewItemId,
   projectRelationshipGraph,
 } from '@/modules/workbench/relationships';
+import {
+  addExtractedClue,
+  archiveMatchedDeduction,
+  buildStageMissionBrief,
+  createCctvFrameMarkClue,
+  createExtractedClueFromOption,
+  deriveInvestigationCue,
+  getExtractedCluesForVersion,
+  getNeutralClueOptionsForVersion,
+  hasExtractedClueForVersion,
+  removeExtractedClue,
+  validateExtractedCluesForTrigger,
+  type ArchivedDeduction,
+  type ExtractedClue,
+} from '@/modules/investigation';
 import type {
   DeductionNoteKind,
   InvestigationWorkbenchState,
@@ -126,9 +141,12 @@ import {
 } from './mediaMap';
 import { DOUYIN_NOTE_KIND_LABELS, DOUYIN_PRESET_NOTE_TEMPLATES } from './notePresets';
 
+type DouyinSurface = 'desk' | WorkbenchMobileTab;
+
 const CCTV_INTERVAL_SEC = 1.6;
 const TAP_SLOP_DESIGN = 18;
-const TAB_ORDER: readonly WorkbenchMobileTab[] = [
+const TAB_ORDER: readonly DouyinSurface[] = [
+  'desk',
   'records',
   'reader',
   'comparison',
@@ -157,7 +175,7 @@ export interface DetailHostApp {
 }
 
 interface CctvUiState {
-  playing: boolean;
+  autoStepping: boolean;
   timer: number;
   frameIdx: number;
   zoom: 1 | 2 | 3;
@@ -200,7 +218,9 @@ export interface DetailController {
   render(ctx: CanvasRenderingContext2D): void;
   getState(): InvestigationWorkbenchState;
   getLocale(): Locale;
-  getActiveTab(): WorkbenchMobileTab;
+  getActiveTab(): DouyinSurface;
+  getExtractedClues(): Readonly<Record<string, readonly ExtractedClue[]>>;
+  getArchivedDeductions(): readonly ArchivedDeduction[];
   getHitIds(): readonly string[];
   tapHit(id: string): boolean;
   forceMediaError(src: string): void;
@@ -228,11 +248,22 @@ export function createDetailController(
   let lastNotice: string | null = null;
   let noticeTimer = 0;
   let portraitVariant: PortraitVariantUiState = { alex: 'public' };
-  const scrollByTab: Partial<Record<WorkbenchMobileTab, number>> = {};
+  let activeSurface: DouyinSurface = 'desk';
+  let extractedByVersion: Record<string, readonly ExtractedClue[]> = {};
+  let archivedDeductions: readonly ArchivedDeduction[] = [];
+  let archiveSeq = 0;
+  let recentStageAdvanced = false;
+  let pinBlockedNotice: string | null = null;
+  let clueRelevanceError: string | null = null;
+  const frameMarkMode: Record<'E03-A' | 'E03-B', boolean> = {
+    'E03-A': false,
+    'E03-B': false,
+  };
+  const scrollByTab: Partial<Record<DouyinSurface, number>> = {};
 
   const cctvState: Record<'E03-A' | 'E03-B', CctvUiState> = {
     'E03-A': {
-      playing: false,
+      autoStepping: false,
       timer: 0,
       frameIdx: 0,
       zoom: 1,
@@ -242,7 +273,7 @@ export function createDetailController(
       transcriptOpen: false,
     },
     'E03-B': {
-      playing: false,
+      autoStepping: false,
       timer: 0,
       frameIdx: 0,
       zoom: 1,
@@ -281,11 +312,51 @@ export function createDetailController(
     app?.invalidate();
   }
 
-  function switchTab(tab: WorkbenchMobileTab): void {
-    scrollByTab[state.mobileTab] = scrollY;
-    state = setMobileTab(state, tab);
+  function switchTab(tab: DouyinSurface): void {
+    scrollByTab[activeSurface] = scrollY;
+    activeSurface = tab;
+    if (tab !== 'desk') {
+      state = setMobileTab(state, tab);
+    }
+    if (tab === 'desk' || tab === 'reader' || tab === 'records') {
+      recentStageAdvanced = false;
+    }
+    pinBlockedNotice = null;
     scrollY = scrollByTab[tab] ?? 0;
     app?.invalidate();
+  }
+
+  function openEvidenceItem(itemId: string, versionId?: string): void {
+    scrollByTab[activeSurface] = scrollY;
+    state = selectEvidenceItem(
+      pack,
+      state,
+      itemId as Parameters<typeof selectEvidenceItem>[2],
+      versionId,
+    );
+    activeSurface = 'reader';
+    recentStageAdvanced = false;
+    pinBlockedNotice = null;
+    scrollY = 0;
+    app?.invalidate();
+  }
+
+  function isCitationArchivedReusable(itemId: string, versionId: string): boolean {
+    const key = versionKey(itemId, versionId);
+    return archivedDeductions.some((entry) =>
+      entry.citations.some((c) => versionKey(c.itemId, c.versionId) === key),
+    );
+  }
+
+  function isVersionExtractedOrReusable(itemId: string, versionId: string): boolean {
+    return (
+      hasExtractedClueForVersion(extractedByVersion, itemId, versionId) ||
+      isCitationArchivedReusable(itemId, versionId)
+    );
+  }
+
+  function totalExtractedClueCount(): number {
+    return Object.values(extractedByVersion).reduce((sum, list) => sum + list.length, 0);
   }
 
   function addHit(
@@ -304,27 +375,29 @@ export function createDetailController(
   }
 
   function activeCctvKey(): 'E03-A' | 'E03-B' | null {
-    if (state.mobileTab !== 'reader' || !state.selectedItemId) return null;
+    if (activeSurface !== 'reader' || !state.selectedItemId) return null;
     return isCctvItem(state.selectedItemId) ? state.selectedItemId : null;
   }
 
-  function getTabLabel(tab: WorkbenchMobileTab): string {
+  function getTabLabel(tab: DouyinSurface): string {
     const isZh = locale === 'zh-CN';
     switch (tab) {
+      case 'desk':
+        return isZh ? '调查' : 'Desk';
       case 'records':
         return isZh ? '档案' : 'Files';
       case 'reader':
         return isZh ? '阅卷' : 'Read';
       case 'comparison':
-        return isZh ? '比对' : 'Compare';
+        return isZh ? '比对' : 'Pair';
       case 'characters':
-        return isZh ? '人物' : 'People';
+        return isZh ? '人物' : 'Cast';
       case 'timeline':
         return isZh ? '时间' : 'Time';
       case 'notes':
-        return isZh ? '笔记' : 'Notes';
+        return isZh ? '笔记' : 'Note';
       case 'report':
-        return isZh ? '结案' : 'Report';
+        return isZh ? '结案' : 'End';
     }
   }
 
@@ -459,27 +532,28 @@ export function createDetailController(
 
     // Brand wordmark
     ctx.font = makeFont(24, 500, ff);
+    const brandText = isZh ? '裂痕档案' : 'CASE FRACTURE';
     ctx.fillStyle = PALETTE.inkPrimary;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText(isZh ? '裂痕档案' : 'CASE FRACTURE', left, top + barH / 2);
-
-    // Stage meta
-    if (stage) {
-      ctx.font = makeFont(14, 450, ff);
-      ctx.fillStyle = PALETTE.inkSecondary;
-      ctx.fillText(
-        `${isZh ? '阶段' : 'S'} ${stage.order}`,
-        left + (isZh ? 116 : 190),
-        top + barH / 2 + 1,
-      );
-    }
+    ctx.fillText(brandText, left, top + barH / 2);
+    const brandW = ctx.measureText(brandText).width;
 
     // Right inline text actions: 提示 | 指引 | 中/EN
     const btnW = 68;
     const langR: Rect = { x: left + width - btnW, y: top + 5, w: btnW, h: 44 };
     const guideR: Rect = { x: langR.x - btnW - 4, y: top + 5, w: btnW, h: 44 };
     const hintR: Rect = { x: guideR.x - btnW - 4, y: top + 5, w: btnW, h: 44 };
+
+    // Stage meta (only render when space permits without overlapping buttons)
+    if (stage) {
+      const stageX = left + brandW + 14;
+      if (stageX + 48 < hintR.x) {
+        ctx.font = makeFont(15, 450, ff);
+        ctx.fillStyle = PALETTE.inkSecondary;
+        ctx.fillText(`${isZh ? '阶段' : 'S'} ${stage.order}`, stageX, top + barH / 2 + 1);
+      }
+    }
     drawTextAction(ctx, hintR, isZh ? '提示' : 'Hint', ff, {
       active: hintsOpen,
       fontSize: 18,
@@ -530,24 +604,25 @@ export function createDetailController(
 
     drawHairline(ctx, left, top + barH, width, PALETTE.borderHairline);
 
-    // 7 underline nav tabs
+    // 8 underline nav tabs
     const tabY = top + barH + 2;
     const tabH = 52;
     const tabW = width / TAB_ORDER.length;
     TAB_ORDER.forEach((tab, idx) => {
       const r: Rect = { x: left + idx * tabW, y: tabY, w: tabW, h: tabH };
-      const active = state.mobileTab === tab;
+      const active = activeSurface === tab;
       const badge =
         tab === 'comparison' && state.pinnedItems.length > 0
-          ? ` ${state.pinnedItems.length}`
+          ? `${state.pinnedItems.length}`
           : tab === 'report' && state.closingReport.activeEnding
-            ? ' ●'
+            ? '●'
             : '';
       drawTextAction(ctx, r, `${getTabLabel(tab)}${badge}`, ff, {
         active,
-        fontSize: 17,
+        fontSize: 15,
         underline: true,
         underlineColor: PALETTE.accentRed,
+        paddingX: 2,
       });
       addHit(stickyHits, `tab:${tab}`, r, () => switchTab(tab), true);
     });
@@ -823,7 +898,8 @@ export function createDetailController(
     );
     addHit(hits, 'opening:next', ctaRect, () => {
       if (isLast) {
-        state = dismissOpening(state);
+        state = skipWorkbenchTutorial(dismissOpening(state));
+        activeSurface = 'desk';
       } else {
         state = setOpeningBeat(state, beat + 1);
       }
@@ -838,7 +914,8 @@ export function createDetailController(
       fontSize: 18,
     });
     addHit(hits, 'opening:skip', skipR, () => {
-      state = dismissOpening(state);
+      state = skipWorkbenchTutorial(dismissOpening(state));
+      activeSurface = 'desk';
       scrollY = 0;
       app?.invalidate();
     });
@@ -854,6 +931,257 @@ export function createDetailController(
         app?.invalidate();
       });
     }
+
+    return curY + 72;
+  }
+
+  function drawLiveCue(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    w: number,
+    activeItemIsExtracted: boolean,
+  ): number {
+    const ff = fontFamily();
+    const cue = deriveInvestigationCue({
+      pinnedCount: state.pinnedItems.length,
+      extractedCount: totalExtractedClueCount(),
+      activeItemIsExtracted,
+      isInspectingEvidence: activeSurface === 'reader' || activeSurface === 'records',
+      archivedCount: archivedDeductions.length,
+      deductionOpen: activeSurface === 'comparison',
+      recentStageAdvanced,
+    });
+    const fullLine = `${pick(cue.prefix)} · ${pick(cue.text)}`;
+    const lines = wrapText(ctx, fullLine, w - 24, makeFont(15, 450, ff));
+    const h = Math.max(44, lines.length * 22 + 16);
+    ctx.fillStyle = cue.isTransition ? PALETTE.bgSurface : PALETTE.bgDeep;
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = cue.isTransition ? PALETTE.accentRed : PALETTE.ruleActive;
+    ctx.fillRect(x, y, 2, h);
+    drawTextLines(
+      ctx,
+      lines,
+      x + 12,
+      y + 8,
+      22,
+      cue.isTransition ? PALETTE.inkPrimary : PALETTE.inkMuted,
+      makeFont(15, 450, ff),
+    );
+    return y + h + 12;
+  }
+
+  function renderDeskTab(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    w: number,
+  ): number {
+    const ff = fontFamily();
+    const isZh = locale === 'zh-CN';
+    const stage = getCurrentStage(pack, state.progress);
+    const brief = buildStageMissionBrief(state.progress, state.readItemIds);
+    const allPkgs = getVisibleEvidencePackages(pack, state.progress);
+    const totalVisible = allPkgs.reduce((sum, entry) => sum + entry.items.length, 0);
+
+    let curY = y + 12;
+    curY = drawLiveCue(ctx, x, curY, w, false);
+
+    // Stage mission brief (neutral, zero spoiled priority badges)
+    curY = drawTextLines(
+      ctx,
+      [
+        `${stage ? pick(stage.title) : brief.stageId} · ${isZh ? '当前需要解决的问题' : 'QUESTION TO SOLVE'}`,
+      ],
+      x,
+      curY,
+      22,
+      PALETTE.inkSecondary,
+      makeFont(14, 500, ff),
+    );
+    curY = drawTextLines(
+      ctx,
+      wrapText(ctx, pick(brief.question), w, makeFont(26, 400, ff)),
+      x,
+      curY + 6,
+      34,
+      PALETTE.inkPrimary,
+      makeFont(26, 400, ff),
+    );
+    curY = drawTextLines(
+      ctx,
+      wrapText(ctx, pick(brief.context), w, makeFont(16, 400, ff)),
+      x,
+      curY + 8,
+      24,
+      PALETTE.inkMuted,
+      makeFont(16, 400, ff),
+    );
+    curY += 14;
+    drawHairline(ctx, x, curY, w);
+    curY += 14;
+
+    // Leads header + Library link
+    curY = drawTextLines(
+      ctx,
+      [isZh ? '可执行调查行动' : 'AVAILABLE ACTIONS'],
+      x,
+      curY,
+      22,
+      PALETTE.inkSecondary,
+      makeFont(14, 500, ff),
+    );
+    const libR: Rect = { x: x + w - 220, y: curY - 26, w: 220, h: 42 };
+    drawTextAction(
+      ctx,
+      libR,
+      isZh ? `全部档案 (${totalVisible}) →` : `Full Library (${totalVisible}) →`,
+      ff,
+      { align: 'right', bright: true, fontSize: 15 },
+    );
+    addHit(hits, 'desk:open-library', libR, () => switchTab('records'));
+    curY += 10;
+
+    for (const lead of brief.leads) {
+      const startY = curY;
+      const media = getDouyinRecordMedia(lead.itemId);
+      const descLines = wrapText(ctx, pick(lead.desc), w - 138, makeFont(15, 400, ff));
+      const rowH = Math.max(108, 66 + descLines.length * 21);
+      ctx.fillStyle = PALETTE.bgDeep;
+      ctx.fillRect(x, startY, w, rowH);
+      ctx.strokeStyle = PALETTE.borderHairline;
+      ctx.strokeRect(x + 0.5, startY + 0.5, w - 1, rowH - 1);
+
+      const thumbR: Rect = { x: x + 10, y: startY + 14, w: 108, h: 66 };
+      drawMediaPlate(ctx, thumbR, media.src, '', `desk-thumb:${lead.itemId}`, true);
+
+      const tx = thumbR.x + thumbR.w + 14;
+      const tw = w - (tx - x) - 10;
+      ctx.font = makeFont(13, 500, ff);
+      ctx.fillStyle = lead.isDone ? PALETTE.inkMuted : PALETTE.inkSecondary;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(
+        `${lead.indexLabel} · ${lead.itemId} · ${lead.isDone ? (isZh ? '已查阅' : 'Reviewed') : isZh ? '待查阅' : 'Open'}`,
+        tx,
+        startY + 12,
+      );
+      drawTextLines(
+        ctx,
+        wrapText(ctx, pick(lead.title), tw, makeFont(19, 500, ff)).slice(0, 1),
+        tx,
+        startY + 32,
+        24,
+        PALETTE.inkPrimary,
+        makeFont(19, 500, ff),
+      );
+      drawTextLines(
+        ctx,
+        descLines,
+        tx,
+        startY + 58,
+        21,
+        PALETTE.inkMuted,
+        makeFont(15, 400, ff),
+      );
+      addHit(hits, `desk:lead:${lead.itemId}`, { x, y: startY, w, h: rowH }, () =>
+        openEvidenceItem(lead.itemId),
+      );
+      curY += rowH + 10;
+    }
+
+    // Archived Findings section
+    if (archivedDeductions.length > 0) {
+      curY += 10;
+      drawHairline(ctx, x, curY, w);
+      curY += 12;
+      curY = drawTextLines(
+        ctx,
+        [
+          isZh
+            ? `已归档推理 (${archivedDeductions.length})`
+            : `ARCHIVED FINDINGS (${archivedDeductions.length})`,
+        ],
+        x,
+        curY,
+        24,
+        PALETTE.inkSecondary,
+        makeFont(15, 500, ff),
+      );
+      curY += 6;
+      for (const entry of archivedDeductions) {
+        const cardStart = curY;
+        curY = drawTextLines(
+          ctx,
+          [
+            `${entry.triggerId} · ${entry.citations.map((c) => `${c.itemId}@${c.versionId}`).join(' + ')}`,
+          ],
+          x + 12,
+          curY + 10,
+          20,
+          PALETTE.inkSecondary,
+          makeFont(14, 500, ff),
+        );
+        curY = drawTextLines(
+          ctx,
+          wrapText(ctx, pick(entry.conclusion), w - 24, makeFont(16, 400, ff)),
+          x + 12,
+          curY + 4,
+          23,
+          PALETTE.inkPrimary,
+          makeFont(16, 400, ff),
+        );
+        let bx = x + 12;
+        for (const cit of entry.citations) {
+          const cr: Rect = { x: bx, y: curY + 6, w: 152, h: 40 };
+          drawTextAction(
+            ctx,
+            cr,
+            isZh
+              ? `回查 ${cit.itemId} ${cit.versionId}`
+              : `Revisit ${cit.itemId} ${cit.versionId}`,
+            ff,
+            { align: 'left', bright: true, fontSize: 15 },
+          );
+          addHit(
+            hits,
+            `desk:revisit:${entry.triggerId}:${cit.itemId}:${cit.versionId}`,
+            cr,
+            () => openEvidenceItem(cit.itemId, cit.versionId),
+          );
+          bx += 160;
+        }
+        curY += 52;
+        ctx.strokeStyle = PALETTE.borderHairline;
+        ctx.strokeRect(x + 0.5, cardStart + 0.5, w - 1, curY - cardStart - 1);
+        ctx.fillStyle = PALETTE.ruleActive;
+        ctx.fillRect(x, cardStart, 2, curY - cardStart);
+        curY += 10;
+      }
+    }
+
+    // Bottom quick status & links
+    curY += 10;
+    drawHairline(ctx, x, curY, w);
+    curY += 12;
+    const goPairR: Rect = { x, y: curY, w: Math.floor((w - 16) / 3), h: 48 };
+    const goTimeR: Rect = { x: goPairR.x + goPairR.w + 8, y: curY, w: goPairR.w, h: 48 };
+    const goEndR: Rect = { x: goTimeR.x + goTimeR.w + 8, y: curY, w: goPairR.w, h: 48 };
+    drawTextAction(
+      ctx,
+      goPairR,
+      `${isZh ? '检验台' : 'Dock'} ${state.pinnedItems.length}/2`,
+      ff,
+      { bright: state.pinnedItems.length === 2, fontSize: 16 },
+    );
+    drawTextAction(ctx, goTimeR, isZh ? '时间线' : 'Timeline', ff, { fontSize: 16 });
+    drawTextAction(ctx, goEndR, isZh ? '结案报告 →' : 'Report →', ff, {
+      bright: true,
+      fontSize: 16,
+    });
+    addHit(hits, 'desk:go-compare', goPairR, () => switchTab('comparison'));
+    addHit(hits, 'desk:go-timeline', goTimeR, () => switchTab('timeline'));
+    addHit(hits, 'desk:go-report', goEndR, () => switchTab('report'));
 
     return curY + 72;
   }
@@ -1012,11 +1340,7 @@ export function createDetailController(
           makeFont(19, isSelected ? 500 : 400, ff),
         );
 
-        addHit(hits, `record:${item.id}`, rowR, () => {
-          state = selectEvidenceItem(pack, state, item.id);
-          scrollY = 0;
-          app?.invalidate();
-        });
+        addHit(hits, `record:${item.id}`, rowR, () => openEvidenceItem(item.id));
 
         curY += rowH;
         drawHairline(ctx, x, curY, w);
@@ -1043,7 +1367,7 @@ export function createDetailController(
     x: number,
     y: number,
     w: number,
-  ): number {
+  ): { endY: number; hasLoadError: boolean } {
     const ff = fontFamily();
     const isZh = locale === 'zh-CN';
     const m = msg();
@@ -1052,34 +1376,58 @@ export function createDetailController(
     const frame = spec.keyframes[ui.frameIdx] ?? spec.keyframes[0]!;
     const otherId: 'E03-A' | 'E03-B' = feedId === 'E03-A' ? 'E03-B' : 'E03-A';
     const otherUnlocked = state.progress.unlockedItemIds.includes(otherId);
+    const otherSpec = DOUYIN_CCTV_SPECS[otherId];
+    const otherFrame =
+      otherSpec.keyframes[cctvState[otherId].frameIdx] ?? otherSpec.keyframes[0]!;
+
+    const mainFailed = imageCache.get(frame.src).status === 'error';
+    const compareOtherFailed =
+      ui.compareMode &&
+      otherUnlocked &&
+      imageCache.get(otherFrame.src).status === 'error';
+    const hasLoadError = mainFailed || compareOtherFailed;
 
     let curY = y;
-    const modeLabel = spec.isHistorical ? m.cctvModeKeyframesLabel : m.cctvModeVideoLabel;
-    ctx.font = makeFont(14, 500, ff);
-    ctx.fillStyle = PALETTE.inkMuted;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    ctx.fillText(
-      `${spec.cameraCode} · ${modeLabel} · ${frame.indexLabel}/0${spec.keyframes.length}`,
+    const modeLabel = spec.isHistorical
+      ? isZh
+        ? '历史监控关键帧序列（非连续录像）'
+        : 'Historical Keyframes (Still Sequence)'
+      : isZh
+        ? '案发监控关键帧序列（非连续录像）'
+        : 'Incident Keyframes (Still Sequence)';
+    curY = drawTextLines(
+      ctx,
+      wrapText(
+        ctx,
+        `${spec.cameraCode} · ${modeLabel} · ${frame.indexLabel}/0${spec.keyframes.length}`,
+        w,
+        makeFont(15, 500, ff),
+      ),
       x,
       curY,
+      22,
+      PALETTE.inkMuted,
+      makeFont(15, 500, ff),
     );
-    curY += 24;
+    curY += 6;
 
     if (ui.compareMode && otherUnlocked) {
-      const otherSpec = DOUYIN_CCTV_SPECS[otherId];
-      const otherFrame =
-        otherSpec.keyframes[cctvState[otherId].frameIdx] ?? otherSpec.keyframes[0]!;
       const colW = Math.floor((w - 8) / 2);
       const colH = Math.round(colW * 0.62);
       const r1: Rect = { x, y: curY, w: colW, h: colH };
       const r2: Rect = { x: x + colW + 8, y: curY, w: colW, h: colH };
       cctvViewportRect = null;
+      const cap1 = spec.isHistorical
+        ? `${feedId} · ${isZh ? '未记录时刻' : 'Unrecorded'} #${frame.indexLabel}`
+        : `${feedId} · ${isZh ? '关键帧' : 'Frame'} #${frame.indexLabel}`;
+      const cap2 = otherSpec.isHistorical
+        ? `${otherId} · ${isZh ? '未记录时刻' : 'Unrecorded'} #${otherFrame.indexLabel}`
+        : `${otherId} · ${isZh ? '关键帧' : 'Frame'} #${otherFrame.indexLabel}`;
       drawMediaPlate(
         ctx,
         r1,
         frame.src,
-        `${feedId} · #${frame.indexLabel}`,
+        cap1,
         `cctv:${feedId}:cmp1`,
         false,
         ui.zoom,
@@ -1090,7 +1438,7 @@ export function createDetailController(
         ctx,
         r2,
         otherFrame.src,
-        `${otherId} · #${otherFrame.indexLabel}`,
+        cap2,
         `cctv:${otherId}:cmp2`,
         false,
         1,
@@ -1102,7 +1450,9 @@ export function createDetailController(
       const vh = Math.round(w * 0.5625);
       const vr: Rect = { x, y: curY, w, h: vh };
       cctvViewportRect = vr;
-      const cap = `${spec.isHistorical ? m.cctvTimestampHistorical : m.cctvTimestampIncident} · #${frame.indexLabel} · ${ui.zoom}×`;
+      const cap = spec.isHistorical
+        ? `${m.cctvTimestampHistorical} · #${frame.indexLabel} · ${ui.zoom}×`
+        : `${m.cctvTimestampIncident} · ${isZh ? '关键帧' : 'Frame'} #${frame.indexLabel} · ${ui.zoom}×`;
       drawMediaPlate(
         ctx,
         vr,
@@ -1114,31 +1464,65 @@ export function createDetailController(
         ui.panX,
         ui.panY,
       );
+      // Draw spatial frame-mark reticles ONLY for the currently active keyframe!
+      const activeVerId =
+        state.selectedVersionByItem[feedId] ??
+        pack.evidenceItems.find((e) => e.id === feedId)?.versions[0]?.versionId ??
+        'v1';
+      const clues = getExtractedCluesForVersion(extractedByVersion, feedId, activeVerId);
+      for (const c of clues) {
+        if (
+          c.sourceKind === 'cctv_frame_mark' &&
+          c.framePoint &&
+          (c.framePoint.frameIndex === ui.frameIdx || c.framePoint.frameId === frame.id)
+        ) {
+          const mx = vr.x + c.framePoint.x * vr.w;
+          const my = vr.y + c.framePoint.y * vr.h;
+          ctx.strokeStyle = PALETTE.accentRed;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(mx - 10, my - 10, 20, 20);
+        }
+      }
+      if (frameMarkMode[feedId]) {
+        ctx.strokeStyle = PALETTE.accentRed;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(vr.x + 1, vr.y + 1, vr.w - 2, vr.h - 2);
+      }
       curY += vh + 10;
     }
 
-    // Playback / frame / zoom / compare controls (all >= 48px high)
+    // E03-B MUST have NO play/pause/autoplay (frame-by-frame only).
+    // E03-A clearly labels stepping as Auto Step (not continuous video playback).
     const controls: Array<{
       id: string;
       label: string;
       active?: boolean;
       onTap: () => void;
-    }> = [
-      {
-        id: `cctv:play:${feedId}`,
-        label: ui.playing ? m.cctvPauseAction : m.cctvPlayAction,
-        active: ui.playing,
+    }> = [];
+    if (!spec.isHistorical) {
+      controls.push({
+        id: `cctv:step:${feedId}`,
+        label: ui.autoStepping
+          ? isZh
+            ? '暂停翻帧'
+            : 'Pause'
+          : isZh
+            ? '自动翻帧'
+            : 'Auto Step',
+        active: ui.autoStepping,
         onTap: () => {
-          ui.playing = !ui.playing;
+          ui.autoStepping = !ui.autoStepping;
           ui.timer = 0;
           app?.invalidate();
         },
-      },
+      });
+    }
+    controls.push(
       {
         id: `cctv:prev:${feedId}`,
         label: m.cctvPrevFrameAction,
         onTap: () => {
-          ui.playing = false;
+          ui.autoStepping = false;
           ui.frameIdx = (ui.frameIdx - 1 + spec.keyframes.length) % spec.keyframes.length;
           app?.invalidate();
         },
@@ -1147,7 +1531,7 @@ export function createDetailController(
         id: `cctv:next:${feedId}`,
         label: m.cctvNextFrameAction,
         onTap: () => {
-          ui.playing = false;
+          ui.autoStepping = false;
           ui.frameIdx = (ui.frameIdx + 1) % spec.keyframes.length;
           app?.invalidate();
         },
@@ -1163,7 +1547,7 @@ export function createDetailController(
           app?.invalidate();
         },
       },
-    ];
+    );
     if (otherUnlocked) {
       controls.push({
         id: `cctv:compare:${feedId}`,
@@ -1210,59 +1594,56 @@ export function createDetailController(
         underlineColor: PALETTE.accentRed,
       });
       addHit(hits, `cctv:frame:${feedId}:${i}`, fr, () => {
-        ui.playing = false;
+        ui.autoStepping = false;
         ui.frameIdx = i;
         app?.invalidate();
       });
     });
-    curY += 50;
+    curY += 52;
 
-    // Non-spoiler disclaimer + caption toggle
+    // Honest non-spoiler disclaimer (zero video pretense, zero fabricated historical timestamps)
     const disc = spec.isHistorical
-      ? m.cctvDurationDisclaimerHistorical
-      : m.cctvDurationDisclaimerIncident;
+      ? isZh
+        ? '归档仅留存 4 张历史关键帧，非连续录像，未记录精确时刻，仅支持逐帧查阅。放大后可拖动查看局部细节。'
+        : 'Archive retains 4 historical keyframes only—not continuous video, with no exact recorded timestamp. Frame-by-frame review only. Drag when zoomed.'
+      : isZh
+        ? '抖音版以 4 张案发当晚监控关键帧序列呈现（非连续录像），截取自约 21:10；访客全程停留时间（21:10—21:17）见校对时间日志 E03-C。放大后可拖动查看细节。'
+        : 'Douyin edition presents 4 incident-night CCTV keyframes (still sequence, not continuous video) excerpted around ~21:10; see E03-C for total stay (21:10–21:17). Drag when zoomed.';
     curY = drawTextLines(
       ctx,
-      wrapText(ctx, disc, w, makeFont(14, 450, ff)),
+      wrapText(ctx, disc, w, makeFont(15, 450, ff)),
       x,
       curY,
-      20,
+      22,
       PALETTE.inkSecondary,
-      makeFont(14, 450, ff),
+      makeFont(15, 450, ff),
     );
-    const transR: Rect = { x, y: curY + 6, w: w, h: 44 };
-    drawTextAction(
-      ctx,
-      transR,
-      ui.transcriptOpen ? m.cctvTranscriptHideAction : m.cctvTranscriptShowAction,
-      ff,
-      { align: 'left', bright: ui.transcriptOpen, fontSize: 16 },
-    );
-    addHit(hits, `cctv:transcript:${feedId}`, transR, () => {
-      ui.transcriptOpen = !ui.transcriptOpen;
-      app?.invalidate();
-    });
-    curY += 48;
 
-    if (ui.transcriptOpen) {
+    if (hasLoadError) {
+      curY += 8;
+      const errStartY = curY;
       curY = drawTextLines(
         ctx,
         wrapText(
           ctx,
-          `${m.cctvTranscriptNotice}\n${pick(frame.alt)}`,
-          w - 16,
-          makeFont(15, 450, ff),
+          isZh
+            ? '关键帧图像加载失败，已自动展开完整等效证据，仍可在上方点击「重试加载」。'
+            : 'Keyframe image failed to load. Full equivalent evidence is expanded automatically; retry remains available above.',
+          w - 24,
+          makeFont(16, 500, ff),
         ),
-        x + 8,
-        curY + 4,
-        22,
-        PALETTE.inkMuted,
-        makeFont(15, 450, ff),
+        x + 12,
+        curY + 10,
+        24,
+        PALETTE.accentRed,
+        makeFont(16, 500, ff),
       );
-      curY += 8;
+      curY += 10;
+      ctx.strokeStyle = PALETTE.accentRed;
+      ctx.strokeRect(x + 0.5, errStartY + 0.5, w - 1, curY - errStartY - 1);
     }
 
-    return curY + 10;
+    return { endY: curY + 12, hasLoadError };
   }
 
   function renderInterviewSection(
@@ -1518,12 +1899,40 @@ export function createDetailController(
       : null;
 
     let curY = y + 14;
-    const backR: Rect = { x, y: curY, w: 180, h: 42 };
-    drawTextAction(ctx, backR, `← ${m.readerBackToList}`, ff, {
+    const isItemExtracted = isVersionExtractedOrReusable(
+      detail.item.id,
+      version.versionId,
+    );
+    curY = drawLiveCue(ctx, x, curY, w, isItemExtracted);
+
+    const backR: Rect = { x, y: curY, w: 156, h: 42 };
+    drawTextAction(ctx, backR, isZh ? '← 返回调查台' : '← Back to Desk', ff, {
       align: 'left',
+      bright: true,
       fontSize: 16,
     });
-    addHit(hits, 'reader:back', backR, () => switchTab('records'));
+    addHit(hits, 'reader:back', backR, () => switchTab('desk'));
+
+    if (detail.item.id.startsWith('E03')) {
+      const siblings: readonly ('E03-A' | 'E03-B' | 'E03-C')[] = [
+        'E03-A',
+        'E03-B',
+        'E03-C',
+      ];
+      let sx = x + w - 216;
+      for (const sid of siblings) {
+        if (!state.progress.unlockedItemIds.includes(sid)) continue;
+        const sr: Rect = { x: sx, y: curY, w: 68, h: 42 };
+        drawTextAction(ctx, sr, sid, ff, {
+          active: detail.item.id === sid,
+          underline: detail.item.id === sid,
+          fontSize: 14,
+          paddingX: 2,
+        });
+        addHit(hits, `reader:sib:${sid}`, sr, () => openEvidenceItem(sid));
+        sx += 72;
+      }
+    }
     curY += 46;
 
     // Metadata line
@@ -1550,17 +1959,25 @@ export function createDetailController(
     curY += 8;
 
     // Media area: CCTV sequence, Floorplan schematic, or Portrait/Atmospheric plate
-    if (isCctvItem(detail.item.id)) {
-      curY = renderCctvBlock(ctx, detail.item.id, x, curY, w);
+    const isCctv = isCctvItem(detail.item.id);
+    let cctvLoadError = false;
+    if (isCctv) {
+      const cctvRes = renderCctvBlock(
+        ctx,
+        detail.item.id as 'E03-A' | 'E03-B',
+        x,
+        curY,
+        w,
+      );
+      curY = cctvRes.endY;
+      cctvLoadError = cctvRes.hasLoadError;
     } else if (detail.item.id === 'E01-B') {
       const fpR: Rect = { x, y: curY, w, h: Math.round(w * 0.56) };
       const hotspots = drawFloorplanSchematic(ctx, fpR, detail.item.id, ff, locale);
       for (const hs of hotspots) {
         addHit(hits, `floorplan:${hs.itemId}`, hs.rect, () => {
           if (state.progress.unlockedItemIds.includes(hs.itemId)) {
-            state = selectEvidenceItem(pack, state, hs.itemId);
-            scrollY = 0;
-            app?.invalidate();
+            openEvidenceItem(hs.itemId);
           } else {
             showNotice(
               isZh
@@ -1661,7 +2078,179 @@ export function createDetailController(
       }
     }
 
-    // Pin / Unpin / Replace action
+    // Active Observation & Clue Extraction block (must extract >=1 concrete clue before docking fresh versions)
+    const activeClues = getExtractedCluesForVersion(
+      extractedByVersion,
+      detail.item.id,
+      version.versionId,
+    );
+    const neutralOptions = getNeutralClueOptionsForVersion(detail.item, version);
+    const isReusable = isCitationArchivedReusable(detail.item.id, version.versionId);
+    const canDockNow = activeClues.length > 0 || isReusable;
+
+    const extStartY = curY;
+    curY += 12;
+    curY = drawTextLines(
+      ctx,
+      [
+        isZh
+          ? `线索提取 · ${detail.item.code} ${version.versionId}（已提取 ${activeClues.length}）`
+          : `Extract Clues · ${detail.item.code} ${version.versionId} (${activeClues.length})`,
+      ],
+      x + 12,
+      curY,
+      24,
+      PALETTE.inkPrimary,
+      makeFont(17, 500, ff),
+    );
+    curY = drawTextLines(
+      ctx,
+      wrapText(
+        ctx,
+        isCctv
+          ? isZh
+            ? '可开启画面标记点选关键帧位置，或直接选择下方中性观察项。'
+            : 'Enable frame marking to tap a spot, or choose a neutral observation option below.'
+          : isZh
+            ? '点选具体字段、日志行或核心摘录，提取后即可加入检验台。'
+            : 'Select a concrete field, log row, or statement excerpt before docking.',
+        w - 24,
+        makeFont(14, 450, ff),
+      ),
+      x + 12,
+      curY + 4,
+      20,
+      PALETTE.inkSecondary,
+      makeFont(14, 450, ff),
+    );
+    curY += 8;
+
+    if (isCctv) {
+      const fId = detail.item.id as 'E03-A' | 'E03-B';
+      const fSpec = DOUYIN_CCTV_SPECS[fId];
+      const fIdx = cctvState[fId].frameIdx;
+      const curFrame = fSpec.keyframes[fIdx] ?? fSpec.keyframes[0]!;
+      const curTimeNote = fSpec.isHistorical
+        ? isZh
+          ? `帧 ${curFrame.indexLabel} · 未记录时刻`
+          : `#${curFrame.indexLabel} · Time unrecorded`
+        : isZh
+          ? `帧 ${curFrame.indexLabel} · ${curFrame.timeSeconds !== null ? `约 00:0${Math.floor(curFrame.timeSeconds)}` : ''}`
+          : `#${curFrame.indexLabel}`;
+      const fmR: Rect = { x: x + 12, y: curY, w: w - 24, h: 42 };
+      ctx.fillStyle = frameMarkMode[fId] ? PALETTE.bgSurface : PALETTE.bgCanvas;
+      ctx.fillRect(fmR.x, fmR.y, fmR.w, fmR.h);
+      ctx.strokeStyle = frameMarkMode[fId] ? PALETTE.accentRed : PALETTE.borderHairline;
+      ctx.strokeRect(fmR.x + 0.5, fmR.y + 0.5, fmR.w - 1, fmR.h - 1);
+      drawTextAction(
+        ctx,
+        fmR,
+        frameMarkMode[fId]
+          ? isZh
+            ? `■ 标记中（${curTimeNote} · 轻点上方画面）`
+            : `■ Marking (${curTimeNote} · tap frame)`
+          : isZh
+            ? `□ 在当前画面标记细节（${curTimeNote}）`
+            : `□ Mark Active Frame (${curTimeNote})`,
+        ff,
+        { active: frameMarkMode[fId], bright: true, fontSize: 14 },
+      );
+      addHit(hits, `cctv:mark-mode:${fId}`, fmR, () => {
+        frameMarkMode[fId] = !frameMarkMode[fId];
+        app?.invalidate();
+      });
+      curY += 50;
+
+      // Show removable spatial frame-mark clues bound to their exact keyframes
+      const markClues = activeClues.filter((c) => c.sourceKind === 'cctv_frame_mark');
+      for (const mc of markClues) {
+        const mr: Rect = { x: x + 12, y: curY, w: w - 24, h: 36 };
+        drawTextAction(ctx, mr, `× ${pick(mc.label)}`, ff, {
+          align: 'left',
+          bright: true,
+          fontSize: 14,
+        });
+        addHit(
+          hits,
+          `clue:del:${detail.item.id}:${version.versionId}:${mc.id}`,
+          mr,
+          () => {
+            clueRelevanceError = null;
+            extractedByVersion = removeExtractedClue(
+              extractedByVersion,
+              detail.item.id,
+              version.versionId,
+              mc.id,
+            );
+            app?.invalidate();
+          },
+        );
+        curY += 38;
+      }
+    }
+
+    for (const opt of neutralOptions) {
+      const active = activeClues.some((c) => c.id === opt.id);
+      const optLabel = `${active ? '■ ' : '□ '}${pick(opt.label)}`;
+      const optLines = wrapText(ctx, optLabel, w - 44, makeFont(15, 500, ff));
+      const optH = Math.max(46, optLines.length * 20 + 18);
+      const optR: Rect = { x: x + 12, y: curY, w: w - 24, h: optH };
+      ctx.fillStyle = active ? PALETTE.bgSurface : PALETTE.bgCanvas;
+      ctx.fillRect(optR.x, optR.y, optR.w, optR.h);
+      ctx.strokeStyle = active ? PALETTE.ruleActive : PALETTE.borderHairline;
+      ctx.strokeRect(optR.x + 0.5, optR.y + 0.5, optR.w - 1, optR.h - 1);
+      drawTextLines(
+        ctx,
+        optLines,
+        optR.x + 10,
+        optR.y + 9,
+        20,
+        active ? PALETTE.inkPrimary : PALETTE.inkMuted,
+        makeFont(15, 500, ff),
+      );
+      addHit(
+        hits,
+        `clue:opt:${detail.item.id}:${version.versionId}:${opt.id}`,
+        optR,
+        () => {
+          pinBlockedNotice = null;
+          if (active) {
+            extractedByVersion = removeExtractedClue(
+              extractedByVersion,
+              detail.item.id,
+              version.versionId,
+              opt.id,
+            );
+          } else {
+            extractedByVersion = addExtractedClue(
+              extractedByVersion,
+              createExtractedClueFromOption(detail.item.id, version.versionId, opt),
+            );
+          }
+          app?.invalidate();
+        },
+      );
+      curY += optH + 6;
+    }
+
+    if (pinBlockedNotice) {
+      curY = drawTextLines(
+        ctx,
+        wrapText(ctx, pinBlockedNotice, w - 24, makeFont(14, 500, ff)),
+        x + 12,
+        curY + 4,
+        20,
+        PALETTE.accentRed,
+        makeFont(14, 500, ff),
+      );
+      curY += 6;
+    }
+    curY += 8;
+    ctx.strokeStyle = PALETTE.borderHairline;
+    ctx.strokeRect(x + 0.5, extStartY + 0.5, w - 1, curY - extStartY - 1);
+    curY += 12;
+
+    // Pin / Unpin / Replace action (gated by active clue extraction for fresh versions)
     const exactPinned = state.pinnedItems.some(
       (p) => p.itemId === detail.item.id && p.versionId === version.versionId,
     );
@@ -1670,24 +2259,37 @@ export function createDetailController(
     );
     const pinLabel = exactPinned
       ? `${m.readerUnpinAction} (${detail.item.code} ${version.versionId})`
-      : `${m.readerPinAction} (${detail.item.code} ${version.versionId})`;
+      : `${isZh ? '放入检验台' : 'Add to Dock'} (${detail.item.code} ${version.versionId})`;
     const pinR: Rect = { x, y: curY, w, h: 52 };
     ctx.fillStyle = exactPinned ? PALETTE.bgSurface : PALETTE.bgCanvas;
     ctx.fillRect(pinR.x, pinR.y, pinR.w, pinR.h);
-    ctx.strokeStyle = exactPinned ? PALETTE.accentRed : PALETTE.ruleActive;
+    ctx.strokeStyle = exactPinned
+      ? PALETTE.accentRed
+      : canDockNow
+        ? PALETTE.ruleActive
+        : PALETTE.borderHairline;
     ctx.strokeRect(pinR.x + 0.5, pinR.y + 0.5, pinR.w - 1, pinR.h - 1);
     drawTextAction(ctx, pinR, pinLabel, ff, {
-      bright: true,
+      bright: exactPinned || canDockNow,
       accent: exactPinned,
       fontSize: 18,
     });
     addHit(hits, `pin:toggle:${detail.item.id}:${version.versionId}`, pinR, () => {
+      if (!exactPinned && !canDockNow) {
+        pinBlockedNotice = isZh
+          ? '请先在上方提取至少 1 处具体观察线索，再放入检验台。'
+          : 'Extract at least 1 concrete observation clue above before docking.';
+        showNotice(pinBlockedNotice);
+        app?.invalidate();
+        return;
+      }
+      pinBlockedNotice = null;
       const res = togglePinEvidence(pack, state, detail.item.id, version.versionId);
       state = res.state;
       if (res.status === 'pinned') {
-        showNotice(isZh ? '已固定至比对栏' : 'Pinned to Compare');
+        showNotice(isZh ? '已放入检验台' : 'Added to Dock');
       } else if (res.status === 'unpinned') {
-        showNotice(isZh ? '已移出比对栏' : 'Removed from Compare');
+        showNotice(isZh ? '已移出检验台' : 'Removed from Dock');
       } else if (res.status === 'full') {
         showNotice(m.readerPinFullHint);
       } else if (res.status === 'same_item_other_version') {
@@ -1707,6 +2309,15 @@ export function createDetailController(
         { align: 'left', accent: true, fontSize: 17 },
       );
       addHit(hits, `pin:replace:${detail.item.id}:${version.versionId}`, repR, () => {
+        if (!canDockNow) {
+          pinBlockedNotice = isZh
+            ? '请先提取此版本的至少 1 处线索，再替换检验台引用。'
+            : 'Extract at least 1 clue from this version before replacing the docked citation.';
+          showNotice(pinBlockedNotice);
+          app?.invalidate();
+          return;
+        }
+        pinBlockedNotice = null;
         const res = replacePinnedVersion(pack, state, detail.item.id, version.versionId);
         state = res.state;
         showNotice(isZh ? '已替换固定版本' : 'Pinned version replaced');
@@ -1715,12 +2326,12 @@ export function createDetailController(
       curY += 50;
     }
 
-    // Source & timestamp
+    // Source & timestamp (always visible & non-spoiling)
     curY = drawTextLines(
       ctx,
       wrapText(
         ctx,
-        `${m.readerSourceLabel}: ${sanitizePlayerText(pick(detail.item.source))}\n${m.readerTimeLabel}: ${version.recordedAt}`,
+        `${m.readerSourceLabel}: ${sanitizePlayerText(pick(detail.item.source))}\n${m.readerTimeLabel}: ${isCctv && detail.item.id === 'E03-B' ? (isZh ? '案发前两周 · 未记录精确时刻' : 'Two weeks prior · time unrecorded') : version.recordedAt}`,
         w,
         makeFont(15, 450, ff),
       ),
@@ -1734,55 +2345,197 @@ export function createDetailController(
     drawHairline(ctx, x, curY, w);
     curY += 14;
 
-    // Summary & full paragraphs
-    curY = drawTextLines(
-      ctx,
-      wrapText(ctx, pick(version.summary), w, makeFont(20, 400, ff)),
-      x,
-      curY,
-      30,
-      PALETTE.inkPrimary,
-      makeFont(20, 400, ff),
-    );
-    curY += 12;
-    curY = drawTextLines(
-      ctx,
-      wrapText(ctx, sanitizePlayerText(pick(version.body)), w, makeFont(18, 400, ff)),
-      x,
-      curY,
-      28,
-      PALETTE.inkMuted,
-      makeFont(18, 400, ff),
-    );
-    curY += 10;
+    if (isCctv) {
+      // Fair deduction rule: E03-A/B text equivalent, gesture features, and clue-revealing
+      // body are collapsed by default. Players may actively toggle open, and image load
+      // failure automatically expands full equivalent evidence so progress is never blocked.
+      const feedId = detail.item.id as 'E03-A' | 'E03-B';
+      const ui = cctvState[feedId];
+      const spec = DOUYIN_CCTV_SPECS[feedId];
+      const frame = spec.keyframes[ui.frameIdx] ?? spec.keyframes[0]!;
+      const expanded = ui.transcriptOpen || cctvLoadError;
 
-    // Key structured fields
-    if (version.keyFields && version.keyFields.length > 0) {
-      curY += 8;
-      drawHairline(ctx, x, curY, w);
+      const toggleLabel = expanded
+        ? isZh
+          ? cctvLoadError && !ui.transcriptOpen
+            ? '▾ 等效文字记录与档案正文（因加载失败自动展开）'
+            : '▾ 收起等效文字记录与档案正文'
+          : cctvLoadError && !ui.transcriptOpen
+            ? '▾ Text Equivalent & Record Body (Auto-expanded on error)'
+            : '▾ Hide Text Equivalent & Record Body'
+        : isZh
+          ? '▸ 展开等效文字记录与档案正文（辅助阅读 / 无障碍）'
+          : '▸ Show Text Equivalent & Record Body (Accessibility)';
+      const toggleLines = wrapText(ctx, toggleLabel, w - 20, makeFont(17, 500, ff));
+      const toggleH = Math.max(48, toggleLines.length * 24 + 20);
+      const transR: Rect = { x, y: curY, w, h: toggleH };
+      ctx.fillStyle = expanded ? PALETTE.bgSurface : PALETTE.bgCanvas;
+      ctx.fillRect(transR.x, transR.y, transR.w, transR.h);
+      ctx.strokeStyle = cctvLoadError
+        ? PALETTE.accentRed
+        : expanded
+          ? PALETTE.ruleActive
+          : PALETTE.borderHairline;
+      ctx.strokeRect(transR.x + 0.5, transR.y + 0.5, transR.w - 1, transR.h - 1);
+      drawTextLines(
+        ctx,
+        toggleLines,
+        x + 12,
+        curY + 10,
+        24,
+        expanded ? PALETTE.inkPrimary : PALETTE.inkMuted,
+        makeFont(17, 500, ff),
+      );
+      addHit(hits, `cctv:transcript:${feedId}`, transR, () => {
+        ui.transcriptOpen = !ui.transcriptOpen;
+        app?.invalidate();
+      });
+      curY += toggleH + 10;
+
+      if (expanded) {
+        const panelStart = curY;
+        const noteText =
+          feedId === 'E03-A'
+            ? isZh
+              ? `${m.cctvTranscriptNotice}\n抖音版说明：E03-A 以 4 张案发当晚监控关键帧序列呈现（非连续录像）。\n当前帧：${pick(frame.alt)}`
+              : `${m.cctvTranscriptNotice}\nDouyin edition note: E03-A uses 4 incident-night keyframes (still sequence, not continuous video).\nCurrent frame: ${pick(frame.alt)}`
+            : `${m.cctvTranscriptNotice}\n${isZh ? '当前帧：' : 'Current frame: '}${pick(frame.alt)}`;
+        curY = drawTextLines(
+          ctx,
+          wrapText(ctx, noteText, w - 24, makeFont(15, 450, ff)),
+          x + 12,
+          curY + 10,
+          22,
+          PALETTE.inkSecondary,
+          makeFont(15, 450, ff),
+        );
+        curY += 10;
+        curY = drawTextLines(
+          ctx,
+          wrapText(ctx, pick(version.summary), w - 24, makeFont(19, 400, ff)),
+          x + 12,
+          curY,
+          28,
+          PALETTE.inkPrimary,
+          makeFont(19, 400, ff),
+        );
+        curY += 10;
+        curY = drawTextLines(
+          ctx,
+          wrapText(
+            ctx,
+            sanitizePlayerText(pick(version.body)),
+            w - 24,
+            makeFont(17, 400, ff),
+          ),
+          x + 12,
+          curY,
+          26,
+          PALETTE.inkMuted,
+          makeFont(17, 400, ff),
+        );
+        if (version.keyFields && version.keyFields.length > 0) {
+          curY += 10;
+          drawHairline(ctx, x + 12, curY, w - 24);
+          curY += 10;
+          curY = drawTextLines(
+            ctx,
+            [m.readerFieldsHeading],
+            x + 12,
+            curY,
+            24,
+            PALETTE.inkSecondary,
+            makeFont(15, 500, ff),
+          );
+          curY += 6;
+          for (const kf of version.keyFields) {
+            const line = `${pick(kf.label)}: ${pick(kf.value)}`;
+            curY = drawTextLines(
+              ctx,
+              wrapText(ctx, line, w - 24, makeFont(16, 450, ff)),
+              x + 12,
+              curY,
+              24,
+              PALETTE.inkPrimary,
+              makeFont(16, 450, ff),
+            );
+            curY += 6;
+          }
+        }
+        curY += 10;
+        ctx.strokeStyle = PALETTE.borderHairline;
+        ctx.strokeRect(x + 0.5, panelStart + 0.5, w - 1, curY - panelStart - 1);
+        curY += 12;
+      } else {
+        curY = drawTextLines(
+          ctx,
+          wrapText(
+            ctx,
+            isZh
+              ? '提示：请先通过上方关键帧、放大拖拽与双画面对照自行观察；如需辅助阅读可主动展开等效文字记录。'
+              : 'Tip: inspect the keyframes with zoom, drag, and dual compare first. Expand the text equivalent only if needed.',
+            w,
+            makeFont(15, 450, ff),
+          ),
+          x,
+          curY + 2,
+          22,
+          PALETTE.inkSecondary,
+          makeFont(15, 450, ff),
+        );
+        curY += 12;
+      }
+    } else {
+      // Summary & full paragraphs
+      curY = drawTextLines(
+        ctx,
+        wrapText(ctx, pick(version.summary), w, makeFont(20, 400, ff)),
+        x,
+        curY,
+        30,
+        PALETTE.inkPrimary,
+        makeFont(20, 400, ff),
+      );
       curY += 12;
       curY = drawTextLines(
         ctx,
-        [m.readerFieldsHeading],
+        wrapText(ctx, sanitizePlayerText(pick(version.body)), w, makeFont(18, 400, ff)),
         x,
         curY,
-        24,
-        PALETTE.inkSecondary,
-        makeFont(15, 500, ff),
+        28,
+        PALETTE.inkMuted,
+        makeFont(18, 400, ff),
       );
-      curY += 6;
-      for (const kf of version.keyFields) {
-        const line = `${pick(kf.label)}: ${pick(kf.value)}`;
+      curY += 10;
+
+      // Key structured fields
+      if (version.keyFields && version.keyFields.length > 0) {
+        curY += 8;
+        drawHairline(ctx, x, curY, w);
+        curY += 12;
         curY = drawTextLines(
           ctx,
-          wrapText(ctx, line, w, makeFont(16, 450, ff)),
+          [m.readerFieldsHeading],
           x,
           curY,
           24,
-          PALETTE.inkPrimary,
-          makeFont(16, 450, ff),
+          PALETTE.inkSecondary,
+          makeFont(15, 500, ff),
         );
         curY += 6;
+        for (const kf of version.keyFields) {
+          const line = `${pick(kf.label)}: ${pick(kf.value)}`;
+          curY = drawTextLines(
+            ctx,
+            wrapText(ctx, line, w, makeFont(16, 450, ff)),
+            x,
+            curY,
+            24,
+            PALETTE.inkPrimary,
+            makeFont(16, 450, ff),
+          );
+          curY += 6;
+        }
       }
     }
 
@@ -1956,6 +2709,7 @@ export function createDetailController(
         });
         addHit(hits, `cmp:locate:${slot}`, locR, () => {
           state = locatePinnedEvidence(pack, state, pin);
+          activeSurface = 'reader';
           scrollY = 0;
           app?.invalidate();
         });
@@ -2049,10 +2803,84 @@ export function createDetailController(
       pressed: pressedHitId === 'cmp:submit',
     });
     addHit(hits, 'cmp:submit', submitR, () => {
-      state = submitWorkbenchDeduction(pack, state);
+      const submittedProp = state.selectedPropositionId;
+      const submittedPins = state.pinnedItems.map((p) => ({
+        itemId: p.itemId,
+        versionId: p.versionId,
+      }));
+      const nextState = submitWorkbenchDeduction(pack, state);
+      const fb = nextState.deductionFeedback;
+      if (
+        fb &&
+        fb.status === 'matched' &&
+        submittedProp !== null &&
+        submittedPins.length === 2
+      ) {
+        const citationPair: readonly [
+          (typeof submittedPins)[0],
+          (typeof submittedPins)[0],
+        ] = [submittedPins[0]!, submittedPins[1]!];
+        const relevance = validateExtractedCluesForTrigger(
+          fb.triggerId,
+          citationPair,
+          extractedByVersion,
+        );
+        if (!relevance.ok) {
+          clueRelevanceError = pick(relevance.reason);
+          app?.invalidate();
+          return;
+        }
+        clueRelevanceError = null;
+        archiveSeq += 1;
+        archivedDeductions = archiveMatchedDeduction(
+          archivedDeductions,
+          fb,
+          submittedProp,
+          citationPair,
+          archiveSeq,
+        );
+        recentStageAdvanced = true;
+        // Auto-archive & clear dock so the next investigation starts clean.
+        state = {
+          ...clearPinnedEvidence(nextState),
+          selectedPropositionId: null,
+        };
+      } else {
+        clueRelevanceError = null;
+        // Keep current evidence pair & claim intact on error for easy adjustment.
+        state = nextState;
+      }
       app?.invalidate();
     });
     curY += 78;
+
+    // Clue relevance notice (when pair matches trigger but extracted clues are irrelevant)
+    if (clueRelevanceError) {
+      const relStartY = curY;
+      curY += 14;
+      curY = drawTextLines(
+        ctx,
+        [isZh ? '已提取线索不足以支撑判断' : 'Extracted Clues Insufficient'],
+        x + 14,
+        curY,
+        24,
+        PALETTE.accentRed,
+        makeFont(19, 500, ff),
+      );
+      curY = drawTextLines(
+        ctx,
+        wrapText(ctx, clueRelevanceError, w - 28, makeFont(15, 400, ff)),
+        x + 14,
+        curY + 8,
+        22,
+        PALETTE.inkMuted,
+        makeFont(15, 400, ff),
+      );
+      curY += 12;
+      ctx.strokeStyle = PALETTE.accentRed;
+      ctx.strokeRect(x + 0.5, relStartY + 0.5, w - 1, curY - relStartY - 1);
+      curY += 16;
+    }
 
     // Deduction Feedback
     const fb = state.deductionFeedback;
@@ -2129,11 +2957,7 @@ export function createDetailController(
               fontSize: 17,
             },
           );
-          addHit(hits, `cmp:jump:${newId}`, jr, () => {
-            state = selectEvidenceItem(pack, state, newId);
-            scrollY = 0;
-            app?.invalidate();
-          });
+          addHit(hits, `cmp:jump:${newId}`, jr, () => openEvidenceItem(newId));
           curY += 46;
         }
       }
@@ -2167,6 +2991,71 @@ export function createDetailController(
         p.completed ? PALETTE.inkPrimary : PALETTE.inkSecondary,
         makeFont(16, 450, ff),
       );
+    }
+
+    if (archivedDeductions.length > 0) {
+      curY += 14;
+      drawHairline(ctx, x, curY, w);
+      curY += 12;
+      curY = drawTextLines(
+        ctx,
+        [
+          isZh
+            ? `已归档推理 (${archivedDeductions.length})`
+            : `Archived Findings (${archivedDeductions.length})`,
+        ],
+        x,
+        curY,
+        24,
+        PALETTE.inkPrimary,
+        makeFont(18, 500, ff),
+      );
+      for (const entry of archivedDeductions) {
+        curY = drawTextLines(
+          ctx,
+          wrapText(
+            ctx,
+            `[${entry.triggerId}] ${entry.citations.map((c) => `${c.itemId}@${c.versionId}`).join(' + ')}`,
+            w,
+            makeFont(14, 500, ff),
+          ),
+          x,
+          curY + 8,
+          20,
+          PALETTE.inkSecondary,
+          makeFont(14, 500, ff),
+        );
+        curY = drawTextLines(
+          ctx,
+          wrapText(ctx, pick(entry.conclusion), w, makeFont(15, 400, ff)),
+          x,
+          curY + 2,
+          22,
+          PALETTE.inkMuted,
+          makeFont(15, 400, ff),
+        );
+        let rx = x;
+        for (const cit of entry.citations) {
+          const rr: Rect = { x: rx, y: curY + 2, w: 144, h: 38 };
+          drawTextAction(
+            ctx,
+            rr,
+            isZh
+              ? `回查 ${cit.itemId} ${cit.versionId}`
+              : `Open ${cit.itemId} ${cit.versionId}`,
+            ff,
+            { align: 'left', bright: true, fontSize: 14 },
+          );
+          addHit(
+            hits,
+            `cmp:revisit:${entry.triggerId}:${cit.itemId}:${cit.versionId}`,
+            rr,
+            () => openEvidenceItem(cit.itemId, cit.versionId),
+          );
+          rx += 152;
+        }
+        curY += 42;
+      }
     }
 
     if (board.allEntries.length > 0) {
@@ -2254,9 +3143,11 @@ export function createDetailController(
 
       const nodePos = new Map<CharacterId, { px: number; py: number }>();
       for (const n of graph.nodes) {
+        const rawX = x + (n.x / 1000) * w;
+        const rawY = curY + (n.y / 600) * gh;
         nodePos.set(n.id, {
-          px: x + (n.x / 1000) * w,
-          py: curY + (n.y / 600) * gh,
+          px: Math.max(x + 60, Math.min(x + w - 60, rawX)),
+          py: Math.max(curY + 30, Math.min(curY + gh - 30, rawY)),
         });
       }
 
@@ -2530,11 +3421,7 @@ export function createDetailController(
         ff,
         { align: 'left', bright: true, fontSize: 18 },
       );
-      addHit(hits, `char:interview:${intId}`, ir, () => {
-        state = selectEvidenceItem(pack, state, intId);
-        scrollY = 0;
-        app?.invalidate();
-      });
+      addHit(hits, `char:interview:${intId}`, ir, () => openEvidenceItem(intId));
       curY += 54;
     }
 
@@ -2577,6 +3464,10 @@ export function createDetailController(
     let fx = x;
     for (const opt of filterOpts) {
       const fw = Math.max(76, opt.label.length * 16 + 20);
+      if (fx + fw > x + w && fx > x) {
+        fx = x;
+        curY += 48;
+      }
       const fr: Rect = { x: fx, y: curY, w: fw, h: 44 };
       drawTextAction(ctx, fr, opt.label, ff, {
         active: f.eventType === opt.id,
@@ -2939,7 +3830,12 @@ export function createDetailController(
         let bx = x;
         for (const cit of note.citations) {
           const cl = `${cit.itemId}@${cit.versionId}`;
-          const cr: Rect = { x: bx, y: curY + 4, w: 120, h: 38 };
+          const cw = 128;
+          if (bx + cw > x + w && bx > x) {
+            bx = x;
+            curY += 42;
+          }
+          const cr: Rect = { x: bx, y: curY + 4, w: cw, h: 38 };
           drawTextAction(ctx, cr, cl, ff, {
             align: 'left',
             bright: true,
@@ -2947,12 +3843,13 @@ export function createDetailController(
           });
           addHit(hits, `note:cit:${note.id}:${cl}`, cr, () => {
             state = locatePinnedEvidence(pack, state, cit);
+            activeSurface = 'reader';
             scrollY = 0;
             app?.invalidate();
           });
-          bx += 126;
+          bx += cw + 8;
         }
-        curY += 40;
+        curY += 44;
       }
       const delR: Rect = { x: x + w - 80, y: curY, w: 80, h: 40 };
       drawTextAction(ctx, delR, isZh ? '删除' : 'Delete', ff, {
@@ -3073,6 +3970,7 @@ export function createDetailController(
       addHit(hits, 'ending:return', retR, () => {
         endingConfirmRestart = false;
         state = returnToPreSubmissionSnapshot(state, end.snapshotId, 'evidence');
+        activeSurface = 'desk';
         scrollY = 0;
         app?.invalidate();
       });
@@ -3101,7 +3999,16 @@ export function createDetailController(
           return;
         }
         endingConfirmRestart = false;
-        state = restartWorkbenchCase(pack, state);
+        state = skipWorkbenchTutorial(restartWorkbenchCase(pack, state));
+        extractedByVersion = {};
+        archivedDeductions = [];
+        archiveSeq = 0;
+        recentStageAdvanced = false;
+        pinBlockedNotice = null;
+        clueRelevanceError = null;
+        frameMarkMode['E03-A'] = false;
+        frameMarkMode['E03-B'] = false;
+        activeSurface = 'desk';
         scrollY = 0;
         app?.invalidate();
       });
@@ -3480,22 +4387,27 @@ export function createDetailController(
     return curY + 40;
   }
 
-  function render(ctx: CanvasRenderingContext2D): void {
-    if (!app) return;
+  function renderPass(ctx: CanvasRenderingContext2D): {
+    totalHeight: number;
+    nextMaxScrollY: number;
+    left: number;
+    width: number;
+    bottom: number;
+  } {
     hits = [];
     stickyHits = [];
     cctvViewportRect = null;
 
-    const W = app.W;
-    const H = app.H;
+    const W = app!.W;
+    const H = app!.H;
     const cw = ctx.canvas.width;
     const ch = ctx.canvas.height;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = PALETTE.bgCanvas;
     ctx.fillRect(0, 0, cw, ch);
 
-    app.applyDesignTransform(ctx);
-    const safe = app.box ?? app.safe;
+    app!.applyDesignTransform(ctx);
+    const safe = app!.box ?? app!.safe;
     const padX = 24;
     const left = Math.max(20, safe.left + (safe.right - safe.left > 560 ? padX : 8));
     const width = Math.max(
@@ -3525,7 +4437,10 @@ export function createDetailController(
       endY = renderOpeningBriefing(ctx, left, startY, width);
     } else {
       const curY = renderDrawerPanel(ctx, left, startY, width);
-      switch (state.mobileTab) {
+      switch (activeSurface) {
+        case 'desk':
+          endY = renderDeskTab(ctx, left, curY, width);
+          break;
         case 'records':
           endY = renderRecordsTab(ctx, left, curY, width);
           break;
@@ -3558,11 +4473,25 @@ export function createDetailController(
       renderTopChrome(ctx, left, top, width);
     }
 
-    const totalHeight = endY - startY;
-    maxScrollY = Math.max(0, totalHeight - viewportRect.h);
-    if (scrollY > maxScrollY) {
-      scrollY = maxScrollY;
+    const totalHeight = Math.max(0, endY - startY);
+    const nextMaxScrollY = Math.max(0, totalHeight - viewportRect.h);
+    return { totalHeight, nextMaxScrollY, left, width, bottom };
+  }
+
+  function render(ctx: CanvasRenderingContext2D): void {
+    if (!app) return;
+    let metrics = renderPass(ctx);
+    const clampedScroll = Math.max(0, Math.min(metrics.nextMaxScrollY, scrollY));
+    if (Math.abs(clampedScroll - scrollY) > 0.5) {
+      // Content height shrunk below current scrollY: re-render ONCE in the exact same
+      // frame so pixels, hitboxes, scrollY, and scrollbar stay 100% synchronized.
+      scrollY = clampedScroll;
+      metrics = renderPass(ctx);
     }
+    maxScrollY = metrics.nextMaxScrollY;
+    scrollY = Math.max(0, Math.min(maxScrollY, scrollY));
+
+    const { totalHeight, left, width, bottom } = metrics;
 
     // Subtle scroll indicator hairline on right edge (no rounded scrollbar!)
     if (maxScrollY > 4) {
@@ -3575,17 +4504,27 @@ export function createDetailController(
 
     // Inline non-modal status banner (inside viewport, zero host toast/popup!)
     if (lastNotice) {
-      const bannerH = 44;
+      const noticeLines = wrapText(
+        ctx,
+        stripMarkup(lastNotice),
+        width - 28,
+        makeFont(16, 450, fontFamily()),
+      ).slice(0, 2);
+      const bannerH = Math.max(44, noticeLines.length * 22 + 20);
       const by = bottom - bannerH - 8;
       ctx.fillStyle = PALETTE.bgSurface;
       ctx.fillRect(left, by, width, bannerH);
       ctx.fillStyle = PALETTE.accentRed;
       ctx.fillRect(left, by, 3, bannerH);
-      ctx.font = makeFont(16, 450, fontFamily());
-      ctx.fillStyle = PALETTE.inkPrimary;
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(stripMarkup(lastNotice), left + 14, by + bannerH / 2);
+      drawTextLines(
+        ctx,
+        noticeLines,
+        left + 14,
+        by + 10,
+        22,
+        PALETTE.inkPrimary,
+        makeFont(16, 450, fontFamily()),
+      );
     }
   }
 
@@ -3609,8 +4548,8 @@ export function createDetailController(
       host.invalidate();
     },
     unmount() {
-      cctvState['E03-A'].playing = false;
-      cctvState['E03-B'].playing = false;
+      cctvState['E03-A'].autoStepping = false;
+      cctvState['E03-B'].autoStepping = false;
       drag = null;
       pressedHitId = null;
       app = null;
@@ -3621,8 +4560,8 @@ export function createDetailController(
     cancelPress() {
       drag = null;
       pressedHitId = null;
-      cctvState['E03-A'].playing = false;
-      cctvState['E03-B'].playing = false;
+      cctvState['E03-A'].autoStepping = false;
+      cctvState['E03-B'].autoStepping = false;
     },
     update(dt) {
       let dirty = false;
@@ -3634,12 +4573,13 @@ export function createDetailController(
         }
       }
       const key = activeCctvKey();
-      if (key && cctvState[key].playing) {
-        const ui = cctvState[key];
+      // E03-B strictly forbids autoplay; only E03-A supports keyframe auto-stepping.
+      if (key === 'E03-A' && cctvState['E03-A'].autoStepping) {
+        const ui = cctvState['E03-A'];
         ui.timer += dt;
         if (ui.timer >= CCTV_INTERVAL_SEC) {
           ui.timer = 0;
-          const count = DOUYIN_CCTV_SPECS[key].keyframes.length;
+          const count = DOUYIN_CCTV_SPECS['E03-A'].keyframes.length;
           ui.frameIdx = (ui.frameIdx + 1) % count;
         }
         return true;
@@ -3650,8 +4590,12 @@ export function createDetailController(
       const pid = e?.pointerId ?? 0;
       if (type === 'pointerdown') {
         const key = activeCctvKey();
+        const inViewport =
+          p.y >= viewportRect.y && p.y <= viewportRect.y + viewportRect.h;
         const panningCctv =
+          inViewport &&
           key !== null &&
+          !frameMarkMode[key] &&
           cctvState[key].zoom > 1 &&
           cctvViewportRect !== null &&
           hitContains(cctvViewportRect, p.x, p.y);
@@ -3711,6 +4655,36 @@ export function createDetailController(
           if (hit) {
             app?.vibrate?.();
             hit.onTap();
+          } else {
+            // Allow spatial CCTV frame marking directly by tapping the keyframe image.
+            const key = activeCctvKey();
+            if (
+              key &&
+              frameMarkMode[key] &&
+              cctvViewportRect &&
+              hitContains(cctvViewportRect, p.x, p.y)
+            ) {
+              const nx = (p.x - cctvViewportRect.x) / cctvViewportRect.w;
+              const ny = (p.y - cctvViewportRect.y) / cctvViewportRect.h;
+              const verId =
+                state.selectedVersionByItem[key] ??
+                pack.evidenceItems.find((e) => e.id === key)?.versions[0]?.versionId ??
+                'v1';
+              const fSpec = DOUYIN_CCTV_SPECS[key];
+              const fIdx = cctvState[key].frameIdx;
+              const curFrame = fSpec.keyframes[fIdx] ?? fSpec.keyframes[0]!;
+              const clue = createCctvFrameMarkClue(key, verId, key, nx, ny, {
+                frameIndex: fIdx,
+                frameId: curFrame.id,
+                indexLabel: curFrame.indexLabel,
+                timeSeconds: fSpec.isHistorical ? null : curFrame.timeSeconds,
+              });
+              extractedByVersion = addExtractedClue(extractedByVersion, clue);
+              pinBlockedNotice = null;
+              clueRelevanceError = null;
+              app?.vibrate?.();
+              showNotice(pick(clue.label));
+            }
           }
         }
         app?.invalidate();
@@ -3719,7 +4693,9 @@ export function createDetailController(
     render,
     getState: () => state,
     getLocale: () => locale,
-    getActiveTab: () => state.mobileTab,
+    getActiveTab: () => activeSurface,
+    getExtractedClues: () => extractedByVersion,
+    getArchivedDeductions: () => archivedDeductions,
     getHitIds: () => [...stickyHits.map((h) => h.id), ...hits.map((h) => h.id)],
     tapHit(id) {
       const found = stickyHits.find((h) => h.id === id) ?? hits.find((h) => h.id === id);

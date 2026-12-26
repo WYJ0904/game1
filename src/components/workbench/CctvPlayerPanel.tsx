@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CCTV_CLIP_SPECS, type CctvFeedItemId } from '@/app/cctvMedia';
 import type { EvidenceItemId, EvidenceVersion, EvidenceVersionId } from '@/content';
 import { useI18n } from '@/modules/i18n';
+import type { CctvActiveFrameSnapshot } from '@/modules/investigation';
 import {
   sanitizePlayerText,
   type PinnedEvidenceItem,
@@ -19,6 +20,7 @@ interface CctvFeedPlayerProps {
   readonly isPinned: boolean;
   readonly isCompact?: boolean;
   readonly onTogglePin: (itemId: EvidenceItemId, versionId: EvidenceVersionId) => void;
+  readonly onActiveFrameChange?: (snapshot: CctvActiveFrameSnapshot) => void;
 }
 
 function formatClipTime(seconds: number): string {
@@ -172,6 +174,7 @@ function CctvFeedPlayer({
   isPinned,
   isCompact = false,
   onTogglePin,
+  onActiveFrameChange,
 }: CctvFeedPlayerProps) {
   const { messages, pick } = useI18n();
   const spec = CCTV_CLIP_SPECS[feedId];
@@ -226,6 +229,35 @@ function CctvFeedPlayer({
       ? findClosestKeyframeIndex(spec.keyframes, currentTime)
       : manualFrameIdx;
   const activeFrame = spec.keyframes[selectedFrameIdx] ?? spec.keyframes[0]!;
+  const effectiveTimeSeconds = isVideoMode
+    ? videoError || zoomLevel > 1
+      ? (activeFrame.timeSeconds ?? null)
+      : Number(currentTime.toFixed(2))
+    : null;
+  const lastReportedFrameKeyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!onActiveFrameChange) return;
+    const key = `${feedId}:${selectedFrameIdx}:${activeFrame.id}:${effectiveTimeSeconds ?? 'null'}`;
+    if (lastReportedFrameKeyRef.current === key) return;
+    lastReportedFrameKeyRef.current = key;
+    onActiveFrameChange({
+      feedId,
+      frameIndex: selectedFrameIdx,
+      frameId: activeFrame.id,
+      indexLabel: activeFrame.indexLabel,
+      frameSrc: activeFrame.src,
+      timeSeconds: effectiveTimeSeconds,
+    });
+  }, [
+    activeFrame.id,
+    activeFrame.indexLabel,
+    activeFrame.src,
+    effectiveTimeSeconds,
+    feedId,
+    onActiveFrameChange,
+    selectedFrameIdx,
+  ]);
   const showingZoomedImage = !isVideoMode || videoError || zoomLevel > 1;
   const activeFrameFailed = failedFrameSrcs.includes(activeFrame.src);
   const allFramesFailed = spec.keyframes.every((kf) => failedFrameSrcs.includes(kf.src));
@@ -816,6 +848,7 @@ interface CctvPlayerPanelProps {
   readonly pinnedItems: readonly PinnedEvidenceItem[];
   readonly onTogglePin: (itemId: EvidenceItemId, versionId: EvidenceVersionId) => void;
   readonly onOpenClockLog: () => void;
+  readonly onActiveFrameChange?: (snapshot: CctvActiveFrameSnapshot) => void;
 }
 
 export function CctvPlayerPanel({
@@ -827,6 +860,7 @@ export function CctvPlayerPanel({
   pinnedItems,
   onTogglePin,
   onOpenClockLog,
+  onActiveFrameChange,
 }: CctvPlayerPanelProps) {
   const { messages } = useI18n();
   const [compareMode, setCompareMode] = useState(false);
@@ -918,6 +952,7 @@ export function CctvPlayerPanel({
                 isPinned={isPinnedA}
                 isCompact
                 onTogglePin={onTogglePin}
+                onActiveFrameChange={onActiveFrameChange}
               />
             </div>
             <div className="cctv-compare-col" data-feed-col="E03-B">
@@ -928,6 +963,7 @@ export function CctvPlayerPanel({
                 isPinned={isPinnedB}
                 isCompact
                 onTogglePin={onTogglePin}
+                onActiveFrameChange={onActiveFrameChange}
               />
             </div>
           </div>
@@ -939,6 +975,7 @@ export function CctvPlayerPanel({
           version={versionA}
           isPinned={isPinnedA}
           onTogglePin={onTogglePin}
+          onActiveFrameChange={onActiveFrameChange}
         />
       ) : activeFeedId === 'E03-B' && detailB && versionB ? (
         <CctvFeedPlayer
@@ -947,6 +984,7 @@ export function CctvPlayerPanel({
           version={versionB}
           isPinned={isPinnedB}
           onTogglePin={onTogglePin}
+          onActiveFrameChange={onActiveFrameChange}
         />
       ) : null}
     </div>

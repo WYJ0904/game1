@@ -8,6 +8,8 @@ import { createContext, useContext } from 'react';
 export interface WorkbenchSessionSlot {
   readonly state: unknown;
   readonly setState: (updater: unknown) => void;
+  readonly uxState?: unknown;
+  readonly setUxState?: (updater: unknown) => void;
 }
 
 export const WorkbenchSessionSlotContext = createContext<WorkbenchSessionSlot | null>(

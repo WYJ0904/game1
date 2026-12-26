@@ -5,6 +5,8 @@ import {
 } from 'react-router-dom';
 import { HomePage } from '@/pages/HomePage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
+import { LazyFirstHalfPage } from './LazyFirstHalf';
+import { LazyPrototypePage } from './LazyPrototype';
 import { RetryableLazyWorkbench, type WorkbenchLoader } from './LazyWorkbench';
 import {
   resolveRouterBasename,
@@ -20,6 +22,11 @@ export function createAppRoutes(
 ): RouteObject[] {
   return [
     {
+      path: '/forensics',
+      hydrateFallbackElement: <div className="route-loading" />,
+      lazy: () => import('@/pages/forensics/ForensicsPage'),
+    },
+    {
       path: '/',
       element: <WorkbenchShell />,
       children: [
@@ -27,6 +34,14 @@ export function createAppRoutes(
         {
           path: 'workbench',
           element: <RetryableLazyWorkbench loader={workbenchLoader} />,
+        },
+        {
+          path: 'play',
+          element: <LazyFirstHalfPage />,
+        },
+        {
+          path: 'prototype',
+          element: <LazyPrototypePage />,
         },
         { path: '*', element: <NotFoundPage /> },
       ],

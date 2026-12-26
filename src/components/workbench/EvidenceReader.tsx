@@ -14,6 +14,7 @@ import {
   type PartnerInterviewTopicId,
 } from '@/content';
 import { useI18n } from '@/modules/i18n';
+import type { CctvActiveFrameSnapshot } from '@/modules/investigation';
 import {
   sanitizePlayerText,
   type PartnerPortraitVariant,
@@ -123,6 +124,7 @@ interface EvidenceReaderProps {
   readonly pinNotice: PinNoticeState | null;
   readonly savedScrollTop: number;
   readonly deferMedia?: boolean;
+  readonly compactReading?: boolean;
   readonly onBackToList: () => void;
   readonly onSelectItem: (itemId: EvidenceItemId, versionId?: EvidenceVersionId) => void;
   readonly onOpenVictimProfile: () => void;
@@ -138,6 +140,7 @@ interface EvidenceReaderProps {
   readonly onReplacePin: (itemId: EvidenceItemId, versionId: EvidenceVersionId) => void;
   readonly onLocatePinned: (citation: EvidenceCitation) => void;
   readonly onSaveScroll: (itemId: EvidenceItemId, scrollTop: number) => void;
+  readonly onActiveCctvFrameChange?: (snapshot: CctvActiveFrameSnapshot) => void;
 }
 
 export function EvidenceReader({
@@ -155,6 +158,7 @@ export function EvidenceReader({
   pinNotice,
   savedScrollTop,
   deferMedia = false,
+  compactReading = false,
   onBackToList,
   onSelectItem,
   onOpenVictimProfile,
@@ -164,6 +168,7 @@ export function EvidenceReader({
   onReplacePin,
   onLocatePinned,
   onSaveScroll,
+  onActiveCctvFrameChange,
 }: EvidenceReaderProps) {
   const { messages, pick } = useI18n();
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
@@ -259,7 +264,21 @@ export function EvidenceReader({
         ) : null}
 
         <p className="stage-summary">{pick(version.summary)}</p>
-        <p className="stage-body">{pick(version.body)}</p>
+        {compactReading ? (
+          <details
+            className="reader-body-details"
+            data-testid={`reader-body-details-${item.id}`}
+          >
+            <summary className="reader-body-summary">
+              {messages.readerFieldsHeading === 'Key Fields'
+                ? 'Read Full Record'
+                : '展开完整卷宗原文'}
+            </summary>
+            <p className="stage-body">{pick(version.body)}</p>
+          </details>
+        ) : (
+          <p className="stage-body">{pick(version.body)}</p>
+        )}
 
         <h4 className="reader-sub-heading">{messages.readerFieldsHeading}</h4>
         <table className="stage-fields">
@@ -652,6 +671,7 @@ export function EvidenceReader({
               pinnedItems={pinnedItems}
               onTogglePin={onTogglePin}
               onOpenClockLog={() => onSelectItem('E03-C')}
+              onActiveFrameChange={onActiveCctvFrameChange}
             />
           ) : null}
 
