@@ -62,17 +62,22 @@ jobs:
           test -f dist/_headers
           test -f dist/favicon.svg
 
-      - name: Build Douyin runtime bundle
-        run: npm run build:douyin
+      - name: Build Douyin runtime bundles (portrait & landscape)
+        run: |
+          npm run build:douyin:portrait
+          npm run build:douyin:landscape
 
       - name: Verify Douyin runtime artifacts
         run: |
-          test -f dist-douyin/index.html
-          test -f dist-douyin/openplay.json
-          test -f dist-douyin/main.js
-          test -f dist-douyin/scenes/feed.js
-          test -f dist-douyin/scenes/detail.js
-          test -f dist-douyin/detail/assets/engine.js
-          test -f dist-douyin/assets/hero-opening.jpg
-          test -f dist-douyin/detail/assets/cctv/e03a-frame-01.jpg
-          test -f dist-douyin/detail/assets/cctv/e03b-frame-04.jpg
+          for dir in dist-douyin dist-douyin-landscape; do
+            test -f "$dir/index.html"
+            test -f "$dir/openplay.json"
+            test -f "$dir/edition.js"
+            test -f "$dir/main.js"
+            test -f "$dir/scenes/feed.js"
+            test -f "$dir/scenes/detail.js"
+            test -f "$dir/detail/assets/engine.js"
+            test -f "$dir/assets/hero-opening.jpg"
+            test -f "$dir/detail/assets/cctv/e03a-frame-01.jpg"
+            test -f "$dir/detail/assets/cctv/e03b-frame-04.jpg"
+          done

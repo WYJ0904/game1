@@ -1,5 +1,6 @@
 dist/
 dist-douyin/
+dist-douyin-landscape/
 dist-embedded/
 douyin/vendor/
 .tmp-e2e-report/

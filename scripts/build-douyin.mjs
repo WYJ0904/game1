@@ -1,27 +1,37 @@
 #!/usr/bin/env node
 /**
- * Reproducible Douyin Canvas 2D runtime builder for 《裂痕档案》 / Case Fracture.
+ * Reproducible dual-orientation Douyin Canvas 2D runtime builder for 《裂痕档案》 / Case Fracture.
  *
- * 1. Cleans dist-douyin/
- * 2. Bundles the shared pure TS engine into dist-douyin/detail/assets/engine.js
- * 3. Copies official Douyin container files & SDK runtime from douyin/
- * 4. Copies all 11 archived untouched original JPEGs from assets-originals/
- *    (hero-opening.jpg into assets/ for Feed cold-start; 10 remaining JPGs into detail/assets/)
- * 5. Copies all 8 accepted CCTV keyframes from public/assets/cctv/ (zero .mp4!)
- * 6. Audits output for zero .webp, zero .woff2, zero .ogg, zero .mp4, zero external URLs
- *    and prints SHA-256 summary of all copied media assets.
+ * Usage:
+ *   node scripts/build-douyin.mjs                     # portrait -> dist-douyin/
+ *   node scripts/build-douyin.mjs --edition portrait  # portrait -> dist-douyin/
+ *   node scripts/build-douyin.mjs --edition landscape # landscape -> dist-douyin-landscape/
+ *
+ * Both editions share 100% of the pure Case 001 data pack, deduction engine,
+ * First-Half acts, and Forensics chapter (detail/assets/engine.js).
  */
 import { execSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
+const args = process.argv.slice(2);
+const editionIdx = args.indexOf('--edition');
+const rawEdition = editionIdx >= 0 ? args[editionIdx + 1] : 'portrait';
+if (rawEdition !== 'portrait' && rawEdition !== 'landscape') {
+  console.error(`Invalid --edition "${rawEdition}". Expected "portrait" or "landscape".`);
+  process.exit(2);
+}
+const EDITION = rawEdition;
+const IS_LANDSCAPE = EDITION === 'landscape';
+const OUT_DIR_NAME = IS_LANDSCAPE ? 'dist-douyin-landscape' : 'dist-douyin';
+
 const REPO_ROOT = path.resolve(import.meta.dirname, '..');
 const DOUYIN_SRC = path.join(REPO_ROOT, 'douyin');
 const VENDOR_DIR = path.join(DOUYIN_SRC, 'vendor');
 const ORIGINALS_DIR = path.join(REPO_ROOT, 'assets-originals');
 const CCTV_SRC_DIR = path.join(REPO_ROOT, 'public', 'assets', 'cctv');
-const OUT_DIR = path.join(REPO_ROOT, 'dist-douyin');
+const OUT_DIR = path.join(REPO_ROOT, OUT_DIR_NAME);
 
 function copyFile(src, dest) {
   if (!fs.existsSync(src)) {
@@ -55,22 +65,48 @@ fs.mkdirSync(path.join(OUT_DIR, 'detail', 'assets', 'cctv'), { recursive: true }
 fs.mkdirSync(path.join(OUT_DIR, 'scenes'), { recursive: true });
 
 // 2. Bundle shared pure engine (no React, no DOM, no localStorage)
-console.log('[build-douyin] Bundling shared pure engine via vite.douyin.config.ts...');
+console.log(
+  `[build-douyin:${EDITION}] Bundling shared pure engine into ${OUT_DIR_NAME}/detail/assets/engine.js...`,
+);
 execSync('npx vite build --config vite.douyin.config.ts', {
   cwd: REPO_ROOT,
   stdio: 'inherit',
+  env: { ...process.env, DOUYIN_OUT_DIR: OUT_DIR_NAME },
 });
 
 // 3. Copy container entry & scene files
-for (const rel of [
-  'index.html',
-  'openplay.json',
-  'main.js',
-  'scenes/feed.js',
-  'scenes/detail.js',
-]) {
+for (const rel of ['main.js', 'scenes/feed.js', 'scenes/detail.js']) {
   copyFile(path.join(DOUYIN_SRC, rel), path.join(OUT_DIR, rel));
 }
+
+// Write edition-specific config files
+fs.writeFileSync(
+  path.join(OUT_DIR, 'edition.js'),
+  `export const EDITION = ${JSON.stringify(EDITION)};\n`,
+  'utf8',
+);
+
+const openplayConfig = {
+  detailEntry: 'scenes/detail.js',
+  orientation: EDITION,
+  feedOrientation: 'portrait',
+  customDetailEntryButton: true,
+};
+fs.writeFileSync(
+  path.join(OUT_DIR, 'openplay.json'),
+  JSON.stringify(openplayConfig, null, 2) + '\n',
+  'utf8',
+);
+
+const baseHtml = fs.readFileSync(path.join(DOUYIN_SRC, 'index.html'), 'utf8');
+const title = IS_LANDSCAPE ? '裂痕档案（横屏版）' : '裂痕档案';
+const editionHtml = baseHtml
+  .replace(
+    /<meta name="openplay-orientation" content="[^"]*"\s*\/>/,
+    `<meta name="openplay-orientation" content="${EDITION}" />`,
+  )
+  .replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`);
+fs.writeFileSync(path.join(OUT_DIR, 'index.html'), editionHtml, 'utf8');
 
 // 4. Copy official Douyin SDK runtime files
 for (const rel of [
@@ -104,7 +140,7 @@ for (const [srcRel, dstRel] of ORIGINAL_MAPPING) {
   copyFile(path.join(ORIGINALS_DIR, srcRel), path.join(OUT_DIR, dstRel));
 }
 
-// 6. Copy all 8 accepted CCTV keyframes (skipping e03a-incident.mp4 to avoid h5.video issues)
+// 6. Copy all 8 accepted CCTV keyframes (zero .mp4 / h5.video)
 const CCTV_KEYFRAMES = [
   'e03a-frame-01.jpg',
   'e03a-frame-02.jpg',
@@ -162,12 +198,12 @@ for (const file of allFiles) {
 }
 
 if (errors.length > 0) {
-  console.error(`[build-douyin] AUDIT FAILED (${errors.length}):`);
+  console.error(`[build-douyin:${EDITION}] AUDIT FAILED (${errors.length}):`);
   for (const e of errors) console.error(`  - ${e}`);
   process.exit(1);
 }
 
 const engineJsPath = path.join(OUT_DIR, 'detail', 'assets', 'engine.js');
 console.log(
-  `[build-douyin] OK — files=${allFiles.length} totalBytes=${totalBytes} (${(totalBytes / 1024 / 1024).toFixed(2)} MiB) originals=${ORIGINAL_MAPPING.length} cctvKeyframes=${CCTV_KEYFRAMES.length} engineSha256=${sha256(engineJsPath).slice(0, 16)}`,
+  `[build-douyin:${EDITION}] OK — dir=${OUT_DIR_NAME} files=${allFiles.length} totalBytes=${totalBytes} (${(totalBytes / 1024 / 1024).toFixed(2)} MiB) originals=${ORIGINAL_MAPPING.length} cctvKeyframes=${CCTV_KEYFRAMES.length} engineSha256=${sha256(engineJsPath).slice(0, 16)}`,
 );

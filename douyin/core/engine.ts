@@ -136,3 +136,4 @@ export {
 } from './mediaMap';
 export { DOUYIN_NOTE_KIND_LABELS, DOUYIN_PRESET_NOTE_TEMPLATES } from './notePresets';
 export { createDetailController } from './detailView';
+export { createGameController } from './game/controller';

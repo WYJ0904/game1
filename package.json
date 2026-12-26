@@ -11,7 +11,9 @@
   "scripts": {
     "dev": "vite --mode development",
     "build": "tsc -b && vite build --mode production",
-    "build:douyin": "tsc -p tsconfig.douyin.json --noEmit && node scripts/build-douyin.mjs",
+    "build:douyin": "tsc -p tsconfig.douyin.json --noEmit && node scripts/build-douyin.mjs --edition portrait",
+    "build:douyin:portrait": "tsc -p tsconfig.douyin.json --noEmit && node scripts/build-douyin.mjs --edition portrait",
+    "build:douyin:landscape": "tsc -p tsconfig.douyin.json --noEmit && node scripts/build-douyin.mjs --edition landscape",
     "build:preview": "tsc -b && vite build --mode preview",
     "preview": "vite preview --host 127.0.0.1 --port 4173",
     "typecheck": "tsc -b --pretty false && tsc -p tsconfig.douyin.json --noEmit --pretty false",

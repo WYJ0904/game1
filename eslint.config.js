@@ -9,6 +9,7 @@ export default tseslint.config(
     ignores: [
       'dist',
       'dist-douyin',
+      'dist-douyin-landscape',
       'dist-embedded',
       'douyin/vendor',
       'coverage',

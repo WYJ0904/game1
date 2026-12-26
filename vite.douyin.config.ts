@@ -7,6 +7,8 @@ import { defineConfig } from 'vite';
  * reusing 100% of the pure Case 001 data pack and deduction/workbench engines.
  * Never touches dist/ or the standalone React web build.
  */
+const outDir = process.env.DOUYIN_OUT_DIR || 'dist-douyin';
+
 export default defineConfig({
   resolve: {
     alias: {
@@ -15,7 +17,7 @@ export default defineConfig({
   },
   publicDir: false,
   build: {
-    outDir: 'dist-douyin/detail/assets',
+    outDir: `${outDir}/detail/assets`,
     emptyOutDir: false,
     sourcemap: false,
     target: 'es2020',

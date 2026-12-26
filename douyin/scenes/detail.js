@@ -1,5 +1,6 @@
 // 《裂痕档案》/ Case Fracture — 详情页场景（独立分包入口）
-// 懒加载共用核心引擎（detail/assets/engine.js），与网页版 100% 共用剧情、证据、推理引擎与结局判定
+// 懒加载共用核心引擎（detail/assets/engine.js），双方向共享同一套真实案件引擎
+import { EDITION } from '../edition.js';
 
 let cachedController = null;
 let enginePromise = null;
@@ -14,7 +15,7 @@ function loadEngine() {
 export async function prepareScene() {
   const mod = await loadEngine();
   if (!cachedController) {
-    cachedController = mod.createDetailController(mod.CASE_001_CONTENT_PACK);
+    cachedController = mod.createGameController(mod.CASE_001_CONTENT_PACK, EDITION);
   }
 }
 
@@ -44,7 +45,9 @@ export function createScene() {
     },
     onPointer(type, point, event) {
       controller.onPointer(type, point, event);
-      hostApp?.invalidate?.();
+      if (hostApp && typeof hostApp.invalidate === 'function') {
+        hostApp.invalidate();
+      }
     },
     render(ctx) {
       controller.render(ctx);
