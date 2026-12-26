@@ -5,7 +5,7 @@ import { useI18n } from '@/modules/i18n';
 export interface SecondHalfHandoffActProps {
   readonly snapshot: SecondHalfHandoffSnapshot;
   readonly onOpenAct: (act: FirstHalfActId) => void;
-  readonly onOpenFallbackWorkbench: () => void;
+  readonly onContinue?: () => void;
   readonly onResetFirstHalf: () => void;
 }
 
@@ -20,7 +20,7 @@ export interface SecondHalfHandoffActProps {
 export function SecondHalfHandoffAct({
   snapshot,
   onOpenAct,
-  onOpenFallbackWorkbench,
+  onContinue,
   onResetFirstHalf,
 }: SecondHalfHandoffActProps) {
   const { locale } = useI18n();
@@ -143,20 +143,28 @@ export function SecondHalfHandoffAct({
                 ? '在案发真相尚未水落石出之前，底层设备与系统审计档案现已对你开放。你可以直接提前核查客观记录，也可以随时返回追查其余人物线索。'
                 : 'Facility runtime and system audit records are now open. Inspect the objective logs directly right now, or return to the remaining personal leads anytime.'}
           </p>
+          {!onContinue && (
+            <p role="alert">
+              {isZh
+                ? '案卷记录不一致，请返回核对。'
+                : 'Case records disagree. Return to review them.'}
+            </p>
+          )}
           <div className="fh-action-row">
             <button
               type="button"
               className="btn-cta"
-              data-testid="fh-handoff-to-workbench-btn"
-              onClick={onOpenFallbackWorkbench}
+              data-testid="fh-continue-case"
+              disabled={!onContinue}
+              onClick={onContinue}
             >
               {confessionReached
                 ? isZh
                   ? '继续调查：核验系统记录 →'
                   : 'Continue Investigation →'
                 : isZh
-                  ? '提前进入系统审计记录 →'
-                  : 'Inspect Audit Records Early →'}
+                  ? '继续调查 →'
+                  : 'Continue investigation →'}
             </button>
             <button
               type="button"

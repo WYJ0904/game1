@@ -9,7 +9,7 @@ export const appRoutes: RouteObject[] = [
     path: '/',
     element: <WorkbenchShell />,
     children: [
-      { index: true, element: <HomePage /> },
+      { index: true, element: <HomePage classicOnly /> },
       { path: 'workbench', element: <ClassicWorkbenchPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],

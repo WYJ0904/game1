@@ -443,6 +443,20 @@ export function LawyerMotiveAct({
         </div>
       </article>
 
+      {resolvedT06 && !resolvedT07 && (
+        <div className="fh-action-row">
+          <button
+            className="btn-outline"
+            type="button"
+            data-testid="fh-independent-audit"
+            onClick={onGoHandoff}
+          >
+            {isZh
+              ? '暂缓质证，先查系统记录 →'
+              : 'Check system records before confrontation →'}
+          </button>
+        </div>
+      )}
       {/* Step 5B: Active Will vs Unenacted Draft Efficacy Comparison */}
       <article className="fh-module-block" data-testid="fh-step-e08-compare">
         <div className="fh-module-head">

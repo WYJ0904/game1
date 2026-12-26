@@ -105,7 +105,7 @@ describe('Task 20-A — Production lazy routes & recovery boundaries', () => {
     );
 
     expect(screen.getByRole('heading', { name: /裂痕档案/ })).toBeInTheDocument();
-    await user.click(screen.getByRole('link', { name: /进入调查|开始调查/ }));
+    await user.click(screen.getByRole('link', { name: '经典工作台' }));
 
     await waitFor(
       () => {
@@ -130,7 +130,7 @@ describe('Task 20-A — Production lazy routes & recovery boundaries', () => {
     expect(screen.getByRole('heading', { name: /裂痕档案/ })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /切换语言|Switch/i }));
-    await user.click(screen.getByRole('link', { name: /Enter Investigation/i }));
+    await user.click(screen.getByRole('link', { name: 'Classic workbench' }));
 
     await waitFor(
       () => {

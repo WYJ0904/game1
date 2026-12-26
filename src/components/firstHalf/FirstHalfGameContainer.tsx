@@ -1,4 +1,11 @@
-import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
+import {
+  lazy,
+  Suspense,
+  useMemo,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   CASE_001_CONTENT_PACK,
@@ -9,6 +16,7 @@ import { deriveEpistemicBoard } from '@/modules/deduction';
 import { getEligibleHintTargets } from '@/modules/guidance';
 import {
   buildSecondHalfHandoffSnapshot,
+  validateSecondHalfHandoffSnapshot,
   canEnterSecondHalfEarly,
   createInitialFirstHalfSceneFindings,
   requestForensicDeathReviewViaEngine,
@@ -72,7 +80,14 @@ import { MedicalResearchAct } from './MedicalResearchAct';
 import { LawyerMotiveAct } from './LawyerMotiveAct';
 import { SecondHalfHandoffAct } from './SecondHalfHandoffAct';
 
-type ToolTab = 'archive' | 'characters' | 'timeline' | 'notes' | 'hints';
+const ForensicChapter = lazy(async () => ({
+  default: (await import('@/pages/forensics/ForensicChapter')).ForensicChapter,
+}));
+
+const ReportDesk = lazy(async () => ({
+  default: (await import('@/pages/forensics/Report')).ReportDesk,
+}));
+type ToolTab = 'report' | 'archive' | 'characters' | 'timeline' | 'notes' | 'hints';
 
 export interface FirstHalfGameContainerProps {
   readonly pack?: CaseContentPack;
@@ -85,7 +100,7 @@ export interface FirstHalfGameContainerProps {
  * - Orchestrates Opening -> Crime Scene -> CCTV -> Interrogation -> Medical/Forensics -> Lawyer/Motive -> Handoff
  * - Keeps Archive, Characters, Timeline, Notes & Progressive Hints strictly in an auxiliary slide-over drawer
  * - Uses 100% real Case 001 state machine & deduction engine (zero hardcoded progression)
- * - Supports non-linear navigation and early handoff to /workbench without losing progress
+ * - Supports non-linear navigation and early forensic review without losing progress
  */
 export function FirstHalfGameContainer({
   pack = CASE_001_CONTENT_PACK,
@@ -101,6 +116,9 @@ export function FirstHalfGameContainer({
   );
   const [findings, setFindings] = useState<FirstHalfSceneFindings>(() =>
     createInitialFirstHalfSceneFindings(),
+  );
+  const [chapter, setChapter] = useState<'not-started' | 'active' | 'paused'>(
+    'not-started',
   );
   const [toolsOpen, setToolsOpen] = useState(false);
   const [toolTab, setToolTab] = useState<ToolTab>('archive');
@@ -123,6 +141,16 @@ export function FirstHalfGameContainer({
     [pack, state, findings],
   );
 
+  const canContinue =
+    resolvedT02 &&
+    handoffSnapshot.nonLinearAuditEligible &&
+    validateSecondHalfHandoffSnapshot(handoffSnapshot, pack).valid;
+  const inChapter = canContinue && chapter === 'active';
+  function changeChapter(open: boolean) {
+    setToolsOpen(false);
+    setChapter(open ? 'active' : 'paused');
+    window.scrollTo?.({ top: 0 });
+  }
   const allVisiblePackages = useMemo(
     () => getVisibleEvidencePackages(pack, state.progress),
     [pack, state.progress],
@@ -237,7 +265,9 @@ export function FirstHalfGameContainer({
           ? '核验现行遗嘱与高风险工单签收单'
           : 'Verify active will & signed risk receipt';
       }
-      return isZh ? '已达交接节点，查看后半段交接台' : 'Handoff reached — review status';
+      return isZh
+        ? '核对笔录，继续调查当晚的设备记录'
+        : 'Check the statement against the device logs';
     }
     return isZh
       ? resolvedT07
@@ -275,6 +305,9 @@ export function FirstHalfGameContainer({
   const handleReset = () => {
     setState((prev) => skipWorkbenchTutorial(restartWorkbenchCase(pack, prev)));
     setFindings(createInitialFirstHalfSceneFindings());
+    setChapter('not-started');
+    setToolTab('archive');
+    setNoteComposer(createEmptyNoteComposerState());
     setToolsOpen(false);
     setAct('opening');
     window.scrollTo?.({ top: 0 });
@@ -323,7 +356,7 @@ export function FirstHalfGameContainer({
         : resolvedT07
           ? '06 Continue'
           : '06 Audit',
-      done: resolvedT07,
+      done: resolved.includes('T10') && resolved.includes('T11'),
       locked: !canOpenLateLeads && !resolvedT07,
     },
   ];
@@ -344,177 +377,200 @@ export function FirstHalfGameContainer({
   }
 
   return (
-    <div className="fh-shell" data-testid="fh-game-container">
-      {/* Minimal Unified Top Chrome */}
-      <header className="fh-topbar">
-        <div className="fh-topbar-main">
-          <nav
-            className="fh-act-strip"
-            aria-label={isZh ? '前半段调查章节' : 'First-half acts'}
-          >
-            {navActs.map((item) => {
-              const isActive = act === item.id;
-              return (
+    <div
+      className={inChapter ? 'fh-integrated' : 'fh-shell'}
+      data-testid="fh-game-container"
+    >
+      {canContinue && chapter !== 'not-started' && (
+        <div hidden={!inChapter} inert={toolsOpen}>
+          <Suspense fallback={<div className="route-loading" />}>
+            <ForensicChapter
+              state={state}
+              onChange={setState}
+              onExit={() => changeChapter(false)}
+              onTools={() => setToolsOpen((o) => !o)}
+            />
+          </Suspense>
+        </div>
+      )}
+      {!inChapter && (
+        <>
+          {/* Minimal Unified Top Chrome */}
+          <header className="fh-topbar">
+            <div className="fh-topbar-main">
+              <nav
+                className="fh-act-strip"
+                aria-label={isZh ? '调查章节' : 'Investigation chapters'}
+              >
+                {navActs.map((item) => {
+                  const isActive = act === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={`fh-act-btn${isActive ? ' is-active' : ''}${item.done ? ' is-done' : ''}`}
+                      disabled={item.locked}
+                      aria-current={isActive ? 'step' : undefined}
+                      data-testid={`fh-nav-${item.id}`}
+                      onClick={() => goAct(item.id)}
+                    >
+                      {item.label}
+                      {item.done ? ' · ✓' : ''}
+                    </button>
+                  );
+                })}
+              </nav>
+
+              <div className="fh-topbar-actions">
                 <button
-                  key={item.id}
                   type="button"
-                  className={`fh-act-btn${isActive ? ' is-active' : ''}${item.done ? ' is-done' : ''}`}
-                  disabled={item.locked}
-                  aria-current={isActive ? 'step' : undefined}
-                  data-testid={`fh-nav-${item.id}`}
-                  onClick={() => goAct(item.id)}
+                  className={`btn-text${toolsOpen ? ' is-bright' : ''}`}
+                  data-testid="fh-tools-toggle"
+                  onClick={() => setToolsOpen((o) => !o)}
                 >
-                  {item.label}
-                  {item.done ? ' · ✓' : ''}
+                  {toolsOpen
+                    ? isZh
+                      ? '收起工具'
+                      : 'Close Tools'
+                    : isZh
+                      ? '调查工具'
+                      : 'Tools'}
                 </button>
-              );
-            })}
-          </nav>
+                <button
+                  type="button"
+                  className="btn-text"
+                  data-testid="fh-open-workbench-link"
+                  onClick={handleOpenFallbackWorkbench}
+                >
+                  {isZh ? '调查工作台' : 'Workbench'}
+                </button>
+              </div>
+            </div>
 
-          <div className="fh-topbar-actions">
-            <button
-              type="button"
-              className={`btn-text${toolsOpen ? ' is-bright' : ''}`}
-              data-testid="fh-tools-toggle"
-              onClick={() => setToolsOpen((o) => !o)}
+            <div
+              className="fh-objective-bar"
+              role="status"
+              data-testid="fh-objective-bar"
             >
-              {toolsOpen
-                ? isZh
-                  ? '收起工具'
-                  : 'Close Tools'
-                : isZh
-                  ? '调查工具'
-                  : 'Tools'}
-            </button>
-            <button
-              type="button"
-              className="btn-text"
-              data-testid="fh-open-workbench-link"
-              onClick={handleOpenFallbackWorkbench}
-            >
-              {isZh ? '原版工作台' : '/workbench'}
-            </button>
+              <span className="fh-objective-tag">{isZh ? '当前目标' : 'OBJECTIVE'}</span>
+              <span className="fh-objective-text">{currentObjective}</span>
+            </div>
+          </header>
+
+          {/* Main Active Scene Stage */}
+          <div className="fh-stage">
+            {act === 'scene' ? (
+              <CrimeSceneAct
+                inspectedZoneIds={findings.inspectedZoneIds}
+                classifiedStatementIds={findings.classifiedStatementIds}
+                sceneReviewComplete={findings.sceneReviewComplete}
+                onInspectZone={(zoneId, itemId) => {
+                  markEvidenceRead(itemId);
+                  setFindings((prev) => ({
+                    ...prev,
+                    inspectedZoneIds: prev.inspectedZoneIds.includes(zoneId)
+                      ? prev.inspectedZoneIds
+                      : [...prev.inspectedZoneIds, zoneId],
+                  }));
+                }}
+                onClassifyCorrect={(stmtId) => {
+                  setFindings((prev) => ({
+                    ...prev,
+                    classifiedStatementIds: prev.classifiedStatementIds.includes(stmtId)
+                      ? prev.classifiedStatementIds
+                      : [...prev.classifiedStatementIds, stmtId],
+                  }));
+                }}
+                onCompleteScene={() => {
+                  setFindings((prev) => ({ ...prev, sceneReviewComplete: true }));
+                }}
+                onProceedToCctv={() => goAct('cctv')}
+              />
+            ) : null}
+
+            {act === 'cctv' ? (
+              <ElevatorSurveillanceAct
+                resolvedT01={resolvedT01}
+                cctvLogSynced={findings.cctvLogSynced}
+                onResolveT01={() => setState((prev) => resolveT01ViaEngine(pack, prev))}
+                onSyncLog={() => {
+                  markEvidenceRead('E03-C');
+                  setFindings((prev) => ({ ...prev, cctvLogSynced: true }));
+                }}
+                onProceedToInterrogation={() => goAct('interrogation')}
+              />
+            ) : null}
+
+            {act === 'interrogation' ? (
+              <PartnerInterrogationAct
+                progress={state.progress}
+                cctvLogSynced={findings.cctvLogSynced}
+                resolvedT02={resolvedT02}
+                resolvedT05={resolvedT05}
+                onSyncCctvLog={() => {
+                  markEvidenceRead('E03-C');
+                  setFindings((prev) => ({ ...prev, cctvLogSynced: true }));
+                }}
+                onResolveT02={() => setState((prev) => resolveT02ViaEngine(pack, prev))}
+                onResolveT05={() => setState((prev) => resolveT05ViaEngine(pack, prev))}
+                onGoCctv={() => goAct('cctv')}
+                onGoMedical={() => goAct('medical')}
+                onGoLawyer={() => goAct('lawyer')}
+              />
+            ) : null}
+
+            {act === 'medical' ? (
+              <MedicalResearchAct
+                progress={state.progress}
+                deathTimingReviewRequested={state.deathTimingReviewRequested}
+                selectedTelemetryCheckpointId={findings.selectedTelemetryCheckpointId}
+                matchedResearchRuleId={findings.matchedResearchRuleId}
+                onSelectTelemetryCheckpoint={(id) =>
+                  setFindings((prev) => ({ ...prev, selectedTelemetryCheckpointId: id }))
+                }
+                onResolveT03={() => setState((prev) => resolveT03ViaEngine(pack, prev))}
+                onResolveT04={(ruleId) => {
+                  setFindings((prev) => ({ ...prev, matchedResearchRuleId: ruleId }));
+                  setState((prev) => resolveT04ViaEngine(pack, prev));
+                }}
+                onRequestDeathReview={() =>
+                  setState((prev) => requestForensicDeathReviewViaEngine(pack, prev))
+                }
+                onReturnToRobinForT05={() => goAct('interrogation')}
+                onGoLawyer={() => goAct('lawyer')}
+                onGoHandoff={() => goAct('handoff')}
+              />
+            ) : null}
+
+            {act === 'lawyer' ? (
+              <LawyerMotiveAct
+                progress={state.progress}
+                inspectedLegalOverlap={findings.inspectedLegalOverlap}
+                inspectedMaintenanceReceipt={findings.inspectedMaintenanceReceipt}
+                onMarkOverlapInspected={() =>
+                  setFindings((prev) => ({ ...prev, inspectedLegalOverlap: true }))
+                }
+                onMarkReceiptInspected={() =>
+                  setFindings((prev) => ({ ...prev, inspectedMaintenanceReceipt: true }))
+                }
+                onResolveT06={() => setState((prev) => resolveT06ViaEngine(pack, prev))}
+                onResolveT07={() => setState((prev) => resolveT07ViaEngine(pack, prev))}
+                onGoMedical={() => goAct('medical')}
+                onGoHandoff={() => goAct('handoff')}
+              />
+            ) : null}
+
+            {act === 'handoff' ? (
+              <SecondHalfHandoffAct
+                snapshot={handoffSnapshot}
+                onOpenAct={goAct}
+                onContinue={canContinue ? () => changeChapter(true) : undefined}
+                onResetFirstHalf={handleReset}
+              />
+            ) : null}
           </div>
-        </div>
-
-        <div className="fh-objective-bar" role="status" data-testid="fh-objective-bar">
-          <span className="fh-objective-tag">{isZh ? '当前目标' : 'OBJECTIVE'}</span>
-          <span className="fh-objective-text">{currentObjective}</span>
-        </div>
-      </header>
-
-      {/* Main Active Scene Stage */}
-      <main className="fh-stage">
-        {act === 'scene' ? (
-          <CrimeSceneAct
-            inspectedZoneIds={findings.inspectedZoneIds}
-            classifiedStatementIds={findings.classifiedStatementIds}
-            sceneReviewComplete={findings.sceneReviewComplete}
-            onInspectZone={(zoneId, itemId) => {
-              markEvidenceRead(itemId);
-              setFindings((prev) => ({
-                ...prev,
-                inspectedZoneIds: prev.inspectedZoneIds.includes(zoneId)
-                  ? prev.inspectedZoneIds
-                  : [...prev.inspectedZoneIds, zoneId],
-              }));
-            }}
-            onClassifyCorrect={(stmtId) => {
-              setFindings((prev) => ({
-                ...prev,
-                classifiedStatementIds: prev.classifiedStatementIds.includes(stmtId)
-                  ? prev.classifiedStatementIds
-                  : [...prev.classifiedStatementIds, stmtId],
-              }));
-            }}
-            onCompleteScene={() => {
-              setFindings((prev) => ({ ...prev, sceneReviewComplete: true }));
-            }}
-            onProceedToCctv={() => goAct('cctv')}
-          />
-        ) : null}
-
-        {act === 'cctv' ? (
-          <ElevatorSurveillanceAct
-            resolvedT01={resolvedT01}
-            cctvLogSynced={findings.cctvLogSynced}
-            onResolveT01={() => setState((prev) => resolveT01ViaEngine(pack, prev))}
-            onSyncLog={() => {
-              markEvidenceRead('E03-C');
-              setFindings((prev) => ({ ...prev, cctvLogSynced: true }));
-            }}
-            onProceedToInterrogation={() => goAct('interrogation')}
-          />
-        ) : null}
-
-        {act === 'interrogation' ? (
-          <PartnerInterrogationAct
-            progress={state.progress}
-            cctvLogSynced={findings.cctvLogSynced}
-            resolvedT02={resolvedT02}
-            resolvedT05={resolvedT05}
-            onSyncCctvLog={() => {
-              markEvidenceRead('E03-C');
-              setFindings((prev) => ({ ...prev, cctvLogSynced: true }));
-            }}
-            onResolveT02={() => setState((prev) => resolveT02ViaEngine(pack, prev))}
-            onResolveT05={() => setState((prev) => resolveT05ViaEngine(pack, prev))}
-            onGoCctv={() => goAct('cctv')}
-            onGoMedical={() => goAct('medical')}
-            onGoLawyer={() => goAct('lawyer')}
-          />
-        ) : null}
-
-        {act === 'medical' ? (
-          <MedicalResearchAct
-            progress={state.progress}
-            deathTimingReviewRequested={state.deathTimingReviewRequested}
-            selectedTelemetryCheckpointId={findings.selectedTelemetryCheckpointId}
-            matchedResearchRuleId={findings.matchedResearchRuleId}
-            onSelectTelemetryCheckpoint={(id) =>
-              setFindings((prev) => ({ ...prev, selectedTelemetryCheckpointId: id }))
-            }
-            onResolveT03={() => setState((prev) => resolveT03ViaEngine(pack, prev))}
-            onResolveT04={(ruleId) => {
-              setFindings((prev) => ({ ...prev, matchedResearchRuleId: ruleId }));
-              setState((prev) => resolveT04ViaEngine(pack, prev));
-            }}
-            onRequestDeathReview={() =>
-              setState((prev) => requestForensicDeathReviewViaEngine(pack, prev))
-            }
-            onReturnToRobinForT05={() => goAct('interrogation')}
-            onGoLawyer={() => goAct('lawyer')}
-            onGoHandoff={() => goAct('handoff')}
-          />
-        ) : null}
-
-        {act === 'lawyer' ? (
-          <LawyerMotiveAct
-            progress={state.progress}
-            inspectedLegalOverlap={findings.inspectedLegalOverlap}
-            inspectedMaintenanceReceipt={findings.inspectedMaintenanceReceipt}
-            onMarkOverlapInspected={() =>
-              setFindings((prev) => ({ ...prev, inspectedLegalOverlap: true }))
-            }
-            onMarkReceiptInspected={() =>
-              setFindings((prev) => ({ ...prev, inspectedMaintenanceReceipt: true }))
-            }
-            onResolveT06={() => setState((prev) => resolveT06ViaEngine(pack, prev))}
-            onResolveT07={() => setState((prev) => resolveT07ViaEngine(pack, prev))}
-            onGoMedical={() => goAct('medical')}
-            onGoHandoff={() => goAct('handoff')}
-          />
-        ) : null}
-
-        {act === 'handoff' ? (
-          <SecondHalfHandoffAct
-            snapshot={handoffSnapshot}
-            onOpenAct={goAct}
-            onOpenFallbackWorkbench={handleOpenFallbackWorkbench}
-            onResetFirstHalf={handleReset}
-          />
-        ) : null}
-      </main>
+        </>
+      )}
 
       {/* Auxiliary Slide-Over Tools Drawer (Archive, Characters, Timeline, Notes, Hints) */}
       {toolsOpen ? (
@@ -534,6 +590,7 @@ export function FirstHalfGameContainer({
                   ['timeline', isZh ? '时间线' : 'Timeline'],
                   ['notes', isZh ? '笔记' : 'Notes'],
                   ['hints', isZh ? '提示' : 'Hints'],
+                  ['report', isZh ? '报告' : 'Report'],
                 ] as const
               ).map(([tab, label]) => (
                 <button
@@ -559,6 +616,15 @@ export function FirstHalfGameContainer({
           </div>
 
           <div className="fh-tools-body">
+            {toolTab === 'report' && (
+              <Suspense fallback={<div className="route-loading" />}>
+                <ReportDesk
+                  state={state}
+                  onChange={setState}
+                  onExit={() => setToolsOpen(false)}
+                />
+              </Suspense>
+            )}
             {toolTab === 'archive' ? (
               <div className="fh-archive-tool">
                 <p className="fh-caption">
@@ -704,7 +770,7 @@ export function FirstHalfGameContainer({
                   setToolTab('notes');
                 }}
                 onBackToEvidence={() => setToolTab('archive')}
-                onOpenReport={handleOpenFallbackWorkbench}
+                onOpenReport={() => setToolTab('report')}
               />
             ) : null}
 
@@ -769,7 +835,7 @@ export function FirstHalfGameContainer({
                 }}
                 onBackToEvidence={() => setToolTab('archive')}
                 onOpenCharacters={() => setToolTab('characters')}
-                onOpenReport={handleOpenFallbackWorkbench}
+                onOpenReport={() => setToolTab('report')}
               />
             ) : null}
 

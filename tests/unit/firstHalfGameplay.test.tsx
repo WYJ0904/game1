@@ -15,7 +15,7 @@ function renderFirstHalf() {
 }
 
 describe('Official First-Half Investigation Experience (/play)', () => {
-  it('completes the full first-half arc (Scene -> CCTV T01 -> Interview T02 -> Medical T03/T04/T05 -> Lawyer T06/T07 -> Handoff)', () => {
+  it('completes the full first-half arc (Scene -> CCTV T01 -> Interview T02 -> Medical T03/T04/T05 -> Lawyer T06/T07 -> Handoff)', async () => {
     renderFirstHalf();
 
     // 0. Opening briefing -> crime scene
@@ -113,6 +113,15 @@ describe('Official First-Half Investigation Experience (/play)', () => {
       /Schema|JSON|Codex|T0[1-9]|T1[0-1]|认罪|E10-C/i,
     );
     expect(screen.getByTestId('fh-open-threads-hint')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('fh-continue-case'));
+    expect(await screen.findByText('告警前的五分钟')).toBeVisible();
+    expect(document.body.textContent).not.toMatch(/独立试玩|死亡区间最晚|认罪|CF-RX-07/);
+    fireEvent.click(screen.getByRole('button', { name: '请求回执' }));
+    fireEvent.click(screen.getByRole('button', { name: /追踪同号事件/ }));
+    fireEvent.click(screen.getByRole('button', { name: '终态记录' }));
+    fireEvent.click(screen.getByRole('button', { name: /提取终态/ }));
+    fireEvent.click(screen.getByRole('button', { name: /检索后续执行/ }));
+    fireEvent.click(screen.getByRole('button', { name: '返回调查' }));
     fireEvent.click(screen.getByTestId('fh-nav-interrogation'));
 
     // 4. Medical & Research (T03 -> T04 -> Return Robin T05 -> E02-A v2)
@@ -180,5 +189,17 @@ describe('Official First-Half Investigation Experience (/play)', () => {
     expect(screen.getByTestId('fh-case-summary-ledger')).toHaveTextContent(
       '商业动机与风险知情记录',
     );
+    fireEvent.click(screen.getByTestId('fh-continue-case'));
+    expect(await screen.findByText(/我认罪/)).toBeVisible();
+    expect(screen.queryByText(/独立试玩/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Daniel Reed/ }));
+    fireEvent.click(screen.getByRole('button', { name: '直接结案' }));
+    fireEvent.click(screen.getByRole('button', { name: '签署报告' }));
+    expect(screen.getByText(/END-C/)).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: '回到提交前' }));
+    fireEvent.click(screen.getByRole('button', { name: '返回调查' }));
+    fireEvent.click(screen.getByRole('button', { name: '重新开始调查' }));
+    expect(screen.getByTestId('fh-opening-scene')).toBeVisible();
+    expect(screen.queryByText(/我认罪/)).toBeNull();
   });
 });

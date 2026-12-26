@@ -22,6 +22,11 @@ export function createAppRoutes(
 ): RouteObject[] {
   return [
     {
+      path: '/forensics',
+      hydrateFallbackElement: <div className="route-loading" />,
+      lazy: () => import('@/pages/forensics/ForensicsPage'),
+    },
+    {
       path: '/',
       element: <WorkbenchShell />,
       children: [

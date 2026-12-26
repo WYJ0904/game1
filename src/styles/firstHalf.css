@@ -67,6 +67,7 @@
 }
 
 .fh-hero-title {
+  text-wrap: balance;
   margin: 0;
   font-size: clamp(32px, 4.4vw, 52px);
   font-weight: 400;

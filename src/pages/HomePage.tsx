@@ -3,7 +3,7 @@ import { HERO_OPENING_MEDIA, getRecordMedia } from '@/app/recordMedia';
 import { HOME_PUBLIC_METADATA } from '@/content/case001/publicPreview';
 import { useI18n } from '@/modules/i18n';
 
-export function HomePage() {
+export function HomePage({ classicOnly = false }: { classicOnly?: boolean }) {
   const { locale, messages, pick } = useI18n();
   const [featuredEntry, ...secondaryEntries] = HOME_PUBLIC_METADATA.previewItems;
 
@@ -28,12 +28,18 @@ export function HomePage() {
           <p className="cinema-hook">{pick(HOME_PUBLIC_METADATA.publicHook)}</p>
 
           <div className="cinema-actions">
-            <Link to="/workbench" className="btn-cta">
+            <Link to={classicOnly ? '/workbench' : '/play'} className="btn-cta">
               {messages.homeStartAction}
             </Link>
-            <Link to="/play" className="btn-text is-bright">
-              {locale === 'zh-CN' ? '新版前半段试玩 →' : 'Play First Half →'}
-            </Link>
+            {!classicOnly && (
+              <Link
+                to="/workbench"
+                className="btn-text is-bright"
+                data-testid="classic-workbench"
+              >
+                {locale === 'zh-CN' ? '经典工作台' : 'Classic workbench'}
+              </Link>
+            )}
           </div>
 
           <p className="cinema-guest-line">{messages.homeGuestNote}</p>

@@ -656,7 +656,7 @@ export function MedicalResearchAct({
                 <span className="fh-tl-time">{isZh ? '复核边界' : 'Boundary'}</span>
                 <span className="fh-muted">
                   {isZh
-                    ? '死亡早于到场，但仍保留隐瞒与改变现场记录；真正死因待后半段核验。'
+                    ? '死亡早于到场，但仍保留隐瞒与改变现场记录；死因仍需独立核验。'
                     : 'Death preceded arrival; concealment remains noted. Actual cause stays open.'}
                 </span>
               </div>
