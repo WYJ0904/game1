@@ -1,11 +1,4 @@
 import { CASE_001_CONTENT_PACK as pack } from '@/content/case001';
-import {
-  createInitialCaseProgress,
-  evaluateCaseReport,
-  evaluateCaseTriggerCitations,
-  type CaseProgressState,
-} from '@/content/engine';
-import type { ReportSubmission } from '@/content/caseSchema';
 import type { LocalizedText } from '@/modules/i18n';
 
 export function line(zh: string, en: string): LocalizedText {
@@ -26,36 +19,6 @@ export function event(id: string) {
   return entry;
 }
 
-// Restore the late-game checkpoint through the same unlock rules as the workbench.
-// New deductions are earned by reconstruction, tracing and physical verification.
-type Citation = readonly [itemId: string, versionId?: string];
-function resolve(
-  state: CaseProgressState,
-  triggerId: string,
-  first: Citation,
-  second: Citation,
-) {
-  const result = evaluateCaseTriggerCitations(
-    pack,
-    state,
-    [first, second].map(([itemId, versionId = 'v1']) => ({ itemId, versionId })),
-  );
-  if (result.result.status !== 'matched' || result.result.trigger.id !== triggerId)
-    throw new Error(`Cannot resolve ${triggerId}`);
-  return result.nextState;
-}
-function lateGameCheckpoint() {
-  let state = createInitialCaseProgress(pack);
-  state = resolve(state, 'T01', ['E03-A'], ['E03-B']);
-  state = resolve(state, 'T02', ['E03-C'], ['E04-B']);
-  state = resolve(state, 'T03', ['E05-A'], ['E02-B']);
-  state = resolve(state, 'T04', ['E06-B'], ['E02-B']);
-  state = resolve(state, 'T05', ['E06-C'], ['E04-B', 'v2']);
-  state = resolve(state, 'T06', ['E07-A'], ['E08-B']);
-  return resolve(state, 'T07', ['E08-A'], ['E09-A']);
-}
-const checkpoint = lateGameCheckpoint();
-
 export const fragments = {
   visit: {
     source: 'E03-C',
@@ -63,7 +26,7 @@ export const fragments = {
     title: line('Robin 进入电梯', 'Robin enters the elevator'),
   },
   execution: {
-    source: 'E10-C',
+    source: 'E10-A',
     time: 'TL-05',
     title: event('TL-05').initialInterpretation,
   },
@@ -83,7 +46,7 @@ export const fragments = {
     title: line('管理端受理危险请求', 'Console accepts the request'),
   },
   assault: {
-    source: 'E01-B',
+    source: 'E05-A',
     time: 'TL-02',
     title: event('TL-02').initialInterpretation,
   },
@@ -97,7 +60,10 @@ export type Fragment = keyof typeof fragments;
 export const fragmentIds = Object.keys(fragments) as Fragment[];
 export const slots = ['first', 'second', 'third', 'fourth', 'after'] as const;
 export type Slot = (typeof slots)[number];
-export type Board = Partial<Record<Fragment, Slot | 'pending'>>;
+export type Board = Partial<Record<Fragment, Slot | 'pending'>> & {
+  timing?: 'signal' | 'v1' | 'v2';
+  arrival?: 'reservation' | 'testimony' | 'elevator';
+};
 
 export function place(board: Board, id: Fragment, target: Board[Fragment]): Board {
   const next = { ...board };
@@ -122,8 +88,28 @@ export function checkBoard(board: Board) {
     );
   if (board.execution !== 'pending')
     return line(
-      '笔录只说明 Daniel 相信发生了什么。执行还缺哪一端的记录？',
-      'Daniel describes what he believes. Which tier could confirm execution?',
+      '管理端只记录了受理。执行还缺哪一端的记录？',
+      'The console confirms receipt. Which tier could confirm execution?',
+    );
+  if (!board.timing || !board.arrival)
+    return line(
+      '还缺时间依据。要用什么限定死亡和到访？',
+      'Choose the sources that bound death and arrival.',
+    );
+  if (board.timing === 'signal')
+    return line(
+      '传感器失联没有给出医学时间上限。',
+      'Signal loss supplies no medical upper bound.',
+    );
+  if (board.timing === 'v1')
+    return line(
+      '初检只有估计。该区间得到独立复核了吗？',
+      'The first estimate is provisional. Was the interval independently reviewed?',
+    );
+  if (board.arrival !== 'elevator')
+    return line(
+      '需要独立于当事人的到场记录。',
+      'Find a record of presence independent of the witness.',
     );
   if (board.visit !== 'after')
     return line(
@@ -179,8 +165,10 @@ export const theories = {
 
 export type Findings = {
   tracedId?: string;
+  terminal?: boolean;
   outcome?: boolean;
   alarm?: boolean;
+  origin?: boolean;
   control?: boolean;
   telemetry?: boolean;
   damage?: boolean;
@@ -189,67 +177,15 @@ export type Findings = {
 export function reconstructed(f: Findings) {
   return (
     f.tracedId === requestId &&
+    f.terminal &&
     f.outcome &&
     f.alarm &&
+    f.origin &&
     f.control &&
     f.telemetry &&
     f.damage &&
     f.risk
   );
-}
-
-export function report(board: Board, findings: Findings, theory: Theory | 'accident') {
-  let progress = checkpoint;
-  const aligned = !checkBoard(board);
-  if (aligned) progress = resolve(progress, 'T11', ['E02-A', 'v2'], ['E03-C']);
-  if (findings.control && findings.alarm)
-    progress = resolve(progress, 'T08', ['E05-B'], ['E10-A']);
-  if (findings.outcome && findings.tracedId === requestId)
-    progress = resolve(progress, 'T09', ['E10-A'], ['E10-B']);
-  if (reconstructed(findings)) progress = resolve(progress, 'T10', ['E09-B'], ['E10-B']);
-
-  // Earlier chapters supply the signed case file. Append only the late records examined here.
-  const citations: ReportSubmission['citations'] = [
-    ...['E02-B', 'E07-B', 'E10-C'].map((itemId) => ({ itemId, versionId: 'v2' })),
-    { itemId: 'E04-B', versionId: 'v2' },
-    { itemId: 'E04-B', versionId: 'v3' },
-    ...[
-      'E03-C',
-      'E05-A',
-      'E06-A',
-      'E06-B',
-      'E06-C',
-      'E07-A',
-      'E08-A',
-      'E08-B',
-      'E09-A',
-      'E10-A',
-    ].map((itemId) => ({ itemId, versionId: 'v1' })),
-    ...(aligned
-      ? [
-          { itemId: 'E02-A', versionId: 'v2' },
-          { itemId: 'E05-B', versionId: 'v1' },
-        ]
-      : []),
-    ...(findings.outcome ? [{ itemId: 'E10-B', versionId: 'v1' }] : []),
-    ...(findings.damage ? [{ itemId: 'E09-B', versionId: 'v1' }] : []),
-  ];
-  const attempt = theory === 'ceo' || theory === 'accident';
-  return evaluateCaseReport(pack, progress, {
-    deathNature: theory === 'accident' ? 'accident' : 'intentional_homicide',
-    ceo: { hasIntent: attempt, committedAttempt: attempt, causedDeath: theory === 'ceo' },
-    partner: {
-      isFirstResponder: true,
-      concealedOrAlteredScene: true,
-      causedDeath: theory === 'partner',
-    },
-    lawyer: {
-      leakedInfo: theory !== 'partner',
-      knewCriminalIntent: theory === 'lawyer',
-      causedDeath: theory === 'lawyer',
-    },
-    citations,
-  });
 }
 
 export const requestId = pack.evidenceItems.find((i) => i.id === 'E10-A')!.linkedEventId!;

@@ -11,9 +11,10 @@ interface Props {
 
 const commands: Record<string, LocalizedText> = {
   receipt: line('追踪同号事件', 'Trace event ID'),
-  echo: line('检索后续执行', 'Check for delayed execution'),
-  local: line('检索后续执行', 'Check for delayed execution'),
+  echo: line('提取终态', 'Capture final state'),
+  local: line('提取终态', 'Capture final state'),
   alarm: line('从告警回溯', 'Trace back from alarm'),
+  start: line('提取启动记录', 'Take start record'),
   spike: line('与活体反应对时', 'Align with telemetry'),
   damage: line('核对伤情', 'Check injury pattern'),
   risk: line('核对故障特征', 'Match failure pattern'),
@@ -25,7 +26,8 @@ export function Audit({ findings: f, update, proceed }: Props) {
   const [query, search] = useState('');
   const [selected, select] = useState<string>();
   const [message, notify] = useState<LocalizedText>();
-  const [hint, showHint] = useState(false);
+  const [tier, showHint] = useState(0);
+  const hint = tier > 0;
   const [from, mark] = useState<string>();
   const marking = f.alarm && !f.control;
   const matches = queryRecords(query);
@@ -35,17 +37,14 @@ export function Audit({ findings: f, update, proceed }: Props) {
     receipt: !!f.tracedId,
     local: f.outcome,
     alarm: f.alarm,
-    start: f.control,
+    start: f.origin,
     spike: f.telemetry,
     damage: f.damage,
     risk: f.risk,
   };
   function objective() {
     if (done)
-      return t(
-        '记录已交叉核验。现在重审那句供词。',
-        'The records are aligned. Revisit the confession.',
-      );
+      return t('记录已交叉核验。哪条线真正通向现场？', 'Which trail leads to the scene?');
     if (marking)
       return hint
         ? t(
@@ -62,7 +61,14 @@ export function Audit({ findings: f, update, proceed }: Props) {
             '点管理审计的请求回执，追踪事件编号。',
             'Trace the ID from the original console receipt.',
           )
-        : t('从回执追查实际执行情况。', 'Trace what happened to the request.');
+        : t('管理端的回执能证明什么？', 'Trace what happened to the request.');
+    if (f.terminal && !f.outcome)
+      return hint
+        ? t(
+            '从设备终态继续检索后续执行。',
+            'Follow the device result through subsequent runs.',
+          )
+        : t('终态之后还有变化吗？', 'What happened afterwards?');
     if (!f.outcome)
       return hint
         ? t(
@@ -107,6 +113,15 @@ export function Audit({ findings: f, update, proceed }: Props) {
       notify(issue);
       return;
     }
+    if (!f.origin) {
+      notify(
+        line(
+          '区间缺少独立的启动记录。',
+          'No independent start record for this interval.',
+        ),
+      );
+      return;
+    }
     update({ ...f, control: true });
     notify(
       line(
@@ -140,8 +155,10 @@ export function Audit({ findings: f, update, proceed }: Props) {
           />
         </label>
         {query && <button onClick={() => filter('')}>{t('显示全部', 'Show all')}</button>}
-        <button onClick={() => showHint(!hint)} aria-expanded={hint}>
-          {t('调查提示', 'Hint')}
+        <button onClick={() => showHint((tier + 1) % 3)} aria-expanded={hint}>
+          {tier === 2
+            ? t('收起提示', 'Hide hint')
+            : t('调查提示', 'Hint') + ' ' + (tier + 1)}
         </button>
       </div>
       {marking && (
@@ -152,15 +169,15 @@ export function Audit({ findings: f, update, proceed }: Props) {
                 `Start ${from} → Pick the end time`,
               )
             : t(
-                '框选控制时段  /  依次点下方的启动时间和告警时间',
-                'Mark control window  /  Select start then alarm in the header',
+                '控制时段 / 先取启动记录，再点表头起止时间',
+                'Take start record, then mark the interval in the header',
               )}
         </p>
       )}
       {f.control && (
         <p className="fx-range">E05-B × E10-B {pick(evidence('E05-B').summary)}</p>
       )}
-      {hint && (
+      {tier === 2 && (
         <p>
           {t(
             '点记录看原始字段，再操作下方的追踪命令。文件所在位置与写入来源可能不同。查询只筛选显示，清空可回到全表。',
@@ -252,6 +269,9 @@ export function Audit({ findings: f, update, proceed }: Props) {
               </small>
               <h2>{pick(current.row?.eventLabel ?? current.label)}</h2>
               <p>{pick(current.status)}</p>
+              {selected === 'receipt' && !f.tracedId && (
+                <p>E10-C v1 · {pick(evidence('E10-C').body)}</p>
+              )}
               {selected === 'local' && f.outcome && (
                 <p>
                   E10-A {pick(entries.receipt!.status)} → E10-B{' '}
@@ -259,7 +279,7 @@ export function Audit({ findings: f, update, proceed }: Props) {
                 </p>
               )}
               {selected === 'damage' && f.damage && (
-                <p>E02-A {pick(evidence('E02-A', 'v2').summary)}</p>
+                <p>E02-A {pick(evidence('E02-A', 'v2').keyFields[1]!.value)}</p>
               )}
               {selected === 'risk' && (
                 <p>
@@ -283,7 +303,10 @@ export function Audit({ findings: f, update, proceed }: Props) {
                       search('');
                   }}
                 >
-                  {pick(commands[selected] ?? line('核验来源', 'Verify source'))} →
+                  {selected === 'local' && f.terminal
+                    ? t('检索后续执行', 'Check for delayed execution')
+                    : pick(commands[selected] ?? line('核验来源', 'Verify source'))}{' '}
+                  →
                 </button>
               )}
               {selected === 'receipt' && f.tracedId && (
@@ -301,7 +324,7 @@ export function Audit({ findings: f, update, proceed }: Props) {
           <h2>{objective()}</h2>
           {done && (
             <button className="fx-primary" onClick={proceed}>
-              {t('重审供词', 'Revisit confession')}
+              {t('重建因果链', 'Reconstruct cause')}
             </button>
           )}
         </div>

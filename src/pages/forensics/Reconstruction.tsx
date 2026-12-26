@@ -3,6 +3,7 @@ import { useI18n, type LocalizedText } from '@/modules/i18n';
 import {
   checkBoard,
   event,
+  evidence,
   fragmentIds,
   fragments,
   line,
@@ -46,6 +47,17 @@ export function Reconstruction({ board, update, proceed }: Props) {
       },
     };
   }
+  function sourceText(id: Fragment) {
+    const item = fragments[id];
+    if (item.source === 'E10-A') {
+      const row = evidence(item.source).auditRows!.find(
+        (r) => r.time === event(item.time).displayTime,
+      )!;
+      return [pick(row.source), pick(row.eventLabel), pick(row.status)].join(' / ');
+    }
+    if (item.source === 'E05-B') return pick(evidence(item.source).keyFields[1]!.value);
+    return pick(evidence(item.source).summary);
+  }
   function entry(id: Fragment) {
     const item = fragments[id];
     const time = event(item.time);
@@ -77,16 +89,81 @@ export function Reconstruction({ board, update, proceed }: Props) {
       </button>
     );
   }
-  const windowTime = event('TL-07').displayTime;
+  const windowTime =
+    board.timing === 'signal'
+      ? t('时间不明', 'Unknown')
+      : board.timing
+        ? event('TL-07').displayTime
+        : '—';
+  const [tier, setTier] = useState(0);
   return (
     <section className="fx-stage">
-      <h1>{t('谁赶得上案发？', 'Who could have been there?')}</h1>
+      <h1>{t('来访时，Alex 还活着吗？', 'Who could have been there?')}</h1>
       <p>
         {t(
-          '点记录，再点空位。按时间从早到晚排列，把无法证实的说法留在待核区。',
-          'Select an entry and a position, earliest first. Set unproven claims aside.',
+          '选择时间依据。拖放或点选记录查看依据，再点空位，从早到晚排列，把推测留在待核区。',
+          'Select an entry to inspect its source, then a position, earliest first. Set unproven claims aside.',
         )}
       </p>
+      <div className="fx-sources">
+        <label>
+          {t('死亡区间依据', 'Death window')}
+          <select
+            aria-label={t('死亡区间依据', 'Death window')}
+            value={board.timing ?? ''}
+            onChange={(e) => {
+              update({ ...board, timing: e.target.value as Board['timing'] });
+              setNotice(undefined);
+            }}
+          >
+            <option disabled value="">
+              {t('选择来源', 'Source')}
+            </option>
+            <option value="signal">E05-A · {t('信号中断', 'Signal loss')}</option>
+            {(['v1', 'v2'] as const).map((v) => (
+              <option value={v} key={v}>
+                E02-A · {pick(evidence('E02-A', v).versionLabel)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {t('到访依据', 'Arrival record')}
+          <select
+            aria-label={t('到访依据', 'Arrival record')}
+            value={board.arrival ?? ''}
+            onChange={(e) => {
+              update({ ...board, arrival: e.target.value as Board['arrival'] });
+              setNotice(undefined);
+            }}
+          >
+            <option disabled value="">
+              {t('选择来源', 'Source')}
+            </option>
+            <option value="reservation">E04-A · {t('晚餐预约', 'Reservation')}</option>
+            <option value="elevator">E03-C · {t('电梯日志', 'Elevator log')}</option>
+            <option value="testimony">E04-B · {t('伴侣供述', 'Statement')}</option>
+          </select>
+        </label>
+        <button onClick={() => setTier((tier + 1) % 3)}>
+          {tier === 2
+            ? t('收起提示', 'Hide hint')
+            : t('调查提示', 'Hint') + ' ' + (tier + 1)}
+        </button>
+      </div>
+      {tier > 0 && (
+        <p>
+          {tier === 1
+            ? t(
+                '同一时刻可以有事实和解释。试着分开它们。',
+                'A fact and an interpretation can share a timestamp.',
+              )
+            : t(
+                '寻找补充复核与机器日志。界面回执和生理变化各自能证明什么？',
+                'Check the supplemental review and machine log. What can the receipt and the spike prove?',
+              )}
+        </p>
+      )}
       <div className="fx-split">
         <div>
           <h2>{t('散落的记录', 'Loose records')}</h2>
@@ -120,7 +197,14 @@ export function Reconstruction({ board, update, proceed }: Props) {
                   {slot === 'after' && (
                     <div className="fx-window">
                       <span>{windowTime}</span>
-                      {t('死亡估计区间', 'Estimated death window')} <small>E02-A</small>
+                      {t('死亡估计区间', 'Estimated death window')}{' '}
+                      <small>
+                        {board.timing === 'signal'
+                          ? 'E05-A'
+                          : board.timing
+                            ? 'E02-A ' + board.timing
+                            : ''}
+                      </small>
                     </div>
                   )}
                   <div className="fx-position" {...drop(slot)}>
@@ -147,8 +231,8 @@ export function Reconstruction({ board, update, proceed }: Props) {
           {notice
             ? pick(notice)
             : active
-              ? pick(fragments[active].title)
-              : t('也可以拖放记录', 'You can also drag entries')}
+              ? sourceText(active)
+              : t('时间线只收录可核实的事件', 'You can also drag entries')}
         </span>
         {active && board[active] && (
           <button onClick={() => move(undefined)}>{t('撤回这条', 'Remove entry')}</button>

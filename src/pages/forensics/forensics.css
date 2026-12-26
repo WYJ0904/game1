@@ -426,3 +426,133 @@
     line-height: 1.5;
   }
 }
+
+.fx-trial {
+  font-size: 12px;
+  color: var(--color-rule-active);
+}
+.fx .fx-intro {
+  margin-left: clamp(0px, 6vw, 96px);
+  width: min(92%, 940px);
+}
+.fx button:disabled {
+  cursor: default;
+}
+.fx .fx-link:disabled {
+  color: var(--color-ink-secondary);
+  border-color: var(--color-border-hairline);
+}
+.fx-sources {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.fx-sources label {
+  font-size: 14px;
+  color: var(--color-rule-active);
+}
+.fx-sources select {
+  margin-left: 16px;
+  background: var(--color-bg-canvas);
+  color: var(--color-ink-primary);
+  border: 0;
+  border-bottom: 1px solid var(--color-ink-tertiary);
+  padding: 8px;
+}
+.fx-beat {
+  display: grid;
+  gap: 16px;
+  animation: fx-in var(--duration-plate) var(--ease-cinema);
+}
+.fx .fx-interview h2 {
+  font-size: clamp(18px, 1.5vw, 24px);
+  line-height: 1.65;
+}
+.fx .fx-strand {
+  width: 100%;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  text-align: left;
+  font-size: 16px;
+  border-bottom: 1px solid var(--color-border-hairline);
+}
+.fx .fx-thread {
+  color: var(--color-ink-primary);
+  padding-left: 16px;
+  border-left: 1px solid var(--color-rule-active);
+}
+.fx .fx-thread:last-of-type {
+  margin-bottom: 24px;
+}
+.fx .fx-report h1 {
+  font-size: clamp(28px, 3vw, 42px);
+}
+.fx summary {
+  cursor: pointer;
+  padding: 8px 0;
+}
+.fx details .fx-leads {
+  gap: 8px 16px;
+}
+.fx-cut .fx-beat {
+  animation-delay: var(--duration-plate);
+  animation-fill-mode: backwards;
+}
+@media (max-width: 900px) {
+  .fx .fx-intro {
+    width: 100%;
+    margin: auto;
+  }
+  .fx-sources {
+    gap: 8px;
+  }
+  .fx-sources select {
+    max-width: 100%;
+    margin-left: 0;
+    display: block;
+  }
+  .fx .fx-strand {
+    font-size: 14px;
+  }
+}
+
+.fx-stage .fx-actions [role='status'] {
+  flex: 1;
+  min-width: min(100%, 280px);
+}
+.fx-interview .fx-leads {
+  row-gap: 4px;
+}
+@media (max-height: 800px) and (min-width: 901px) {
+  .fx .fx-interview {
+    gap: 10px;
+  }
+  .fx .fx-interview .fx-beat {
+    gap: 8px;
+  }
+  .fx .fx-interview p {
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  .fx-split {
+    min-height: 380px;
+  }
+  .fx .fx-entry,
+  .fx .fx-target {
+    min-height: 40px;
+  }
+}
+
+.fx .fx-thread:disabled span {
+  font-variant-numeric: tabular-nums;
+  min-width: 105px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fx .fx-thread:disabled {
+    animation: fx-in var(--duration-plate) var(--ease-cinema) backwards;
+  }
+}

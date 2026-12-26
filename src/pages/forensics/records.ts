@@ -1,6 +1,6 @@
 import type { AuditLogRow } from '@/content/caseSchema';
 import type { LocalizedText } from '@/modules/i18n';
-import { evidence, event, line, requestId, type Findings } from './investigation';
+import { evidence, event, line, type Findings } from './investigation';
 
 interface Entry {
   file: string;
@@ -120,13 +120,13 @@ export function traceStep(
       );
     case 'receipt':
       return result(
-        '同号记录已展开。核对每一行的来源，再查有无延迟执行。',
+        '同号命中三行。它们来自几处？',
         'Matching entries isolated. Check each source and search for later execution.',
         { tracedId: e.row!.sharedEventId },
       );
     case 'echo':
       return result(
-        '文件在设备端，这一行却来自管理端。它重复了原回执。',
+        '写入方与原回执相同。缺少另一端的响应。',
         'The device file repeats the console receipt. Check the source of this row.',
       );
     case 'local':
@@ -135,11 +135,16 @@ export function traceStep(
           '请先从管理审计的原始请求回执追踪编号。',
           'Trace the ID from the original console receipt first.',
         );
-      return result(
-        `${requestId} 未执行，后续也没有补执行。一分钟后的告警来自哪里？`,
-        `${requestId} never ran, even later. Who raised the alarm a minute later?`,
-        { outcome: true },
-      );
+      if (!f.terminal)
+        return result(
+          '已摘录终态。它覆盖的是哪段时间？',
+          'Terminal status captured. How much time does it cover?',
+          { terminal: true },
+        );
+      return {
+        next: { ...f, outcome: true },
+        message: evidence('E10-B').keyFields[1]!.value,
+      };
     case 'warning':
       return result(
         '环境日志记下了告警。查同一时刻的设备审计，定位上报进程。',
@@ -147,12 +152,15 @@ export function traceStep(
       );
     case 'alarm':
       return result(
-        '告警来自自动环境任务。向前找它取得控制权的时刻。',
+        '上报进程已固定。',
         'The automated task raised the alarm. Find when it acquired control.',
         { alarm: true },
       );
-    case 'exclusive':
     case 'start':
+      return result('已摘录控制器启动记录。', 'Controller origin captured.', {
+        origin: true,
+      });
+    case 'exclusive':
       if (!f.alarm)
         return result(
           '先从事故时刻的设备上报进程开始回溯。',
@@ -169,13 +177,13 @@ export function traceStep(
           'This signal cannot date death. Trace the alarm back to the task first.',
         );
       return result(
-        '活体反应与 CF-RX-07 副作用吻合。随后自动任务接管，直到告警。',
+        '活体反应与 CF-RX-07 副作用吻合。',
         'The spike fits CF-RX-07 side effects. The automatic task then held control through the alarm.',
         { telemetry: true },
       );
     case 'damage':
       return result(
-        '电气故障、面板破裂，与伤情相符。追查事故前的同一组件。',
+        '伤情与组件复合损伤相符。',
         'Electrical failure and fracture match the injuries. Trace this assembly before the incident.',
         { damage: true },
       );
