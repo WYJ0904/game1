@@ -34,6 +34,23 @@ const STAGES_ORDERED = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6'];
 const ENDINGS_ORDERED = ['END-A', 'END-B', 'END-C', 'END-D'];
 const DEDUPE_RETENTION_SECONDS = 30 * 24 * 60 * 60;
 const RAW_EVENT_RETENTION_DAYS = 30;
+const RAW_EVENT_RETENTION_MS = RAW_EVENT_RETENTION_DAYS * 24 * 60 * 60 * 1000;
+
+async function pruneExpiredTelemetry(db) {
+  if (!db) return;
+  const nowSec = unixSeconds();
+  const rawCutoffIso = new Date(Date.now() - RAW_EVENT_RETENTION_MS).toISOString();
+  await db
+    .prepare('DELETE FROM telemetry_events WHERE occurred_at <= ?1')
+    .bind(rawCutoffIso)
+    .run()
+    .catch(() => {});
+  await db
+    .prepare('DELETE FROM telemetry_dedupe WHERE created_at <= ?1')
+    .bind(nowSec - DEDUPE_RETENTION_SECONDS)
+    .run()
+    .catch(() => {});
+}
 
 function safeDisplayHint(rawHint) {
   const s = String(rawHint ?? '').trim();
@@ -63,12 +80,23 @@ function rateLimitKeySecret(env) {
 }
 
 /**
- * D1-backed hashed sliding-window rate limiter.
+ * Atomic D1-backed sliding-window rate limiter (eliminates TOCTOU race).
  * Stores ZERO raw IP addresses — only keyed HMAC digests with short TTL.
- * Fails open gracefully if the optional rate_limits table isn't migrated yet.
+ *
+ * `failClosed`:
+ * - Auth endpoints MUST fail closed (`503`) on DB error to prevent brute-force bypass.
+ * - Telemetry ingest fails open (`202` skipped) so analytics never block gameplay.
  */
-async function checkRateLimit(db, env, request, scope, limit, windowSeconds) {
-  if (!db) return { allowed: true };
+async function checkRateLimit(
+  db,
+  env,
+  request,
+  scope,
+  limit,
+  windowSeconds,
+  { failClosed = false } = {},
+) {
+  if (!db) return failClosed ? { allowed: false, unavailable: true } : { allowed: true };
   try {
     const now = unixSeconds();
     const ip = String(request.headers.get('CF-Connecting-IP') || 'unknown').slice(0, 64);
@@ -85,34 +113,30 @@ async function checkRateLimit(db, env, request, scope, limit, windowSeconds) {
       .run()
       .catch(() => {});
 
-    const row = await db
-      .prepare('SELECT count, expires_at FROM rate_limits WHERE bucket_key = ?1')
-      .bind(bucketKey)
+    const updated = await db
+      .prepare(
+        `INSERT INTO rate_limits (bucket_key, count, expires_at)
+         VALUES (?1, 1, ?2)
+         ON CONFLICT(bucket_key) DO UPDATE SET
+           count = CASE WHEN rate_limits.expires_at <= ?3 THEN 1 ELSE rate_limits.count + 1 END,
+           expires_at = CASE WHEN rate_limits.expires_at <= ?3 THEN ?2 ELSE rate_limits.expires_at END
+         RETURNING count, expires_at`,
+      )
+      .bind(bucketKey, expiresAt, now)
       .first();
 
-    if (row && Number(row.expires_at) > now && Number(row.count) >= limit) {
+    if (!updated) {
+      return failClosed ? { allowed: false, unavailable: true } : { allowed: true };
+    }
+    if (Number(updated.count) > limit) {
       return {
         allowed: false,
-        retryAfter: Math.max(1, Number(row.expires_at) - now),
+        retryAfter: Math.max(1, Number(updated.expires_at) - now),
       };
-    }
-
-    if (row && Number(row.expires_at) > now) {
-      await db
-        .prepare('UPDATE rate_limits SET count = count + 1 WHERE bucket_key = ?1')
-        .bind(bucketKey)
-        .run();
-    } else {
-      await db
-        .prepare(
-          'INSERT OR REPLACE INTO rate_limits (bucket_key, count, expires_at) VALUES (?1, 1, ?2)',
-        )
-        .bind(bucketKey, expiresAt)
-        .run();
     }
     return { allowed: true };
   } catch {
-    return { allowed: true };
+    return failClosed ? { allowed: false, unavailable: true } : { allowed: true };
   }
 }
 
@@ -150,12 +174,8 @@ async function recordServerVerifiedEvent(
       return;
     }
 
-    // Opportunistic retention cleanup of expired dedupe markers.
-    await db
-      .prepare('DELETE FROM telemetry_dedupe WHERE created_at <= ?1')
-      .bind(now - DEDUPE_RETENTION_SECONDS)
-      .run()
-      .catch(() => {});
+    // Opportunistic retention cleanup of expired raw events AND dedupe markers (> 30 days).
+    await pruneExpiredTelemetry(db);
 
     await db
       .prepare(
@@ -511,21 +531,38 @@ function buildTelemetryReport(
       },
     },
     aerisConversion: {
+      clientAuthIntent: {
+        metricBasis: 'anonymous_client_sessions',
+        signInClickSessions: sessions.authEntrySignIn.size,
+        registerClickSessions: sessions.authEntryRegister.size,
+      },
+      serverVerifiedConversions: {
+        metricBasis: 'server_verified_hmac_deduped',
+        uniqueNewRegistrations: sessions.authSuccessNewReg.size,
+        verifiedLoginEvents: sessions.authSuccessLogin.size,
+        uniqueCloudSaveAccounts: sessions.saveSuccess.size,
+      },
+      // Legacy top-level keys retained for compatibility with scripts/telemetry-report.mjs
       authEntrySignInSessions: sessions.authEntrySignIn.size,
       authEntryRegisterSessions: sessions.authEntryRegister.size,
       verifiedExistingLoginSessions: sessions.authSuccessLogin.size,
       verifiedNewRegistrationSessions: sessions.authSuccessNewReg.size,
       unverifiedAuthSuccessSessions: sessions.authSuccessUnverified.size,
+      // Explicitly omit cross-basis conversion ratios to avoid misleading apples-to-oranges rates.
       newRegistrationConversionFromEntry: {
-        value: ratio(sessions.authSuccessNewReg.size, sessions.authEntryRegister.size),
+        value: null,
         numerator: sessions.authSuccessNewReg.size,
         denominator: sessions.authEntryRegister.size,
+        basisMismatch: true,
+        note: 'Server-verified unique accounts and anonymous client session keys are not directly comparable without linking PII.',
       },
       cloudSaveSuccessSessions: sessions.saveSuccess.size,
       cloudSaveConversionFromStart: {
-        value: ratio(sessions.saveSuccess.size, startCount),
+        value: null,
         numerator: sessions.saveSuccess.size,
         denominator: startCount,
+        basisMismatch: true,
+        note: 'Server-verified unique saved accounts and anonymous client session keys are not directly comparable without linking PII.',
       },
       cloudSaveEvents: saveCounts,
     },
@@ -615,8 +652,17 @@ export async function handleGameApiRequest(context, options = {}) {
       isRegister ? 'auth_register' : 'auth_sign_in',
       isRegister ? 10 : 20,
       isRegister ? 300 : 60,
+      { failClosed: true },
     );
     if (!rl.allowed) {
+      if (rl.unavailable) {
+        return errorResponse(
+          'rate_limit_unavailable',
+          'Authentication temporarily unavailable.',
+          503,
+          { retryable: true },
+        );
+      }
       return jsonResponse(
         { ok: false, error: 'rate_limited', message: 'Too many requests.' },
         429,
@@ -1044,11 +1090,8 @@ export async function handleGameApiRequest(context, options = {}) {
       }
     }
 
-    // Opportunistic retention cleanup of expired dedupe entries (> 30 days).
-    await env.DB.prepare('DELETE FROM telemetry_dedupe WHERE created_at <= ?1')
-      .bind(unixSeconds() - DEDUPE_RETENTION_SECONDS)
-      .run()
-      .catch(() => {});
+    // Opportunistic retention cleanup of expired raw events & dedupe entries (> 30 days).
+    await pruneExpiredTelemetry(env.DB);
 
     await env.DB.prepare(
       `INSERT INTO telemetry_events (
@@ -1097,6 +1140,9 @@ export async function handleGameApiRequest(context, options = {}) {
     if (!env?.DB) {
       return errorResponse('storage_unavailable', 'Telemetry store unavailable.', 503);
     }
+
+    // Apply 30-day raw-event retention before computing the read-only summary report.
+    await pruneExpiredTelemetry(env.DB);
 
     const from = url.searchParams.get('from');
     const to = url.searchParams.get('to');

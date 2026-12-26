@@ -150,6 +150,14 @@ export function WorkbenchShell() {
         });
     } else if (session.status !== 'authenticated' && prev === 'authenticated') {
       controller.deactivateAndClear();
+      // Clear authenticated account state from memory so a subsequent sign-in never sees Account A's progress.
+      setSessionState(null);
+      prevTriggersRef.current = 0;
+      prevStagesRef.current = new Set();
+      prevDeductionSeqRef.current = 0;
+      prevHistorySeqRef.current = 0;
+      prevEndingKeyRef.current = null;
+      prevHintTotalRef.current = 0;
     }
   }, [session, controller, track]);
 

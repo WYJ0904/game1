@@ -82,16 +82,18 @@ for (const s of f.stageFunnel) {
   );
 }
 console.log('');
-console.log('Aeris conversion (strictly separated):');
-console.log(`  Auth entry — sign-in:        ${a.authEntrySignInSessions}`);
-console.log(`  Auth entry — register:       ${a.authEntryRegisterSessions}`);
-console.log(`  Verified existing logins:    ${a.verifiedExistingLoginSessions}`);
+console.log('Aeris conversion (strictly separated bases — no cross-basis ratios):');
+console.log(`  [Client anon sessions] Sign-in clicks:  ${a.authEntrySignInSessions}`);
+console.log(`  [Client anon sessions] Register clicks: ${a.authEntryRegisterSessions}`);
 console.log(
-  `  Verified NEW registrations:  ${a.verifiedNewRegistrationSessions} (${pct(a.newRegistrationConversionFromEntry.value)})`,
+  `  [Server HMAC-deduped]  Existing logins: ${a.verifiedExistingLoginSessions}`,
 );
-console.log(`  Unverified auth successes:   ${a.unverifiedAuthSuccessSessions}`);
 console.log(
-  `  Cloud save sessions:         ${a.cloudSaveSuccessSessions} (${pct(a.cloudSaveConversionFromStart.value)})`,
+  `  [Server HMAC-deduped]  NEW accounts:    ${a.verifiedNewRegistrationSessions}`,
+);
+console.log(`  [Server HMAC-deduped]  Saved accounts:  ${a.cloudSaveSuccessSessions}`);
+console.log(
+  `  [Unverified client]    Rejected/unver.: ${a.unverifiedAuthSuccessSessions}`,
 );
 console.log('');
 console.log('Collection gaps:');

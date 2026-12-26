@@ -49,6 +49,19 @@ function createFakeD1() {
           if (normalized.includes('FROM rate_limits WHERE bucket_key = ?1')) {
             return rateLimits.get(String(this.args[0])) ?? null;
           }
+          if (normalized.startsWith('INSERT INTO rate_limits')) {
+            const key = String(this.args[0]);
+            const nextExp = Number(this.args[1]);
+            const now = Number(this.args[2]);
+            const prev = rateLimits.get(key);
+            const count =
+              prev && Number(prev.expires_at) > now ? Number(prev.count) + 1 : 1;
+            const expires_at =
+              prev && Number(prev.expires_at) > now ? Number(prev.expires_at) : nextExp;
+            const row = { bucket_key: key, count, expires_at };
+            rateLimits.set(key, row);
+            return row;
+          }
           return null;
         },
         async all() {
@@ -592,5 +605,105 @@ describe('Task 16 — Snapshot Mapper & CloudSaveController', () => {
     controller.deactivateAndClear();
     expect(controller.getStatus().state).toBe('guest_session_only');
     expect(controller.getRevision()).toBeNull();
+  });
+
+  it('never drops newer progress added while an earlier save is in flight and isolates rapid account switches', async () => {
+    const base = createInitialWorkbenchState(CASE_001_CONTENT_PACK);
+    const snap1 = {
+      ...workbenchStateToSnapshot(CASE_001_CONTENT_PACK, base, 'zh-CN', 0),
+      stage: 'S2' as const,
+      resolvedTriggerIds: ['T01'],
+    };
+    const snap2 = {
+      ...snap1,
+      stage: 'S3' as const,
+      resolvedTriggerIds: ['T01', 'T02'],
+    };
+
+    const savedPayloads: Array<{ stage: string; expectedRevision: number | null }> = [];
+    let releaseFirst!: () => void;
+    const firstGate = new Promise<void>((resolve) => {
+      releaseFirst = resolve;
+    });
+
+    const controller = createCloudSaveController({
+      debounceMs: 5,
+      adapter: {
+        isConfigured: true,
+        loadLatest: async () => null,
+        saveSnapshot: async (snapshot, expectedRevision) => {
+          savedPayloads.push({
+            stage: snapshot.stage,
+            expectedRevision: expectedRevision ?? null,
+          });
+          if (savedPayloads.length === 1) {
+            await firstGate;
+            return { ok: true, mode: 'cloud', revision: 1 };
+          }
+          return { ok: true, mode: 'cloud', revision: 2 };
+        },
+      },
+    });
+
+    const p1 = controller.activateForAuthenticatedUser(
+      'case-001-final-command',
+      snap1,
+      true,
+    );
+    // Wait until snap1 is genuinely in flight
+    await Promise.resolve();
+    await Promise.resolve();
+    // User unlocks T02 / reaches S3 while snap1 is still in flight!
+    controller.scheduleSave(snap2);
+    releaseFirst();
+    await p1;
+
+    expect(savedPayloads).toEqual([
+      { stage: 'S2', expectedRevision: null },
+      { stage: 'S3', expectedRevision: 1 },
+    ]);
+    expect(controller.getRevision()).toBe(2);
+    expect(controller.hasPendingSave()).toBe(false);
+
+    // Cross-account epoch isolation: Account A slow load resolving after Account B activates MUST be ignored!
+    let resolveAccountALoad!: () => void;
+    let loadCalls = 0;
+    const snapB = { ...snap1, stage: 'S5' as const, revision: 9 };
+    const switchController = createCloudSaveController({
+      debounceMs: 5,
+      adapter: {
+        isConfigured: true,
+        loadLatest: async () => null,
+        loadLatestResult: async () => {
+          loadCalls += 1;
+          if (loadCalls === 1) {
+            await new Promise<void>((r) => {
+              resolveAccountALoad = r;
+            });
+            return { ok: true, snapshot: { ...snap1, stage: 'S2', revision: 1 } };
+          }
+          return { ok: true, snapshot: snapB };
+        },
+        saveSnapshot: async () => ({ ok: true, mode: 'cloud', revision: 10 }),
+      },
+    });
+
+    const loadA = switchController.activateForAuthenticatedUser(
+      'case-001-final-command',
+      snap1,
+      false,
+    );
+    switchController.deactivateAndClear();
+    const loadB = await switchController.activateForAuthenticatedUser(
+      'case-001-final-command',
+      snap1,
+      false,
+    );
+    resolveAccountALoad();
+    const resultA = await loadA;
+
+    expect(resultA.action).toBe('error');
+    expect(loadB.action).toBe('restored_remote');
+    expect(switchController.getRevision()).toBe(9);
   });
 });

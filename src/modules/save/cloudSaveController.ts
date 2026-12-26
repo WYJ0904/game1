@@ -33,13 +33,22 @@ export interface CloudSaveControllerOptions {
 
 /**
  * Manages coalesced auto-save, optimistic concurrency conflict detection,
- * mid-game sign-in reconciliation, and sign-out cleanup.
+ * mid-game sign-in reconciliation, and strict session-epoch isolation.
+ *
+ * Concurrency & isolation invariants:
+ * - Every activate/deactivate bumps `sessionEpoch`; stale in-flight requests from
+ *   an earlier session/account are ALWAYS discarded and can never mutate state or
+ *   corrupt another account's cloud save.
+ * - Progress added while a save request is in flight is NEVER wiped when the
+ *   earlier request finishes; the controller automatically chains a follow-up save.
  */
 export function createCloudSaveController(options: CloudSaveControllerOptions) {
   const debounceMs = options.debounceMs ?? 600;
+  let sessionEpoch = 0;
   let lastSavedRevision: number | null = null;
   let lastSavedFingerprint: string | null = null;
   let pendingSnapshot: ProgressSnapshot | null = null;
+  let pendingFingerprint: string | null = null;
   let debounceTimer: ReturnType<typeof setTimeout> | null = null;
   let inFlight = false;
   let active = false;
@@ -70,48 +79,73 @@ export function createCloudSaveController(options: CloudSaveControllerOptions) {
       };
     }
     if (inFlight) {
+      // Keep pendingSnapshot intact — the active request will drain it upon completion.
       return { ok: false, reason: 'error' };
     }
 
+    const epoch = sessionEpoch;
     const toSave = pendingSnapshot;
-    const fp = snapshotFingerprint(toSave);
+    const fp = pendingFingerprint ?? snapshotFingerprint(toSave);
     if (fp === lastSavedFingerprint && lastSavedRevision !== null) {
-      pendingSnapshot = null;
+      if (pendingFingerprint === fp) {
+        pendingSnapshot = null;
+        pendingFingerprint = null;
+      }
       return { ok: true, mode: 'cloud', revision: lastSavedRevision };
     }
 
     inFlight = true;
     emitStatus({ state: 'saving' });
-    const outcome = await options.adapter.saveSnapshot(toSave, lastSavedRevision);
-    inFlight = false;
+    let outcome: SaveOutcome;
+    try {
+      outcome = await options.adapter.saveSnapshot(toSave, lastSavedRevision);
+    } catch {
+      outcome = { ok: false, reason: 'network_error' };
+    }
 
-    if (!active) {
+    // Discard stale completion if user signed out or switched accounts mid-request.
+    if (epoch !== sessionEpoch || !active) {
       return { ok: false, reason: 'guest_only' };
     }
+    inFlight = false;
 
     if (outcome.ok) {
       lastSavedRevision = outcome.revision;
       lastSavedFingerprint = fp;
-      pendingSnapshot = null;
-      emitStatus({
-        state: 'saved',
-        revision: outcome.revision,
-        updatedAt: outcome.updatedAt ?? toSave.updatedAt,
-      });
+      // CRITICAL: Only clear pendingSnapshot if NO newer progress arrived during flight!
+      const hasNewerPending =
+        pendingSnapshot !== null &&
+        (pendingFingerprint ?? snapshotFingerprint(pendingSnapshot)) !== fp;
+      if (!hasNewerPending) {
+        pendingSnapshot = null;
+        pendingFingerprint = null;
+        emitStatus({
+          state: 'saved',
+          revision: outcome.revision,
+          updatedAt: outcome.updatedAt ?? toSave.updatedAt,
+        });
+      }
       options.onSaveOutcome?.(outcome, 'save_upload');
+      if (hasNewerPending) {
+        // Immediately drain the newer snapshot with the updated revision.
+        return flushNow();
+      }
       return outcome;
     }
 
     if (outcome.reason === 'conflict' && outcome.remoteSnapshot) {
+      // Keep the latest local snapshot (newer pending if arrived during flight).
+      const latestLocal = pendingSnapshot ?? toSave;
       emitStatus({
         state: 'conflict',
-        localSnapshot: toSave,
+        localSnapshot: latestLocal,
         remoteSnapshot: outcome.remoteSnapshot,
       });
       options.onSaveOutcome?.(outcome, 'save_conflict');
       return outcome;
     }
 
+    // Preserve pendingSnapshot so explicit retry or next progress flush never loses work.
     emitStatus({
       state: 'error',
       reason:
@@ -126,6 +160,7 @@ export function createCloudSaveController(options: CloudSaveControllerOptions) {
   return {
     getStatus: () => currentStatus,
     getRevision: () => lastSavedRevision,
+    hasPendingSave: () => pendingSnapshot !== null,
 
     /** Called immediately after successful Aeris sign-in or registration. */
     async activateForAuthenticatedUser(
@@ -143,9 +178,12 @@ export function createCloudSaveController(options: CloudSaveControllerOptions) {
       | { readonly action: 'empty' }
       | { readonly action: 'error'; readonly reason: string }
     > {
+      const epoch = ++sessionEpoch;
       active = true;
+      inFlight = false;
       clearTimer();
       pendingSnapshot = null;
+      pendingFingerprint = null;
       lastSavedRevision = null;
       lastSavedFingerprint = null;
 
@@ -154,14 +192,22 @@ export function createCloudSaveController(options: CloudSaveControllerOptions) {
         return { action: 'error', reason: 'not_configured' };
       }
 
-      const loadRes = options.adapter.loadLatestResult
-        ? await options.adapter.loadLatestResult(caseId)
-        : {
-            ok: true,
-            snapshot: await options.adapter.loadLatest(caseId),
-          };
+      let loadRes;
+      try {
+        loadRes = options.adapter.loadLatestResult
+          ? await options.adapter.loadLatestResult(caseId)
+          : {
+              ok: true,
+              snapshot: await options.adapter.loadLatest(caseId),
+            };
+      } catch {
+        loadRes = { ok: false, snapshot: null, reason: 'network_error' as const };
+      }
 
-      if (!active) return { action: 'error', reason: 'signed_out' };
+      // Discard stale load if user signed out or switched accounts while loading.
+      if (epoch !== sessionEpoch || !active) {
+        return { action: 'error', reason: 'signed_out' };
+      }
       if (!loadRes.ok) {
         emitStatus({ state: 'error', reason: loadRes.reason ?? 'error' });
         return { action: 'error', reason: loadRes.reason ?? 'error' };
@@ -174,7 +220,11 @@ export function createCloudSaveController(options: CloudSaveControllerOptions) {
           return { action: 'empty' };
         }
         pendingSnapshot = localSnapshot;
+        pendingFingerprint = snapshotFingerprint(localSnapshot);
         const saved = await flushNow();
+        if (epoch !== sessionEpoch || !active) {
+          return { action: 'error', reason: 'signed_out' };
+        }
         if (saved.ok) {
           return { action: 'uploaded', revision: saved.revision };
         }
@@ -196,7 +246,6 @@ export function createCloudSaveController(options: CloudSaveControllerOptions) {
         return { action: 'restored_remote', snapshot: remote };
       }
 
-      // If local and remote match identically, no conflict prompt is necessary.
       if (snapshotFingerprint(localSnapshot) === snapshotFingerprint(remote)) {
         lastSavedRevision = remote.revision;
         lastSavedFingerprint = snapshotFingerprint(remote);
@@ -208,9 +257,10 @@ export function createCloudSaveController(options: CloudSaveControllerOptions) {
         return { action: 'restored_remote', snapshot: remote };
       }
 
-      // Both local session and cloud save have distinct progress -> explicit user choice.
+      // Divergent local & remote progress -> explicit manual choice, never silent overwrite.
       lastSavedRevision = remote.revision;
       pendingSnapshot = localSnapshot;
+      pendingFingerprint = snapshotFingerprint(localSnapshot);
       emitStatus({
         state: 'conflict',
         localSnapshot,
@@ -226,7 +276,16 @@ export function createCloudSaveController(options: CloudSaveControllerOptions) {
     scheduleSave(snapshot: ProgressSnapshot) {
       if (!active || !options.adapter.isConfigured) return;
       if (currentStatus.state === 'conflict') return;
+      const fp = snapshotFingerprint(snapshot);
+      if (fp === lastSavedFingerprint && lastSavedRevision !== null && !inFlight) {
+        return;
+      }
       pendingSnapshot = snapshot;
+      pendingFingerprint = fp;
+      if (inFlight) {
+        // Active request will immediately drain `pendingSnapshot` on success.
+        return;
+      }
       clearTimer();
       debounceTimer = setTimeout(() => {
         void flushNow();
@@ -236,15 +295,19 @@ export function createCloudSaveController(options: CloudSaveControllerOptions) {
     flushNow,
 
     async resolveKeepLocal(localSnapshot: ProgressSnapshot, remoteRevision: number) {
+      if (!active) return { ok: false as const, reason: 'guest_only' as const };
       lastSavedRevision = remoteRevision;
       lastSavedFingerprint = null;
       pendingSnapshot = localSnapshot;
+      pendingFingerprint = snapshotFingerprint(localSnapshot);
       return flushNow();
     },
 
     resolveRestoreRemote(remoteSnapshot: ProgressSnapshot) {
+      if (!active) return;
       clearTimer();
       pendingSnapshot = null;
+      pendingFingerprint = null;
       lastSavedRevision = remoteSnapshot.revision;
       lastSavedFingerprint = snapshotFingerprint(remoteSnapshot);
       emitStatus({
@@ -258,11 +321,14 @@ export function createCloudSaveController(options: CloudSaveControllerOptions) {
       );
     },
 
-    /** Clears all authenticated cloud state immediately on sign-out. */
+    /** Invalidates epoch & clears all authenticated cloud state immediately on sign-out. */
     deactivateAndClear() {
+      sessionEpoch += 1;
       active = false;
+      inFlight = false;
       clearTimer();
       pendingSnapshot = null;
+      pendingFingerprint = null;
       lastSavedRevision = null;
       lastSavedFingerprint = null;
       emitStatus({ state: 'guest_session_only' });

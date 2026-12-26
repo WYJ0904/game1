@@ -30,6 +30,19 @@ function createTelemetryD1() {
           if (normalized.includes('FROM rate_limits WHERE bucket_key = ?1')) {
             return rateLimits.get(String(this.args[0])) ?? null;
           }
+          if (normalized.startsWith('INSERT INTO rate_limits')) {
+            const key = String(this.args[0]);
+            const nextExp = Number(this.args[1]);
+            const now = Number(this.args[2]);
+            const prev = rateLimits.get(key);
+            const count =
+              prev && Number(prev.expires_at) > now ? Number(prev.count) + 1 : 1;
+            const expires_at =
+              prev && Number(prev.expires_at) > now ? Number(prev.expires_at) : nextExp;
+            const row = { bucket_key: key, count, expires_at };
+            rateLimits.set(key, row);
+            return row;
+          }
           if (normalized.includes('FROM game_sessions WHERE token_hash = ?1')) {
             return sessions.get(String(this.args[0])) ?? null;
           }
@@ -84,6 +97,19 @@ function createTelemetryD1() {
           }
           if (normalized.startsWith('DELETE FROM telemetry_dedupe'))
             return { meta: { changes: 0 } };
+          if (
+            normalized.startsWith('DELETE FROM telemetry_events WHERE occurred_at <=')
+          ) {
+            const cutoff = String(this.args[0]);
+            let removed = 0;
+            for (let i = events.length - 1; i >= 0; i -= 1) {
+              if (String(events[i]?.occurred_at ?? '') <= cutoff) {
+                events.splice(i, 1);
+                removed += 1;
+              }
+            }
+            return { meta: { changes: removed } };
+          }
           if (normalized.startsWith('INSERT INTO telemetry_events')) {
             const isServer = normalized.includes("'server'");
             if (isServer) {
@@ -349,14 +375,33 @@ describe('Task 21-B — Server-Verified Telemetry, Anti-Forgery & Protected Repo
       isTest: true,
     });
 
-    // 7. Unauthorized report -> 403
+    // 7. Seed an expired raw event (> 30 days old) and confirm retention deletes it!
+    db.events.push({
+      id: 9999,
+      event_name: 'game_open',
+      occurred_at: '2025-01-01T00:00:00.000Z',
+      session_key: 'ancient_expired_sess_01',
+      stage_code: null,
+      rule_code: null,
+      ending_code: null,
+      outcome: null,
+      auth_kind: null,
+      action_kind: null,
+      hint_tier: null,
+      elapsed_ms: null,
+      is_test: 0,
+      event_source: 'client',
+    });
+
+    // Unauthorized report -> 403
     const unauth = await handleGameApiRequest({
       request: new Request('https://game.thewyj.uk/api/telemetry/report'),
       env,
     });
     expect(unauth.status).toBe(403);
 
-    // 8. Authorized report reflects ONLY real server-verified conversions
+    // 8. Authorized report reflects ONLY real server-verified conversions, prunes >30d raw events,
+    // and sets cross-basis ratios to null with basisMismatch: true.
     const reportRes = await handleGameApiRequest({
       request: new Request('https://game.thewyj.uk/api/telemetry/report', {
         headers: { Authorization: `Bearer ${env.TELEMETRY_REPORT_TOKEN}` },
@@ -366,6 +411,9 @@ describe('Task 21-B — Server-Verified Telemetry, Anti-Forgery & Protected Repo
     expect(reportRes.status).toBe(200);
     const report = await reportRes.json();
 
+    expect(db.events.some((e) => e.session_key === 'ancient_expired_sess_01')).toBe(
+      false,
+    );
     expect(report.testSessionsExcluded).toBe(1);
     expect(report.retentionPolicy.rawEventsDays).toBe(30);
     expect(report.aerisConversion.verifiedNewRegistrationSessions).toBe(1);
@@ -373,6 +421,35 @@ describe('Task 21-B — Server-Verified Telemetry, Anti-Forgery & Protected Repo
     expect(report.aerisConversion.unverifiedAuthSuccessSessions).toBe(0);
     expect(report.aerisConversion.cloudSaveSuccessSessions).toBe(0);
     expect(report.aerisConversion.cloudSaveEvents.conflict).toBe(1);
+    expect(report.aerisConversion.newRegistrationConversionFromEntry.value).toBeNull();
+    expect(report.aerisConversion.newRegistrationConversionFromEntry.basisMismatch).toBe(
+      true,
+    );
+    expect(report.aerisConversion.cloudSaveConversionFromStart.value).toBeNull();
+    expect(report.aerisConversion.cloudSaveConversionFromStart.basisMismatch).toBe(true);
+
+    // 9. Auth rate-limit MUST fail closed (503) when rate_limits DB throws!
+    const brokenDb = {
+      prepare: () => ({
+        bind: () => ({
+          first: async () => {
+            throw new Error('D1 rate limit outage');
+          },
+          run: async () => {
+            throw new Error('D1 rate limit outage');
+          },
+        }),
+      }),
+    };
+    const authRlFail = await handleGameApiRequest({
+      request: new Request('https://game.thewyj.uk/api/auth/sign-in', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Origin: 'https://game.thewyj.uk' },
+        body: JSON.stringify({ username: 'alice', password: 'Password123!' }),
+      }),
+      env: { ...env, DB: brokenDb },
+    });
+    expect(authRlFail.status).toBe(503);
 
     // 9. Rate limit enforces 429 after 60 requests from same hashed IP
     let hit429 = false;
