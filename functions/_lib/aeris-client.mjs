@@ -125,7 +125,13 @@ export function createAerisIdentityClient(env, options = {}) {
       return { ok: true, status: response.status, data, transient: false };
     } catch (err) {
       const errName = err instanceof Error ? err.name : 'fetch_error';
-      console.error(JSON.stringify({ event: 'aeris_backchannel_error', op, errName }));
+      const errMsg =
+        err instanceof Error
+          ? String(err.message).replace(config.clientSecret, '[REDACTED]').slice(0, 160)
+          : '';
+      console.error(
+        JSON.stringify({ event: 'aeris_backchannel_error', op, errName, errMsg }),
+      );
       return { ok: false, status: 503, code: 'aeris_unreachable', transient: true };
     } finally {
       clearTimeout(timer);

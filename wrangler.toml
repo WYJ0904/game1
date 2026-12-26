@@ -1,6 +1,7 @@
 # Cloudflare Pages configuration for Case Fracture (裂痕档案) — V1.0 Public Beta
 name = "game-thewyj-uk"
 compatibility_date = "2026-12-01"
+compatibility_flags = ["fetch_redirect_error"]
 pages_build_output_dir = "dist"
 
 [[d1_databases]]
