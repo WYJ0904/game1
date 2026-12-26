@@ -206,8 +206,8 @@ export function MedicalResearchAct({
           </p>
           <h2 className="fh-plate-title">
             {isZh
-              ? '完成伴侣质证（T02）后开放 E05 生理监测档案'
-              : 'Resolve the partner contradiction (T02) to open E05 telemetry'}
+              ? '完成伴侣行踪核验后开放办公区监测档案'
+              : 'Verify the partner’s alibi to unlock office telemetry'}
           </h2>
           <p className="fh-body">
             {isZh
@@ -241,8 +241,8 @@ export function MedicalResearchAct({
     setT03Feedback({
       ok: true,
       text: isZh
-        ? '已建立异常关联假说（T03）：秘密研究档案 E06（CF-RX-07）查阅权限已解锁。'
-        : 'Hypothesis recorded (T03): Secret research archive E06 (CF-RX-07) is now unlocked.',
+        ? '已建立异常关联假说：秘密研究档案（CF-RX-07）查阅权限已解锁。'
+        : 'Hypothesis recorded: Secret research archive (CF-RX-07) is now unlocked.',
     });
   };
 
@@ -266,8 +266,8 @@ export function MedicalResearchAct({
     setT04Feedback({
       ok: true,
       text: isZh
-        ? '研究关联已确认（T04）：规则 04（E06-C 死后性征转换效应）已启封，E02-B 已更新至 v2，并解锁 Alex 另一状态正式肖像。药物自身仍非本案直接死因。'
-        : 'Confirmed (T04): Rule 04 (E06-C) unsealed, E02-B updated to v2, and Alex’s alternate portrait unlocked. The drug itself is not the direct cause of death.',
+        ? '研究关联已确认：规则 04（死后性征转换效应）已启封，检验记录已更新，并解锁 Alex 另一状态正式肖像。药物自身仍非本案直接死因。'
+        : 'Confirmed: Rule 04 (post-mortem clause) unsealed, lab record updated, and Alex’s alternate portrait unlocked. The drug itself is not the direct cause of death.',
     });
   };
 
@@ -310,7 +310,7 @@ export function MedicalResearchAct({
           </div>
           {resolvedT03 ? (
             <span className="fh-done-mark" data-testid="fh-t03-done">
-              {isZh ? '已关联 · T03' : 'Resolved · T03'}
+              {isZh ? '已关联' : 'Linked'}
             </span>
           ) : null}
         </div>
@@ -477,7 +477,7 @@ export function MedicalResearchAct({
             </div>
             {resolvedT04 ? (
               <span className="fh-done-mark" data-testid="fh-t04-done">
-                {isZh ? '已启封规则 04 · T04' : 'Rule 04 Unsealed · T04'}
+                {isZh ? '已启封规则 04' : 'Rule 04 Unsealed'}
               </span>
             ) : null}
           </div>
@@ -673,7 +673,7 @@ export function MedicalResearchAct({
               {isZh ? '前往律师与商业动机线 →' : 'Proceed to Lawyer & Motive →'}
             </button>
             <button type="button" className="btn-text is-bright" onClick={onGoHandoff}>
-              {isZh ? '查看前半段交接状态 →' : 'View Handoff Status →'}
+              {isZh ? '前往底层系统审计 →' : 'Inspect System Records →'}
             </button>
           </div>
         </article>

@@ -290,8 +290,8 @@ export function PartnerInterrogationAct({
         setFeedback({
           ok: true,
           title: isZh
-            ? '身份反转 · 质证成立（T02）'
-            : 'Identity Reversal · Contradiction Proven (T02)',
+            ? '身份反转 · 质证成立'
+            : 'Identity Reversal · Contradiction Proven',
           body: isZh
             ? 'Robin 的原始证词（v1）已永久保留，补充供述（v2）与另一外观正式肖像已解锁。请记住：性别认同与私人隐私不构成嫌疑。'
             : 'Original statement v1 preserved; supplemental statement v2 and alternate portrait unlocked. Identity and privacy are never evidence of wrongdoing.',
@@ -326,8 +326,8 @@ export function PartnerInterrogationAct({
       setFeedback({
         ok: true,
         title: isZh
-          ? '最终补充供述已记录 · E04-B v3（T05）'
-          : 'Final Supplemental Statement Recorded · v3 (T05)',
+          ? '最终补充供述已记录 · E04-B v3'
+          : 'Final Supplemental Statement Recorded · v3',
         body: isZh
           ? 'Robin 承认隐瞒用药与改变死者外观，但“到场前已死亡”仅属自述，必须申请独立法医死亡时间复核（E02-A v2）验证。'
           : 'Robin admits concealing drug use and altering appearance; “already dead” requires independent forensic verification (E02-A v2).',

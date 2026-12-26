@@ -213,8 +213,50 @@ export interface HandoffValidationResult {
   readonly errors: readonly string[];
 }
 
+function compareStringSets(
+  label: string,
+  actual: readonly string[],
+  expected: readonly string[],
+  errors: string[],
+): void {
+  const seen = new Set<string>();
+  for (const v of actual) {
+    if (seen.has(v)) {
+      errors.push(`${label} contains duplicate entry: ${v}`);
+    }
+    seen.add(v);
+  }
+  const expSet = new Set(expected);
+  for (const v of seen) {
+    if (!expSet.has(v)) {
+      errors.push(`${label} contains unexpected entry: ${v}`);
+    }
+  }
+  for (const v of expSet) {
+    if (!seen.has(v)) {
+      errors.push(`${label} is missing required entry: ${v}`);
+    }
+  }
+}
+
+function compareReadiness(
+  actual: SecondHalfReadiness,
+  expected: SecondHalfReadiness,
+  errors: string[],
+): void {
+  const keys = Object.keys(expected) as Array<keyof SecondHalfReadiness>;
+  for (const key of keys) {
+    if (actual?.[key] !== expected[key]) {
+      errors.push(
+        `secondHalfReadiness.${key} mismatch: expected ${String(expected[key])}, got ${String(actual?.[key])}`,
+      );
+    }
+  }
+}
+
 export function validateSecondHalfHandoffSnapshot(
   snapshot: SecondHalfHandoffSnapshot,
+  pack?: CaseContentPack,
 ): HandoffValidationResult {
   const errors: string[] = [];
   if (snapshot.schemaVersion !== HANDOFF_SCHEMA_VERSION) {
@@ -223,30 +265,201 @@ export function validateSecondHalfHandoffSnapshot(
   if (!snapshot.caseId || !snapshot.contentVersion) {
     errors.push('Missing caseId or contentVersion');
   }
-  if (!snapshot.progress || !Array.isArray(snapshot.progress.resolvedTriggerIds)) {
-    errors.push('Invalid progress state');
+  if (snapshot.sourceContainer !== 'first-half-play') {
+    errors.push(`Unexpected sourceContainer: ${String(snapshot.sourceContainer)}`);
   }
+  if (!snapshot.exportedAt || Number.isNaN(Date.parse(snapshot.exportedAt))) {
+    errors.push('Invalid or missing exportedAt timestamp');
+  }
+  if (pack) {
+    if (snapshot.caseId !== pack.metadata.caseId) {
+      errors.push(
+        `caseId mismatch: expected ${pack.metadata.caseId}, got ${snapshot.caseId}`,
+      );
+    }
+    if (snapshot.contentVersion !== pack.metadata.contentVersion) {
+      errors.push(
+        `contentVersion mismatch: expected ${pack.metadata.contentVersion}, got ${snapshot.contentVersion}`,
+      );
+    }
+  }
+
+  const p = snapshot.progress;
   if (
-    snapshot.handoffReason === 't07_confession_reached' &&
-    !snapshot.progress.resolvedTriggerIds.includes('T07')
+    !p ||
+    !Array.isArray(p.unlockedStageIds) ||
+    !Array.isArray(p.unlockedItemIds) ||
+    !Array.isArray(p.unlockedVersionKeys) ||
+    !Array.isArray(p.resolvedTriggerIds)
   ) {
+    errors.push('Invalid progress state');
+    return { valid: false, errors };
+  }
+
+  // 1. Validate progress <-> workbenchState.progress consistency
+  const wp = snapshot.workbenchState?.progress;
+  if (!wp) {
+    errors.push('Missing workbenchState.progress');
+  } else {
+    compareStringSets(
+      'workbenchState.progress.unlockedStageIds',
+      wp.unlockedStageIds,
+      p.unlockedStageIds,
+      errors,
+    );
+    compareStringSets(
+      'workbenchState.progress.unlockedItemIds',
+      wp.unlockedItemIds,
+      p.unlockedItemIds,
+      errors,
+    );
+    compareStringSets(
+      'workbenchState.progress.unlockedVersionKeys',
+      wp.unlockedVersionKeys,
+      p.unlockedVersionKeys,
+      errors,
+    );
+    compareStringSets(
+      'workbenchState.progress.resolvedTriggerIds',
+      wp.resolvedTriggerIds,
+      p.resolvedTriggerIds,
+      errors,
+    );
+  }
+
+  // 2. Validate trigger partitions (exact set equality + no duplicates)
+  const resolvedSet = new Set(p.resolvedTriggerIds);
+  const expectedResolvedFirst = FIRST_HALF_TRIGGER_IDS.filter((id) =>
+    resolvedSet.has(id),
+  );
+  const expectedUnresolvedFirst = FIRST_HALF_TRIGGER_IDS.filter(
+    (id) => !resolvedSet.has(id),
+  );
+  const expectedResolvedSecond = SECOND_HALF_TRIGGER_IDS.filter((id) =>
+    resolvedSet.has(id),
+  );
+
+  compareStringSets(
+    'resolvedFirstHalfTriggers',
+    snapshot.resolvedFirstHalfTriggers,
+    expectedResolvedFirst,
+    errors,
+  );
+  compareStringSets(
+    'unresolvedFirstHalfTriggers',
+    snapshot.unresolvedFirstHalfTriggers,
+    expectedUnresolvedFirst,
+    errors,
+  );
+  compareStringSets(
+    'resolvedSecondHalfTriggers',
+    snapshot.resolvedSecondHalfTriggers,
+    expectedResolvedSecond,
+    errors,
+  );
+
+  // 3. Validate unlockedEvidenceVersions format & exact parity with progress.unlockedVersionKeys
+  const actualVersionKeys: string[] = [];
+  for (const ref of snapshot.unlockedEvidenceVersions) {
+    if (!ref.itemId || !ref.versionId) {
+      errors.push('unlockedEvidenceVersions contains empty itemId or versionId');
+      continue;
+    }
+    actualVersionKeys.push(versionKey(ref.itemId, ref.versionId));
+  }
+  for (const key of p.unlockedVersionKeys) {
+    const idx = key.indexOf('@');
+    if (idx <= 0 || idx >= key.length - 1) {
+      errors.push(`Malformed unlockedVersionKey: ${key}`);
+    }
+  }
+  compareStringSets(
+    'unlockedEvidenceVersions',
+    actualVersionKeys,
+    p.unlockedVersionKeys,
+    errors,
+  );
+
+  // 4. Validate non-linear audit eligibility & readiness flags
+  const expectedNonLinear = canEnterSecondHalfEarly(p);
+  if (snapshot.nonLinearAuditEligible !== expectedNonLinear) {
+    errors.push(
+      `nonLinearAuditEligible mismatch: expected ${String(expectedNonLinear)}, got ${String(snapshot.nonLinearAuditEligible)}`,
+    );
+  }
+  const expectedReadiness = computeSecondHalfReadiness(p);
+  compareReadiness(snapshot.secondHalfReadiness, expectedReadiness, errors);
+
+  // 5. Validate handoffReason against real progress
+  if (snapshot.handoffReason === 't07_confession_reached' && !resolvedSet.has('T07')) {
     errors.push('Handoff claims t07_confession_reached, but T07 is not resolved');
   }
-  if (
-    snapshot.handoffReason === 'nonlinear_early_audit' &&
-    !canEnterSecondHalfEarly(snapshot.progress)
-  ) {
+  if (snapshot.handoffReason === 'nonlinear_early_audit' && !expectedNonLinear) {
     errors.push(
       'Handoff claims nonlinear_early_audit, but E05-B/E09-B/E10-A/E10-B are not all unlocked',
     );
   }
-  // Ensure resolved trigger claims match underlying engine progress verbatim
-  const realResolved = new Set(snapshot.progress.resolvedTriggerIds);
-  for (const tid of snapshot.resolvedFirstHalfTriggers) {
-    if (!realResolved.has(tid)) {
-      errors.push(`Trigger ${tid} listed as resolved but missing from progress state`);
+  if (
+    snapshot.handoffReason !== 't07_confession_reached' &&
+    snapshot.handoffReason !== 'nonlinear_early_audit' &&
+    snapshot.handoffReason !== 'manual_review'
+  ) {
+    errors.push(`Unknown handoffReason: ${String(snapshot.handoffReason)}`);
+  }
+
+  // 6. Optional deep verification against authoritative CaseContentPack rules
+  if (pack) {
+    const knownStages = new Set(pack.stages.map((s) => s.id));
+    const knownItems = new Set(pack.evidenceItems.map((i) => i.id));
+    const knownVersions = new Set(
+      pack.evidenceItems.flatMap((i) =>
+        i.versions.map((v) => versionKey(i.id, v.versionId)),
+      ),
+    );
+    const triggerMap = new Map(pack.triggers.map((t) => [t.id, t]));
+    const unlockedStages = new Set(p.unlockedStageIds);
+    const unlockedItems = new Set(p.unlockedItemIds);
+    const unlockedVersions = new Set(p.unlockedVersionKeys);
+
+    for (const s of p.unlockedStageIds) {
+      if (!knownStages.has(s)) errors.push(`Unknown unlocked stageId: ${s}`);
+    }
+    for (const itemId of p.unlockedItemIds) {
+      if (!knownItems.has(itemId)) errors.push(`Unknown unlocked itemId: ${itemId}`);
+    }
+    for (const vk of p.unlockedVersionKeys) {
+      if (!knownVersions.has(vk)) errors.push(`Unknown unlocked versionKey: ${vk}`);
+    }
+    for (const tid of p.resolvedTriggerIds) {
+      const trig = triggerMap.get(tid);
+      if (!trig) {
+        errors.push(`Unknown resolved triggerId: ${tid}`);
+        continue;
+      }
+      for (const pre of trig.prerequisiteTriggerIds) {
+        if (!resolvedSet.has(pre)) {
+          errors.push(`Trigger ${tid} resolved without prerequisite ${pre}`);
+        }
+      }
+      for (const st of trig.unlocks.stageIds) {
+        if (!unlockedStages.has(st)) {
+          errors.push(`Trigger ${tid} resolved but stage ${st} is not unlocked`);
+        }
+      }
+      for (const it of trig.unlocks.evidenceItemIds) {
+        if (!unlockedItems.has(it)) {
+          errors.push(`Trigger ${tid} resolved but item ${it} is not unlocked`);
+        }
+      }
+      for (const ver of trig.unlocks.evidenceVersions) {
+        const key = versionKey(ver.itemId, ver.versionId);
+        if (!unlockedVersions.has(key)) {
+          errors.push(`Trigger ${tid} resolved but version ${key} is not unlocked`);
+        }
+      }
     }
   }
+
   return {
     valid: errors.length === 0,
     errors,

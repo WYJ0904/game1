@@ -101,8 +101,92 @@ describe('First-half handoff contract & real deduction engine bridge', () => {
       handoffReason: 't07_confession_reached' as const,
       resolvedFirstHalfTriggers: ['T07' as const],
     };
-    const res = validateSecondHalfHandoffSnapshot(spoofed);
+    const res = validateSecondHalfHandoffSnapshot(spoofed, CASE_001_CONTENT_PACK);
     expect(res.valid).toBe(false);
     expect(res.errors.length).toBeGreaterThan(0);
+  });
+
+  it('rejects tampered readiness, version keys, workbench progress drift, duplicates, and prerequisite gaps', () => {
+    let state = createInitialWorkbenchState(CASE_001_CONTENT_PACK);
+    state = resolveT01ViaEngine(CASE_001_CONTENT_PACK, state);
+    state = resolveT02ViaEngine(CASE_001_CONTENT_PACK, state);
+    const validSnap = buildSecondHalfHandoffSnapshot(
+      CASE_001_CONTENT_PACK,
+      state,
+      createInitialFirstHalfSceneFindings(),
+    );
+    expect(
+      validateSecondHalfHandoffSnapshot(validSnap, CASE_001_CONTENT_PACK).valid,
+    ).toBe(true);
+
+    // 1. Tampered readiness boolean
+    const badReadiness = {
+      ...validSnap,
+      secondHalfReadiness: {
+        ...validSnap.secondHalfReadiness,
+        hasConfessionV2: true,
+      },
+    };
+    expect(
+      validateSecondHalfHandoffSnapshot(badReadiness, CASE_001_CONTENT_PACK).valid,
+    ).toBe(false);
+
+    // 2. Tampered nonLinearAuditEligible
+    const badFlag = {
+      ...validSnap,
+      nonLinearAuditEligible: false,
+    };
+    expect(validateSecondHalfHandoffSnapshot(badFlag, CASE_001_CONTENT_PACK).valid).toBe(
+      false,
+    );
+
+    // 3. Duplicate resolved trigger
+    const dupTrigger = {
+      ...validSnap,
+      resolvedFirstHalfTriggers: ['T01', 'T01', 'T02'] as const,
+    };
+    expect(
+      validateSecondHalfHandoffSnapshot(dupTrigger, CASE_001_CONTENT_PACK).valid,
+    ).toBe(false);
+
+    // 4. Drifted workbenchState.progress
+    const driftedWorkbench = {
+      ...validSnap,
+      workbenchState: {
+        ...validSnap.workbenchState,
+        progress: {
+          ...validSnap.workbenchState.progress,
+          resolvedTriggerIds: ['T01'] as const,
+        },
+      },
+    };
+    expect(
+      validateSecondHalfHandoffSnapshot(driftedWorkbench, CASE_001_CONTENT_PACK).valid,
+    ).toBe(false);
+
+    // 5. Missing unlocked evidence version in unlockedEvidenceVersions
+    const missingVersion = {
+      ...validSnap,
+      unlockedEvidenceVersions: validSnap.unlockedEvidenceVersions.slice(1),
+    };
+    expect(
+      validateSecondHalfHandoffSnapshot(missingVersion, CASE_001_CONTENT_PACK).valid,
+    ).toBe(false);
+
+    // 6. Trigger missing its prerequisite & unlock payload in progress
+    const badPrereqProgress = {
+      ...validSnap.progress,
+      resolvedTriggerIds: ['T03'] as const,
+    };
+    const badPrereq = {
+      ...validSnap,
+      progress: badPrereqProgress,
+      workbenchState: { ...validSnap.workbenchState, progress: badPrereqProgress },
+      resolvedFirstHalfTriggers: ['T03'] as const,
+      unresolvedFirstHalfTriggers: ['T01', 'T02', 'T04', 'T05', 'T06', 'T07'] as const,
+    };
+    const prereqRes = validateSecondHalfHandoffSnapshot(badPrereq, CASE_001_CONTENT_PACK);
+    expect(prereqRes.valid).toBe(false);
+    expect(prereqRes.errors.some((e) => e.includes('prerequisite'))).toBe(true);
   });
 });

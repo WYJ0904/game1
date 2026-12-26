@@ -243,8 +243,8 @@ export function LawyerMotiveAct({
           </p>
           <h2 className="fh-plate-title">
             {isZh
-              ? '完成伴侣质证（T02）后开放律师与权益档案'
-              : 'Resolve the partner contradiction (T02) to open counsel & IP files'}
+              ? '完成伴侣行踪核验后开放律师与权益档案'
+              : 'Verify the partner’s alibi to unlock counsel & IP files'}
           </h2>
           <button type="button" className="btn-cta" onClick={onGoMedical}>
             {isZh ? '返回前序调查 →' : 'Return →'}
@@ -275,8 +275,8 @@ export function LawyerMotiveAct({
       setT07Feedback({
         ok: false,
         text: isZh
-          ? '请先在 5A 中核实律师私下往来与草案窗口重合（T06）。'
-          : 'First verify the lawyer contact overlap in 5A (T06).',
+          ? '请先在 5A 中核实律师私下往来与草案窗口的重合关系。'
+          : 'First verify the lawyer contact overlap in 5A.',
       });
       return;
     }
@@ -293,8 +293,8 @@ export function LawyerMotiveAct({
     setT07Feedback({
       ok: true,
       text: isZh
-        ? '商业动机与事前风险知情已合卷（T07）：阶段 5 与 CEO 认罪笔录（E10-C v2）已解锁。注意：认罪仅证明意图与企图，不能替代对执行结果的核查。'
-        : 'Commercial motive & risk awareness filed (T07): Stage 5 and CEO confession (E10-C v2) unlocked. A confession never substitutes for execution verification.',
+        ? '商业动机与事前风险知情已合卷：面对这两项记录，CEO Daniel Reed 主动提出供述。但供述本身不能替代对系统实际执行结果的独立核查。'
+        : 'Commercial motive & risk awareness filed: confronted with both records, CEO Daniel Reed offers a statement. A confession never substitutes for execution verification.',
     });
   };
 
@@ -339,7 +339,7 @@ export function LawyerMotiveAct({
           </div>
           {resolvedT06 ? (
             <span className="fh-done-mark" data-testid="fh-t06-done">
-              {isZh ? '已质证 · T06 (v2)' : 'Resolved · T06 (v2)'}
+              {isZh ? '已质证 · 补充供述 v2' : 'Verified · Statement v2'}
             </span>
           ) : null}
         </div>
@@ -527,7 +527,7 @@ export function LawyerMotiveAct({
           </div>
           {resolvedT07 ? (
             <span className="fh-done-mark" data-testid="fh-t07-done">
-              {isZh ? '已合卷 · T07（阶段 5 开放）' : 'Filed · T07 (Stage 5 Open)'}
+              {isZh ? '已合卷 · 认罪已解锁' : 'Filed · Confession Open'}
             </span>
           ) : null}
         </div>
@@ -572,8 +572,8 @@ export function LawyerMotiveAct({
               onClick={handleSubmitMotiveFile}
             >
               {isZh
-                ? '合卷提交 CEO 商业动机与风险知情（T07） →'
-                : 'File Motive & Risk Acknowledgment (T07) →'}
+                ? '合卷提交 CEO 商业动机与风险知情 →'
+                : 'File Motive & Risk Acknowledgment →'}
             </button>
           </div>
         ) : null}
@@ -591,19 +591,17 @@ export function LawyerMotiveAct({
         {resolvedT07 ? (
           <div className="fh-beat-card" data-testid="fh-t07-handoff-card">
             <p className="fh-beat-tag">
-              {isZh
-                ? '前半段主线已达交接节点 · S5 / E10-C v2 已解锁'
-                : 'HANDOFF POINT REACHED · S5 / E10-C v2 UNLOCKED'}
+              {isZh ? '认罪之后 · 新线索已浮现' : 'AFTER THE CONFESSION'}
             </p>
             <h2 className="fh-plate-title">
               {isZh
                 ? 'CEO 主动认罪，但动机与供述绝不能替代实际因果核验'
-                : 'CEO confession unlocked — motive never proves actual causation'}
+                : 'CEO confession recorded — motive never proves actual causation'}
             </h2>
             <p className="fh-body">
               {isZh
-                ? '下一步交由后半段调查模块（S5–S6）：核对 20:49 自动任务时序与 R-8841 的双层系统审计记录。'
-                : 'Hand off to the late-case forensic half (S5–S6) to verify the 20:49 automated task and dual-tier audit logs for R-8841.'}
+                ? '继续追查案发当晚的设备运行记录与底层系统审计日志，确认表面完美的供述是否真的与事实一致。'
+                : 'Continue into facility runtime records and system audit logs to test whether the confession matches what actually happened.'}
             </p>
             <button
               type="button"
@@ -611,7 +609,7 @@ export function LawyerMotiveAct({
               data-testid="fh-go-handoff-btn"
               onClick={onGoHandoff}
             >
-              {isZh ? '进入前半段交接台 →' : 'Open Second-Half Handoff →'}
+              {isZh ? '进入下一幕：核验真相 →' : 'Continue to Truth Review →'}
             </button>
           </div>
         ) : null}

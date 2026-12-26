@@ -9,6 +9,7 @@ import { deriveEpistemicBoard } from '@/modules/deduction';
 import { getEligibleHintTargets } from '@/modules/guidance';
 import {
   buildSecondHalfHandoffSnapshot,
+  canEnterSecondHalfEarly,
   createInitialFirstHalfSceneFindings,
   requestForensicDeathReviewViaEngine,
   resolveT01ViaEngine,
@@ -115,6 +116,7 @@ export function FirstHalfGameContainer({
   const resolvedT05 = resolved.includes('T05');
   const resolvedT06 = resolved.includes('T06');
   const resolvedT07 = resolved.includes('T07');
+  const canOpenLateLeads = canEnterSecondHalfEarly(state.progress);
 
   const handoffSnapshot = useMemo(
     () => buildSecondHalfHandoffSnapshot(pack, state, findings),
@@ -238,8 +240,12 @@ export function FirstHalfGameContainer({
       return isZh ? '已达交接节点，查看后半段交接台' : 'Handoff reached — review status';
     }
     return isZh
-      ? '确认前半段进度并移交后半段继续核验'
-      : 'Review live handoff status for late case';
+      ? resolvedT07
+        ? '认罪之后，继续复核底层系统与真相'
+        : '技术与系统记录已开放，可提前复核或返回前序线索'
+      : resolvedT07
+        ? 'Continue into system records and truth review'
+        : 'Technical logs open — review early or return to earlier leads';
   }, [
     act,
     isZh,
@@ -252,7 +258,16 @@ export function FirstHalfGameContainer({
     resolvedT07,
   ]);
 
+  const isActUnlocked = (target: FirstHalfActId): boolean => {
+    if (target === 'opening' || target === 'scene' || target === 'cctv') return true;
+    if (target === 'interrogation') return true;
+    if (target === 'medical' || target === 'lawyer') return resolvedT02;
+    if (target === 'handoff') return canOpenLateLeads || resolvedT07;
+    return false;
+  };
+
   const goAct = (target: FirstHalfActId) => {
+    if (!isActUnlocked(target)) return;
     setAct(target);
     window.scrollTo?.({ top: 0 });
   };
@@ -301,8 +316,15 @@ export function FirstHalfGameContainer({
     },
     {
       id: 'handoff',
-      label: isZh ? '06 交接' : '06 Handoff',
+      label: isZh
+        ? resolvedT07
+          ? '06 续查'
+          : '06 审计'
+        : resolvedT07
+          ? '06 Continue'
+          : '06 Audit',
       done: resolvedT07,
+      locked: !canOpenLateLeads && !resolvedT07,
     },
   ];
 
@@ -541,8 +563,8 @@ export function FirstHalfGameContainer({
               <div className="fh-archive-tool">
                 <p className="fh-caption">
                   {isZh
-                    ? '辅助档案库（包含已解锁的全部 E01–E10 记录，支持认罪前非线性查阅）。'
-                    : 'Auxiliary archive of unlocked E01–E10 records (supports non-linear pre-confession access).'}
+                    ? '辅助档案库：包含目前已获权限的全部调查记录，可随时自由查阅。'
+                    : 'Auxiliary archive of all records you have unlocked so far.'}
                 </p>
                 <ArchiveLibraryRail
                   allVisiblePackages={allVisiblePackages}
@@ -767,7 +789,7 @@ export function FirstHalfGameContainer({
                     <div key={target.triggerId} className="fh-hint-card">
                       <div className="vs-ctrl-row">
                         <span className="fh-meta-label">
-                          {target.triggerId} · {pick(target.directionLabel)}
+                          {pick(target.directionLabel)}
                         </span>
                         {target.nextTier !== null ? (
                           <button

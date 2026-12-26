@@ -24,6 +24,11 @@ describe('Official First-Half Investigation Experience (/play)', () => {
     fireEvent.click(screen.getByTestId('fh-opening-enter'));
     expect(screen.getByTestId('fh-scene-act')).toBeInTheDocument();
 
+    // Locked acts CANNOT be bypassed before T02 resolves
+    expect(screen.getByTestId('fh-nav-medical')).toBeDisabled();
+    expect(screen.getByTestId('fh-nav-lawyer')).toBeDisabled();
+    expect(screen.getByTestId('fh-nav-handoff')).toBeDisabled();
+
     // 1. Crime scene hotspots + fact/hypothesis sorting (with negative check)
     fireEvent.click(screen.getByTestId('fh-hotspot-desk'));
     fireEvent.click(screen.getByTestId('fh-hotspot-glass'));
@@ -99,6 +104,17 @@ describe('Official First-Half Investigation Experience (/play)', () => {
     );
     expect(screen.getByTestId('fh-t02-fork-card')).toBeInTheDocument();
 
+    // Non-linear early digital audit route opens right after T02 WITHOUT spoiling confession or dev codes
+    expect(screen.getByTestId('fh-nav-handoff')).not.toBeDisabled();
+    fireEvent.click(screen.getByTestId('fh-nav-handoff'));
+    const earlyTransition = screen.getByTestId('fh-handoff-act');
+    expect(earlyTransition).toHaveTextContent('提前核查');
+    expect(earlyTransition).not.toHaveTextContent(
+      /Schema|JSON|Codex|T0[1-9]|T1[0-1]|认罪|E10-C/i,
+    );
+    expect(screen.getByTestId('fh-open-threads-hint')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('fh-nav-interrogation'));
+
     // 4. Medical & Research (T03 -> T04 -> Return Robin T05 -> E02-A v2)
     fireEvent.click(screen.getByTestId('fh-go-medical-btn'));
     expect(screen.getByTestId('fh-medical-act')).toBeInTheDocument();
@@ -152,12 +168,17 @@ describe('Official First-Half Investigation Experience (/play)', () => {
     fireEvent.click(screen.getByTestId('fh-submit-t07-btn'));
     expect(screen.getByTestId('fh-t07-handoff-card')).toBeInTheDocument();
 
-    // 6. Handoff console shows live 7/7 + JSON interface preview
+    // 6. Natural narrative chapter transition (zero dev/debug jargon)
     fireEvent.click(screen.getByTestId('fh-go-handoff-btn'));
-    expect(screen.getByTestId('fh-handoff-act')).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('fh-toggle-json-btn'));
-    const jsonEl = screen.getByTestId('fh-handoff-json');
-    expect(jsonEl).toHaveTextContent('"handoffReason": "t07_confession_reached"');
-    expect(jsonEl).toHaveTextContent('"hasConfessionV2": true');
+    const transitionEl = screen.getByTestId('fh-handoff-act');
+    expect(transitionEl).toBeInTheDocument();
+    expect(transitionEl).toHaveTextContent('认罪之后');
+    expect(transitionEl).toHaveTextContent('他承认了意图');
+    expect(transitionEl).not.toHaveTextContent(
+      /Schema|JSON|Codex|T0[1-9]|T1[0-1]|S5|S6/i,
+    );
+    expect(screen.getByTestId('fh-case-summary-ledger')).toHaveTextContent(
+      '商业动机与风险知情记录',
+    );
   });
 });

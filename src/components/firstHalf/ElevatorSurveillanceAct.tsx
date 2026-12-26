@@ -587,8 +587,8 @@ export function ElevatorSurveillanceAct({
     setFeedback({
       ok: true,
       text: isZh
-        ? '已建立待验证身份假说（T01）：仍须结合校对时间日志与伴侣证词进一步核验。'
-        : 'Working identity hypothesis recorded (T01). Corroborate with calibrated logs and partner testimony.',
+        ? '已建立待验证身份假说：仍须结合校对时间日志与伴侣证词进一步核验。'
+        : 'Working identity hypothesis recorded. Corroborate with calibrated logs and partner testimony.',
     });
   };
 
@@ -756,7 +756,7 @@ export function ElevatorSurveillanceAct({
       {resolvedT01 ? (
         <div className="fh-beat-card" data-testid="fh-t01-done-card">
           <p className="fh-beat-tag">
-            {isZh ? '待验证假说已记录 · T01' : 'HYPOTHESIS RECORDED · T01'}
+            {isZh ? '待验证假说已记录' : 'HYPOTHESIS RECORDED'}
           </p>
           <h2 className="fh-plate-title">
             {isZh
