@@ -711,7 +711,7 @@ export async function handleGameApiRequest(context, options = {}) {
         authResult.status === 428 ||
         authResult.status === 429
           ? authResult.status
-          : 502;
+          : 503;
       return errorResponse(authResult.code, 'Authentication failed.', status, {
         ...(authResult.transient ? { retryable: true } : {}),
       });
