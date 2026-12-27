@@ -1,5 +1,13 @@
 # 《裂痕档案》 / Case Fracture
 
+中英双语刑侦推理网页游戏。 A bilingual investigation game for the browser.
+
+[官网](https://game.thewyj.uk) · [GitHub](https://github.com/WYJ0904/game1) · [AGPL-3.0-only](LICENSE) · [署名](NOTICE) · [第三方](THIRD_PARTY_NOTICES.md) · [贡献](CONTRIBUTING.md) · [安全报告](SECURITY.md)
+
+使用 `npm ci` 安装依赖，`npm run dev` 启动，`npm test` 验证，`npm run build` 构建。在自有测试站托管 dist 前核对 ASSET_LICENSE.md 与服务器绑定。官网可能只提供制作中页面。
+
+公开源码按需维护。分发前请核对第三方许可与独立素材的授权范围，线上版本可能与本仓库不同。
+
 中英双语刑侦推理网页游戏，包含调查工作台、案件内容和推理引擎。
 
 ## 关键信息
