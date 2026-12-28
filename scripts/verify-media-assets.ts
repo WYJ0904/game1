@@ -138,6 +138,48 @@ const ARCHIVED_ORIGINAL_SPECS: readonly FileIntegritySpec[] = [
     sha256: 'E40745DCB1DF618D87ADF289D98CD57DEBB92398B6E08B563CAC16090CD3972A',
     magic: 'jpeg',
   },
+  {
+    relPath: 'characters/alex_private_sheet.jpg',
+    bytes: 659007,
+    sha256: '968A67F569E105BB1E1D34D6DF26DBE08E4A491D061492624569866D164DFCEF',
+    magic: 'jpeg',
+  },
+  {
+    relPath: 'characters/alex_public_sheet.jpg',
+    bytes: 668238,
+    sha256: '5112A6EFB6B745F88B8690336C3B97D36235BA7455446A29D4B8CC3F72CD9786',
+    magic: 'jpeg',
+  },
+  {
+    relPath: 'characters/claire_reed_sheet.jpg',
+    bytes: 660737,
+    sha256: 'F041057EEC611A37499C3EFCE09C91300A655F9CF4B1CF730710422AE9C9B3AA',
+    magic: 'jpeg',
+  },
+  {
+    relPath: 'characters/daniel_reed_sheet.jpg',
+    bytes: 660166,
+    sha256: '736DF9D956A82E68FF5BC68C46D2F276740BE3D378107E93E29FBF90113FA115',
+    magic: 'jpeg',
+  },
+  {
+    relPath: 'characters/elliot_shaw_sheet.jpg',
+    bytes: 663977,
+    sha256: '31A4363CB710B9A299DBAEE15CA1F29B2242F6CC2AD834F202EEEC1B68F580C6',
+    magic: 'jpeg',
+  },
+  {
+    relPath: 'characters/robin_private_sheet.jpg',
+    bytes: 703548,
+    sha256: 'C5A72B5F8010F8105FF74BAA3260494BA4B5F0E01186E0A72FB545A8030FB621',
+    magic: 'jpeg',
+  },
+  {
+    relPath: 'characters/robin_public_sheet.jpg',
+    bytes: 677795,
+    sha256: 'F4BD198C059E8A7D00EBC5AFB36A54E50DC2F5B77CE681307A65F5BD5B4B3F9F',
+    magic: 'jpeg',
+  },
 ];
 
 function collectFilesRecursive(dir: string): string[] {
@@ -302,7 +344,7 @@ function verifyIntegrityList(
 
 verifyIntegrityList(PUBLIC_DIR, ACCEPTED_CCTV_SPECS, 'accepted CCTV asset');
 
-// 5. All 11 untouched original JPEGs remain archived and unaltered outside public/
+// 5. All 18 untouched original JPEGs remain archived and unaltered outside public/
 verifyIntegrityList(ORIGINALS_DIR, ARCHIVED_ORIGINAL_SPECS, 'archived original');
 
 // 6. All 14 character assets accounted for; 7 sheets verified & excluded from runtime

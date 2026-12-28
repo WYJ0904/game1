@@ -69,7 +69,7 @@
 | 类别 | 文件 / 范围 | 适用条款 |
 | --- | --- | --- |
 | 原创程序代码 | [LICENSE](../LICENSE) / [NOTICE](../NOTICE) / [ATTRIBUTION.md](../ATTRIBUTION.md) | `GNU AGPL-3.0-only`（含 AGPL 第 7(b) 条署名要求：`Original software by WYJ0904 — https://www.thewyj.uk`） |
-| 独立创作剧情与美术 | [ASSET_LICENSE.md](../ASSET_LICENSE.md) | 剧情、剧本、对白、人物设定、原创影像与标识保留项目权利人独立权利，不随代码一并授予开放许可 |
+| 独立创作剧情与美术 | [ASSET_LICENSE.md](../ASSET_LICENSE.md) | 本版有权许可的原创剧情、对白、人物设定及影像按 CC BY 4.0 开放，商标权另计 |
 | Web 运行时第三方依赖 | [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) | MIT 许可（`react`、`react-dom`、`react-router-dom` 等，仅网页构建使用；抖音产物不依赖 React/DOM） |
 | 抖音内嵌中文字体 | `douyin/vendor/fonts/OFL-NotoSansSC.txt` | SIL Open Font License 1.1（随 `dist-douyin/` 与 ZIP 一并分发） |
 | 抖音宿主 SDK 适配 | `douyin/vendor/douyin-interact-bridge-sdk.js` | 官方 `douyin-interact-bridge-cli 1.3.0` / `SDK 3.0.0` 随模板下发文件 |
