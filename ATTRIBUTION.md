@@ -3,8 +3,8 @@
 [WYJ0904](https://www.thewyj.uk) · [原项目仓库](https://github.com/WYJ0904/game1)
 
 [LICENSE](LICENSE) 是 GNU AGPL 第 3 版原文。本项目只选用第 3 版。
-[NOTICE](NOTICE) 的第 7(b) 条署名要求仅适用于 WYJ0904 有权授权的原创程序代码。
-独立剧情、美术与品牌等内容的边界见 [ASSET_LICENSE.md](ASSET_LICENSE.md)。
+[NOTICE](NOTICE) 的第 7(b) 条署名和第 7(c) 条来源要求仅适用于 WYJ0904 有权授权的原创程序代码。
+独立原创剧情、美术等内容的 CC BY 4.0 授权范围见 [ASSET_LICENSE.md](ASSET_LICENSE.md)。
 [第三方材料](THIRD_PARTY_NOTICES.md) 保留各自的许可和署名。
 
 ## 如何保留署名

@@ -1,7 +1,8 @@
 import type { MediaAssetEntry } from '../caseSchema.ts';
 
+// Keep the original metadata field compatible while pointing to the public source archive.
 export const DRIVE_CHARACTER_FOLDER_URL =
-  'https://drive.google.com/drive/folders/1GthYsmgYik3emofNgcFavOdCFXss1xLk';
+  'https://github.com/WYJ0904/game1/tree/main/assets-originals/characters';
 
 const VERIFIED_LOCAL_PORTRAIT_META = (
   filename: string,
